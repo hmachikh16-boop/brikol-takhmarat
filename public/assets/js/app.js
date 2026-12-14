@@ -422,6 +422,20 @@ function emojiFor(label) {
   return state.specialties.find((s) => s.label === label)?.emoji || '🛠️';
 }
 
+// تطبيع النص العربي باش البحث يلقى: التشكيل، أ/إ/آ = ا، ة = ه، ى = ي...
+function normalizeText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function catIcon(label) {
   const s = state.specialties.find((x) => x.label === label);
   if (s && s.icon) return `<img class="cat-img sm" src="${esc(s.icon)}" alt="" loading="lazy">`;
@@ -530,10 +544,10 @@ function renderStats() {
 
 function visibleArtisans() {
   let rows = state.artisans.slice();
-  const q = state.q.trim().toLowerCase();
+  const q = normalizeText(state.q);
   if (q) {
     rows = rows.filter((a) =>
-      [a.name, a.specialty, a.city, a.neighborhood].join(' ').toLowerCase().includes(q)
+      normalizeText([a.name, a.specialty, a.city, a.neighborhood, a.phone].join(' ')).includes(q)
     );
   }
   if (state.specialty) rows = rows.filter((a) => a.specialty === state.specialty);
@@ -602,7 +616,43 @@ function renderArtisans() {
 function renderAll() {
   renderSpecialties();
   renderStats();
+  renderHome();
   renderArtisans();
+}
+
+function renderHome() {
+  const quick = $('#quick-services');
+  if (quick) {
+    const counts = {};
+    state.artisans.forEach((a) => { counts[a.specialty] = (counts[a.specialty] || 0) + 1; });
+    const items = state.specialties
+      .filter((s) => counts[s.label])
+      .sort((a, b) => counts[b.label] - counts[a.label])
+      .slice(0, 6);
+    quick.innerHTML = items.map((s) => `
+      <button type="button" class="quick-item" data-specialty="${esc(s.label)}">
+        <span class="quick-icon">${s.icon ? `<img src="${esc(s.icon)}" alt="">` : s.emoji}</span>
+        <span>${esc(s.label)}</span>
+      </button>`).join('');
+  }
+
+  const featured = $('#featured-artisans');
+  if (featured) {
+    const rows = state.artisans
+      .slice()
+      .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
+      .slice(0, 3);
+    featured.innerHTML = rows.map((a) => `
+      <button type="button" class="featured-item" data-id="${esc(a.id)}">
+        <span class="avatar sm ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>
+        <span class="featured-body">
+          <strong>${esc(a.name)} ${a.verified ? verifiedSvg : ''}</strong>
+          <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
+          <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>`).join('');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -908,14 +958,37 @@ async function submitRequest(e) {
 // ---------------------------------------------------------------------------
 let searchTimer = null;
 function bindEvents() {
-  $('#search').addEventListener('input', (e) => {
+  const searchInput = $('#search');
+  const searchClear = $('#search-clear');
+  const updateSearchClear = () => searchClear && searchClear.classList.toggle('hidden', !searchInput.value);
+
+  searchInput.addEventListener('input', (e) => {
     clearTimeout(searchTimer);
     const value = e.target.value;
+    updateSearchClear();
     searchTimer = setTimeout(() => {
       state.q = value;
       renderArtisans();
       if (isMobile() && value.trim().length >= 2) setScreen('artisans');
     }, 140);
+  });
+
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    state.q = e.target.value;
+    renderArtisans();
+    if (isMobile()) setScreen('artisans');
+    else document.getElementById('artisans').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    e.target.blur();
+  });
+
+  searchClear?.addEventListener('click', () => {
+    searchInput.value = '';
+    state.q = '';
+    renderArtisans();
+    updateSearchClear();
+    searchInput.focus();
   });
 
   $('#city-filter').addEventListener('change', (e) => {
@@ -932,7 +1005,7 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest('[data-specialty]');
     if (!target || target.closest('#request-modal')) return;
-    if (!target.classList.contains('specialty-card') && !target.classList.contains('chip')) return;
+    if (!target.classList.contains('specialty-card') && !target.classList.contains('chip') && !target.classList.contains('quick-item')) return;
     state.specialty = target.dataset.specialty;
     renderSpecialties();
     renderArtisans();
@@ -1028,6 +1101,13 @@ function bindEvents() {
   $$('.bottom-nav [data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => setScreen(btn.dataset.tab));
   });
+
+  $('#featured-artisans')?.addEventListener('click', (e) => {
+    const item = e.target.closest('.featured-item');
+    if (item) openArtisan(item.dataset.id);
+  });
+
+  $('#see-all-artisans')?.addEventListener('click', () => setScreen('artisans'));
 }
 
 // ---------------------------------------------------------------------------
