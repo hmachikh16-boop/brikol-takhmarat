@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T20:57:49.217Z",
+  "generatedAt": "2026-12-14T20:59:09.713Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -88,23 +88,6 @@
       "bio": "سباغة بيوت",
       "created_at": "2026-12-14T20:53:05.880Z",
       "updated_at": "2026-12-14T20:53:05.880Z"
-    },
-    {
-      "id": "553d4416-122f-411d-ac45-cb6986a699e7",
-      "name": "INTERVAL TEST",
-      "phone": "0555111222",
-      "specialty": "الكهرباء",
-      "city": "تخمارت",
-      "neighborhood": "",
-      "experience": 1,
-      "competence": 3,
-      "reputation": 3.5,
-      "reviews": 0,
-      "status": "available",
-      "verified": 0,
-      "bio": "interval test",
-      "created_at": "2026-12-14T20:57:44.729Z",
-      "updated_at": "2026-12-14T20:57:44.729Z"
     }
   ],
   "cities": [
