@@ -1,6 +1,7 @@
 package ma.bricol.takhmart;
 
 import android.app.Activity;
+import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -14,6 +15,8 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -86,6 +89,81 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** كيحمّل الـ APK الجديد وكيفتح المثبّت ديال أندرويد مباشرة (بلا متصفح). */
+    private void downloadAndInstall(String apkUrl) {
+        final ProgressDialog progress = new ProgressDialog(this);
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                progress.setMessage("راه يحمّل التحديث...");
+                progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+                progress.setMax(100);
+                progress.setCancelable(false);
+                progress.show();
+            }
+        });
+
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(apkUrl);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(30000);
+            conn.setInstanceFollowRedirects(true);
+            conn.connect();
+
+            int total = conn.getContentLength();
+            InputStream in = conn.getInputStream();
+            File outFile = new File(getFilesDir(), ApkProvider.FILE_NAME);
+            FileOutputStream out = new FileOutputStream(outFile);
+            byte[] buffer = new byte[16384];
+            int read;
+            long done = 0;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+                done += read;
+                if (total > 0) {
+                    final int pct = (int) (done * 100 / total);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() { progress.setProgress(pct); }
+                    });
+                }
+            }
+            out.close();
+            in.close();
+
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    progress.dismiss();
+                    installApk();
+                }
+            });
+        } catch (Exception e) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    progress.dismiss();
+                    Toast.makeText(MainActivity.this, "ما قدرناش نحملو التحديث. تحقق من الإنترنت وعاود.", Toast.LENGTH_LONG).show();
+                }
+            });
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void installApk() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(Uri.parse(ApkProvider.UPDATE_URI), "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "ما لقيناش مثبّت التطبيقات", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private static String readAll(InputStream in) throws Exception {
         if (in == null) return "";
         BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
@@ -131,6 +209,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openUrl(String url) {
             openExternally(Uri.parse(url));
+        }
+
+        /** كيحمّل التحديث ويثبّتو من داخل التطبيق. */
+        @JavascriptInterface
+        public void installUpdate(final String apkUrl) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    downloadAndInstall(apkUrl);
+                }
+            }).start();
         }
 
         /** كيحل التطبيق المضمّن فالـ APK (بلا سيرفر). */

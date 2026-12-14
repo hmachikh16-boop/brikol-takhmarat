@@ -308,7 +308,8 @@
   document.getElementById('download-btn').addEventListener('click', function () {
     var url = resolveApkUrl(updateInfo && updateInfo.apkUrl);
     if (!url) return;
-    if (bridge && bridge.openUrl) bridge.openUrl(url);
+    if (bridge && bridge.installUpdate) bridge.installUpdate(url);
+    else if (bridge && bridge.openUrl) bridge.openUrl(url);
     else window.open(url, '_blank');
   });
 
