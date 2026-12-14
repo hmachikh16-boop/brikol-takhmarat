@@ -915,6 +915,37 @@ async function onPublishData() {
   }
 }
 
+// تحديث خفيف: كيجيب غير الطلبات والشكاوي والإحصائيات كل ثانيتين
+async function pollInbox() {
+  if (document.hidden || document.querySelector('.modal.open')) return;
+  try {
+    const [stats, complaints, requests] = await Promise.all([
+      api('/api/admin/stats'),
+      api('/api/admin/complaints'),
+      api('/api/admin/requests'),
+    ]);
+    const prevNewComplaints = state.complaints.filter((c) => c.status === 'new').length;
+    const prevNewRequests = state.requests.filter((r) => r.status === 'new').length;
+
+    const complaintsChanged = JSON.stringify(complaints.complaints) !== JSON.stringify(state.complaints);
+    const requestsChanged = JSON.stringify(requests.requests) !== JSON.stringify(state.requests);
+
+    state.stats = stats;
+    state.complaints = complaints.complaints || [];
+    state.requests = requests.requests || [];
+
+    const newComplaints = state.complaints.filter((c) => c.status === 'new').length;
+    const newRequests = state.requests.filter((r) => r.status === 'new').length;
+    if (newComplaints > prevNewComplaints) toast('وصلات شكوى جديدة', 'success');
+    else if (newRequests > prevNewRequests) toast('وصل طلب جديد', 'success');
+
+    updateSidebarCounts();
+    if (complaintsChanged) renderComplaints();
+    if (requestsChanged) renderRequests();
+    if (complaintsChanged || requestsChanged) renderOverview();
+  } catch { /* السيرفر ماشي متاح */ }
+}
+
 // ---------------------------------------------------------------------------
 // التنقل
 // ---------------------------------------------------------------------------
@@ -1091,12 +1122,8 @@ function bindEvents() {
     if (VIEW_META[view] && view !== state.view) setView(view, false);
   });
 
-  // تحديث أوتوماتيكي للبيانات كل 15 ثانية (ملي ما كاين حتى نافذة مفتوحة)
-  setInterval(() => {
-    if (document.hidden) return;
-    if (document.querySelector('.modal.open')) return;
-    loadData();
-  }, 15000);
+  // تحديث أوتوماتيكي كل ثانيتين لاستقبال الشكاوي والتقييمات والطلبات
+  setInterval(pollInbox, 2000);
 }
 
 // ---------------------------------------------------------------------------

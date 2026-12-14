@@ -857,6 +857,27 @@ function bindEvents() {
 
   $('#complaint-form').addEventListener('submit', submitComplaint);
 
+  $('#complaint-wa').addEventListener('click', () => {
+    const form = $('#complaint-form');
+    const name = form.elements.client_name.value.trim();
+    const phone = form.elements.client_phone.value.trim();
+    const message = form.elements.message.value.trim();
+    const artisan = form.elements.artisan_name.value || '';
+    if (message.length < 10) {
+      form.elements.message.classList.add('invalid');
+      toast('وصف الشكوى ديالك', 'error');
+      return;
+    }
+    const text = [
+      '⚠️ شكوى جديدة من بريكول تخمارت',
+      artisan ? 'الحرفي: ' + artisan : '',
+      'الاسم: ' + (name || 'مستخدم'),
+      phone ? 'التيليفون: ' + phone : '',
+      'الشكوى: ' + message,
+    ].filter(Boolean).join('\n');
+    window.open('https://wa.me/213665003037?text=' + encodeURIComponent(text), '_blank');
+  });
+
   // ملي يرجع المستخدم للتطبيق: جيب آخر داتا منشورة من لوحة التحكم
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || state.live) return;
@@ -867,6 +888,11 @@ function bindEvents() {
   setInterval(() => {
     if (document.visibilityState === 'visible' && !state.live) syncPublishedData(offlineData());
   }, AUTO_SYNC_MS);
+
+  // محاولة إرسال الطلبات/الشكاوي/التقييمات المعلقة كل دقيقة
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && readOutbox().length) flushOutbox();
+  }, 60000);
 
   const refreshBtns = ['#refresh-btn', '#offline-refresh-btn'];
   refreshBtns.forEach((sel) => {
