@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T20:59:37.605Z",
+  "generatedAt": "2026-12-14T21:01:02.585Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -88,23 +88,6 @@
       "bio": "سباغة بيوت",
       "created_at": "2026-12-14T20:53:05.880Z",
       "updated_at": "2026-12-14T20:53:05.880Z"
-    },
-    {
-      "id": "c641c0cf-4237-44b6-9ce3-74040d6c018f",
-      "name": "TEST AUTO SYNC",
-      "phone": "0555000000",
-      "specialty": "الكهرباء",
-      "city": "تخمارت",
-      "neighborhood": "",
-      "experience": 1,
-      "competence": 3,
-      "reputation": 3,
-      "reviews": 0,
-      "status": "available",
-      "verified": 0,
-      "bio": "test",
-      "created_at": "2026-12-14T20:59:36.357Z",
-      "updated_at": "2026-12-14T20:59:36.357Z"
     }
   ],
   "cities": [
