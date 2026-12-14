@@ -13,6 +13,7 @@ const esc = (value) =>
 const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 
 const EMBEDDED = window.BRICOL_EMBEDDED || null;
+const CLOUD = window.BRICOL_CLOUD || null;
 const CACHE_KEY = 'bricol_cache_v1';
 const OUTBOX_KEY = 'bricol_outbox_v1';
 const LAST_SEEN_KEY = 'bricol_last_seen';
@@ -95,6 +96,23 @@ function apiViaBridge(path, method, body) {
   throw new Error((data && data.error) || 'وقع مشكل في السيرفر');
 }
 
+// الكتابة فالسحابة مباشرة (ملي السيرفر المحلي ما كاينش)
+async function cloudPost(table, payload) {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('السحابة ما مضبوطاش');
+  const res = await fetch(CLOUD.url.replace(/\/+$/, '') + '/rest/v1/' + table, {
+    method: 'POST',
+    headers: {
+      apikey: CLOUD.key,
+      Authorization: 'Bearer ' + CLOUD.key,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('سحابة ' + res.status);
+  return true;
+}
+
 // ---------------------------------------------------------------------------
 // الكاش المحلي والطلبات المعلقة (باش التطبيق يخدم بلا اتصال)
 // ---------------------------------------------------------------------------
@@ -156,7 +174,15 @@ async function flushOutbox() {
       if (!endpoint) throw new Error('unknown type');
       await api(endpoint, { method: 'POST', body: JSON.stringify(item.payload) });
     } catch {
-      rest.push(item);
+      // إلا ما وصلناش للسيرفر المحلي، جرب السحابة (تقييم/شكوى)
+      let sent = false;
+      if (item.type === 'rating' || item.type === 'complaint') {
+        try {
+          await cloudPost(item.type === 'rating' ? 'ratings' : 'complaints', item.payload);
+          sent = true;
+        } catch { /* ما مشاش */ }
+      }
+      if (!sent) rest.push(item);
     }
   }
   writeOutbox(rest);
@@ -640,10 +666,19 @@ async function submitRating(artisanId, rating) {
     toast('شكراً على التقييم 🌟', 'success');
   } catch (err) {
     if (err.offline) {
-      queueOffline('rating', payload);
+      let sent = false;
+      try {
+        await cloudPost('ratings', payload);
+        sent = true;
+      } catch { /* نسجلوها محلياً */ }
+      if (!sent) queueOffline('rating', payload);
       applyLocalRating(artisanId, rating);
       closeModal($('#artisan-modal'));
-      toast('تسجل تقييمك فالتليفون — راح يتصيفط ملي يلقى السيرفر', 'error', 5200);
+      toast(
+        sent ? 'تسجل تقييمك وتصيفط للسحابة 🌟' : 'تسجل تقييمك فالتليفون — راح يتصيفط ملي يلقى السيرفر',
+        sent ? 'success' : 'error',
+        5200
+      );
     } else {
       toast(err.message, 'error');
     }
@@ -704,10 +739,26 @@ async function submitComplaint(e) {
     toast('توصلنا بالشكوى ديالك، راح نراجعوها', 'success', 4200);
   } catch (err) {
     if (err.offline) {
-      queueOffline('complaint', data);
+      let sent = false;
+      try {
+        await cloudPost('complaints', {
+          artisan_id: data.artisan_id || null,
+          artisan_name: data.artisan_name,
+          client_name: data.client_name,
+          client_phone: data.client_phone,
+          message: data.message,
+          device_id: data.device_id,
+        });
+        sent = true;
+      } catch { /* نسجلوها محلياً */ }
+      if (!sent) queueOffline('complaint', data);
       form.reset();
       closeModal($('#complaint-modal'));
-      toast('تسجلت الشكوى فالتليفون — راح تتصيفط ملي يلقى السيرفر', 'error', 5200);
+      toast(
+        sent ? 'تبعثت الشكوى للسحابة' : 'تسجلت الشكوى فالتليفون — راح تتصيفط ملي يلقى السيرفر',
+        sent ? 'success' : 'error',
+        5200
+      );
     } else {
       toast(err.message, 'error');
     }

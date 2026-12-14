@@ -66,4 +66,15 @@ fs.writeFileSync(
   'utf8'
 );
 
+// 4) إعدادات السحابة (المفتاح العام فقط — آمن)
+const cloudPath = path.join(ANDROID, 'cloud-config.json');
+if (fs.existsSync(cloudPath)) {
+  const cloud = JSON.parse(fs.readFileSync(cloudPath, 'utf8'));
+  fs.appendFileSync(
+    path.join(WEB, 'assets', 'js', 'embedded-data.js'),
+    'window.BRICOL_CLOUD = ' + JSON.stringify(cloud) + ';\n',
+    'utf8'
+  );
+}
+
 console.log(`bundled web app ready: ${artisans.length} artisans, ${cities.length} cities`);

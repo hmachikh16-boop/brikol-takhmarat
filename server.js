@@ -629,6 +629,12 @@ route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
       .sort((a, b) => b.count - a.count),
     recentArtisans: stmt.allArtisans.all().slice(0, 5),
     sync: { at: getSetting('last_sync_at'), ok: getSetting('last_sync_ok') },
+    cloud: {
+      configured: !!cloudConfig(),
+      lastPull: cloudState.lastPull,
+      lastPush: cloudState.lastPush,
+      lastError: cloudState.lastError,
+    },
   });
 }, { auth: true });
 
@@ -726,6 +732,7 @@ route('DELETE', /^\/api\/admin\/ratings\/([0-9a-fA-F-]{8,64})$/, async (req, res
   const row = db.prepare('SELECT * FROM ratings WHERE id = ?').get(params[0]);
   if (!row) return sendError(res, 404, 'التقييم ما موجودش');
   db.prepare('DELETE FROM ratings WHERE id = ?').run(row.id);
+  cloudDelete('ratings', row.id);
   const stats = db.prepare('SELECT AVG(rating) AS avg, COUNT(*) AS n FROM ratings WHERE artisan_id = ?').get(row.artisan_id);
   if (stats.n > 0) {
     db.prepare('UPDATE artisans SET reputation = ?, reviews = ?, updated_at = ? WHERE id = ?')
@@ -749,6 +756,7 @@ route('PATCH', /^\/api\/admin\/complaints\/([0-9a-fA-F-]{8,64})$/, async (req, r
 
 route('DELETE', /^\/api\/admin\/complaints\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
   db.prepare('DELETE FROM complaints WHERE id = ?').run(params[0]);
+  cloudDelete('complaints', params[0]);
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
@@ -922,6 +930,131 @@ route('POST', /^\/api\/admin\/publish-data$/, async (req, res) => {
 }, { auth: true });
 
 // ---------------------------------------------------------------------------
+// المزامنة السحابية (Supabase) — اختيارية
+// ---------------------------------------------------------------------------
+const CLOUD_TIMEOUT = 8000;
+let cloudState = { lastPull: null, lastPush: null, lastError: null, pushing: false, pulling: false };
+
+function cloudConfig() {
+  const url = String(getSetting('cloud_url') || process.env.CLOUD_URL || '').replace(/\/+$/, '');
+  const key = String(getSetting('cloud_secret') || process.env.CLOUD_SECRET || '');
+  return url && key ? { url, key } : null;
+}
+
+async function cloudFetch(path, options = {}) {
+  const cfg = cloudConfig();
+  if (!cfg) throw new Error('السحابة ما مضبوطاش');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CLOUD_TIMEOUT);
+  try {
+    const res = await fetch(cfg.url + '/rest/v1/' + path, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        apikey: cfg.key,
+        Authorization: 'Bearer ' + cfg.key,
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+    });
+    if (!res.ok) throw new Error('Supabase ' + res.status + ': ' + (await res.text()).slice(0, 200));
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let lastPushedSignature = null;
+
+async function cloudPushArtisans() {
+  if (!cloudConfig() || cloudState.pushing) return;
+  const rows = stmt.publicArtisans.all();
+  const signature = JSON.stringify(rows.map((r) => [r.id, r.updated_at]));
+  if (signature === lastPushedSignature) return;
+  cloudState.pushing = true;
+  try {
+    if (rows.length) {
+      await cloudFetch('artisans?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(rows.map((r) => ({ ...r }))),
+      });
+      const ids = rows.map((r) => r.id).join(',');
+      await cloudFetch(`artisans?id=not.in.(${ids})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    } else {
+      await cloudFetch("artisans?id=neq.__none__", { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    }
+    lastPushedSignature = signature;
+    cloudState.lastPush = nowIso();
+    cloudState.lastError = null;
+  } catch (err) {
+    cloudState.lastError = err.message;
+  } finally {
+    cloudState.pushing = false;
+  }
+}
+
+async function cloudPullFeedback() {
+  if (!cloudConfig() || cloudState.pulling) return;
+  cloudState.pulling = true;
+  try {
+    const ratings = (await cloudFetch('ratings?select=*&order=created_at.asc')) || [];
+    const complaints = (await cloudFetch('complaints?select=*&order=created_at.asc')) || [];
+
+    const insertRating = db.prepare(`
+      INSERT OR IGNORE INTO ratings (id, artisan_id, device_id, user_name, rating, comment, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const touched = new Set();
+    for (const r of ratings) {
+      const res = insertRating.run(r.id, r.artisan_id, r.device_id || '', r.user_name || '', r.rating, r.comment || '', r.created_at || nowIso(), r.updated_at || nowIso());
+      if (res.changes) touched.add(r.artisan_id);
+    }
+    for (const artisanId of touched) {
+      const stats = db.prepare('SELECT AVG(rating) AS avg, COUNT(*) AS n FROM ratings WHERE artisan_id = ?').get(artisanId);
+      db.prepare('UPDATE artisans SET reputation = ?, reviews = ?, updated_at = ? WHERE id = ?')
+        .run(Math.round(stats.avg * 10) / 10, stats.n, nowIso(), artisanId);
+    }
+
+    const insertComplaint = db.prepare(`
+      INSERT OR IGNORE INTO complaints (id, artisan_id, artisan_name, client_name, client_phone, message, device_id, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const c of complaints) {
+      insertComplaint.run(c.id, c.artisan_id || null, c.artisan_name || '', c.client_name || '', c.client_phone || '', c.message || '', c.device_id || '', c.status || 'new', c.created_at || nowIso(), c.updated_at || nowIso());
+    }
+
+    if (touched.size) scheduleAutoPublish();
+    cloudState.lastPull = nowIso();
+    cloudState.lastError = null;
+  } catch (err) {
+    cloudState.lastError = err.message;
+  } finally {
+    cloudState.pulling = false;
+  }
+}
+
+async function cloudSync() {
+  if (!cloudConfig()) return;
+  await cloudPullFeedback();
+  await cloudPushArtisans();
+}
+
+function startCloudSync() {
+  if (!cloudConfig()) return;
+  setTimeout(() => cloudSync().catch(() => {}), 1500).unref();
+  setInterval(() => cloudSync().catch(() => {}), 10000).unref();
+}
+
+// حذف من السحابة ملي كتحذف محلياً (باش ما ترجعش)
+function cloudDelete(table, id) {
+  if (!cloudConfig()) return;
+  cloudFetch(`${table}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } })
+    .catch((err) => { cloudState.lastError = err.message; });
+}
+
+// ---------------------------------------------------------------------------
 // الملفات الثابتة
 // ---------------------------------------------------------------------------
 const MIME = {
@@ -1064,6 +1197,7 @@ server.listen(PORT, HOST, () => {
   console.log(`Bricol Takhmart running on http://localhost:${PORT}`);
   for (const ip of lanAddresses()) console.log(`  LAN: http://${ip}:${PORT}`);
   console.log(`Admin dashboard: http://localhost:${PORT}/admin`);
+  startCloudSync();
 
   if (process.argv.includes('--open')) {
     const url = `http://localhost:${PORT}`;

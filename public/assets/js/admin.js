@@ -387,11 +387,14 @@ function renderSyncStatus() {
   const el = $('#publish-data-status');
   if (!el) return;
   const sync = state.stats && state.stats.sync;
-  if (!sync || !sync.at) {
-    el.textContent = 'مازال ما تنشرات حتى مرة من هاد الجهاز.';
-    return;
+  const cloud = state.stats && state.stats.cloud;
+  const parts = [];
+  if (sync && sync.at) parts.push('آخر مزامنة: ' + relTime(sync.at) + (sync.ok === '1' ? ' ✅' : ' ⚠️ فشلت'));
+  if (cloud && cloud.configured) {
+    parts.push('السحابة مربوطة' + (cloud.lastPull ? ' · آخر جلب ' + relTime(cloud.lastPull) : ''));
+    if (cloud.lastError) parts.push('⚠️ ' + String(cloud.lastError).slice(0, 90));
   }
-  el.textContent = 'آخر مزامنة: ' + relTime(sync.at) + (sync.ok === '1' ? ' ✅' : ' ⚠️ فشلت');
+  el.textContent = parts.join(' · ') || 'مازال ما تنشرات حتى مرة من هاد الجهاز.';
 }
 
 // ---------------------------------------------------------------------------
