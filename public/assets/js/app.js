@@ -45,7 +45,10 @@ function isNativeApp() {
 function serverBase() {
   try {
     if (window.AndroidBridge && window.AndroidBridge.getServerUrl) {
-      return String(window.AndroidBridge.getServerUrl() || '').replace(/\/+$/, '');
+      const saved = String(window.AndroidBridge.getServerUrl() || '').replace(/\/+$/, '');
+      if (saved) return saved;
+      // بلا عنوان محفوظ: نجربو آخر عنوان معروف
+      if (location.protocol === 'file:') return 'http://192.168.1.2:3456';
     }
   } catch { /* ignore */ }
   return '';
@@ -118,26 +121,46 @@ function offlineData() {
 }
 
 function readOutbox() {
-  try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; }
+  try {
+    const items = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]');
+    return items.map((item) =>
+      item && item.type ? item : { type: 'request', payload: item, at: 0 });
+  } catch {
+    return [];
+  }
 }
 
 function writeOutbox(items) {
   try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(items)); } catch { /* ignore */ }
 }
 
+function queueOffline(type, payload) {
+  const items = readOutbox();
+  items.push({ type, payload, at: Date.now() });
+  writeOutbox(items);
+}
+
+const OUTBOX_ENDPOINTS = {
+  request: '/api/requests',
+  rating: '/api/ratings',
+  complaint: '/api/complaints',
+};
+
 async function flushOutbox() {
   const items = readOutbox();
   if (!items.length) return;
   const rest = [];
   for (const item of items) {
+    const endpoint = OUTBOX_ENDPOINTS[item.type];
     try {
-      await api('/api/requests', { method: 'POST', body: JSON.stringify(item) });
+      if (!endpoint) throw new Error('unknown type');
+      await api(endpoint, { method: 'POST', body: JSON.stringify(item.payload) });
     } catch {
       rest.push(item);
     }
   }
   writeOutbox(rest);
-  if (rest.length < items.length) toast('تبعثت الطلبات اللي كانت معلقة', 'success');
+  if (rest.length < items.length) toast('تبعثت البيانات اللي كانت معلقة', 'success');
 }
 
 // مزامنة مع الداتا اللي تنشرت من لوحة التحكم (كتخدم حتى بلا سيرفر)
@@ -578,32 +601,47 @@ async function submitRating(artisanId, rating) {
     openNamePrompt();
     return;
   }
+  const comment = ($('#rate-comment').value || '').trim();
+  const payload = {
+    artisan_id: artisanId,
+    rating,
+    comment,
+    user_name: userName(),
+    device_id: deviceId(),
+  };
   const btn = $('#rate-submit');
   const old = btn.textContent;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
   try {
-    const result = await api('/api/ratings', {
-      method: 'POST',
-      body: JSON.stringify({
-        artisan_id: artisanId,
-        rating,
-        comment: ($('#rate-comment').value || '').trim(),
-        user_name: userName(),
-        device_id: deviceId(),
-      }),
-    });
+    const result = await api('/api/ratings', { method: 'POST', body: JSON.stringify(payload) });
     const i = state.artisans.findIndex((x) => x.id === artisanId);
     if (i > -1 && result.artisan) state.artisans[i] = result.artisan;
     renderArtisans();
     closeModal($('#artisan-modal'));
     toast('شكراً على التقييم 🌟', 'success');
   } catch (err) {
-    toast(err.message, 'error');
+    if (err.offline) {
+      queueOffline('rating', payload);
+      applyLocalRating(artisanId, rating);
+      closeModal($('#artisan-modal'));
+      toast('تسجل تقييمك فالتليفون — راح يتصيفط ملي يلقى السيرفر', 'error', 5200);
+    } else {
+      toast(err.message, 'error');
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = old;
   }
+}
+
+function applyLocalRating(artisanId, rating) {
+  const a = state.artisans.find((x) => x.id === artisanId);
+  if (!a) return;
+  const total = Number(a.reputation) * Number(a.reviews) + rating;
+  a.reviews = Number(a.reviews) + 1;
+  a.reputation = Math.round((total / a.reviews) * 10) / 10;
+  renderArtisans();
 }
 
 function openComplaint(artisanId, artisanName) {
@@ -647,7 +685,14 @@ async function submitComplaint(e) {
     closeModal($('#complaint-modal'));
     toast('توصلنا بالشكوى ديالك، راح نراجعوها', 'success', 4200);
   } catch (err) {
-    toast(err.message, 'error');
+    if (err.offline) {
+      queueOffline('complaint', data);
+      form.reset();
+      closeModal($('#complaint-modal'));
+      toast('تسجلت الشكوى فالتليفون — راح تتصيفط ملي يلقى السيرفر', 'error', 5200);
+    } else {
+      toast(err.message, 'error');
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -705,9 +750,7 @@ async function submitRequest(e) {
     toast('وصلنا الطلب ديالك! راح نتواصلو معاك قريب.', 'success', 4200);
   } catch (err) {
     if (err.offline) {
-      const pending = readOutbox();
-      pending.push(data);
-      writeOutbox(pending);
+      queueOffline('request', data);
       form.reset();
       closeModal($('#request-modal'));
       toast('ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث كي يلقى السيرفر', 'error', 5200);
