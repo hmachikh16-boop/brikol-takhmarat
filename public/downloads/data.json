@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T21:34:01.286Z",
+  "generatedAt": "2026-12-14T21:55:23.473Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -7,67 +7,83 @@
     "specialties": [
       {
         "label": "البناء",
-        "emoji": "🧱"
+        "emoji": "🧱",
+        "icon": "assets/icons/categories/construction.jpg"
       },
       {
         "label": "الكهرباء",
-        "emoji": "⚡"
+        "emoji": "⚡",
+        "icon": "assets/icons/categories/electricity.jpg"
       },
       {
         "label": "السباكة",
-        "emoji": "🔧"
+        "emoji": "🔧",
+        "icon": "assets/icons/categories/plumbing.jpg"
       },
       {
         "label": "الصباغة",
-        "emoji": "🎨"
+        "emoji": "🎨",
+        "icon": "assets/icons/categories/painting.jpg"
       },
       {
         "label": "النجارة",
-        "emoji": "🪚"
+        "emoji": "🪚",
+        "icon": "assets/icons/categories/carpentry.jpg"
       },
       {
         "label": "البلاط والزليج",
-        "emoji": "🟦"
+        "emoji": "🟦",
+        "icon": "assets/icons/categories/tiles.jpg"
       },
       {
         "label": "الجبص والديكور",
-        "emoji": "🏛️"
+        "emoji": "🏛️",
+        "icon": "assets/icons/categories/plaster.jpg"
       },
       {
         "label": "الحدادة",
-        "emoji": "⚒️"
+        "emoji": "⚒️",
+        "icon": "assets/icons/categories/blacksmith.jpg"
       },
       {
         "label": "الألمنيوم والزجاج",
-        "emoji": "🪟"
+        "emoji": "🪟",
+        "icon": "assets/icons/categories/aluminum.jpg"
       },
       {
         "label": "التكييف والتبريد",
-        "emoji": "❄️"
+        "emoji": "❄️",
+        "icon": "assets/icons/categories/cooling.jpg"
       },
       {
         "label": "السقف والطين",
-        "emoji": "🏠"
+        "emoji": "🏠",
+        "icon": "assets/icons/categories/roofing.jpg"
       },
       {
         "label": "البستنة",
-        "emoji": "🌿"
+        "emoji": "🌿",
+        "icon": "assets/icons/categories/gardening.jpg"
       },
       {
         "label": "التنظيف",
-        "emoji": "🧹"
+        "emoji": "🧹",
+        "icon": "assets/icons/categories/cleaning.jpg"
       },
       {
         "label": "النقل والمناولة",
-        "emoji": "🚚"
+        "emoji": "🚚",
+        "icon": "assets/icons/categories/transport.jpg"
       },
       {
         "label": "حفر الآبار",
-        "emoji": "⛏️"
+        "emoji": "⛏️",
+        "icon": "assets/icons/categories/wells.jpg"
       },
       {
         "label": "التصليح العام",
-        "emoji": "🛠️"
+        "emoji": "🛠️",
+        "icon": "assets/icons/categories/general.jpg"
       }
     ]
   },
