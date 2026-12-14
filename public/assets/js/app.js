@@ -26,6 +26,7 @@ const state = {
   city: '',
   sort: 'reputation',
   meta: null,
+  live: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -138,7 +139,7 @@ async function syncPublishedData(current) {
   try {
     const controller = window.AbortController ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
-    const res = await fetch(PUBLIC_DATA_URL, {
+    const res = await fetch(PUBLIC_DATA_URL + '?t=' + Date.now(), {
       cache: 'no-store',
       signal: controller ? controller.signal : undefined,
     });
@@ -524,6 +525,12 @@ function bindEvents() {
 
   $('#request-form').addEventListener('submit', submitRequest);
 
+  // ملي يرجع المستخدم للتطبيق: جيب آخر داتا منشورة من لوحة التحكم
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || state.live) return;
+    syncPublishedData(offlineData());
+  });
+
   // تحديث الشيبس النشطة عند التمرير لأسفل الصفحة
   $$('.bottom-nav a').forEach((link) => {
     link.addEventListener('click', () => {
@@ -556,10 +563,12 @@ async function init() {
 
   try {
     const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);
+    state.live = true;
     applyData(meta, data.artisans, data.cities, 'live');
     writeCache(meta, data.artisans, data.cities);
     flushOutbox();
   } catch (err) {
+    state.live = false;
     const fallback = offlineData();
     if (fallback) {
       applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline');

@@ -260,7 +260,8 @@
   function fetchJson(url, timeoutMs) {
     var controller = window.AbortController ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 2500) : null;
-    return fetch(url, { cache: 'no-store', signal: controller ? controller.signal : undefined })
+    var bust = url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
+    return fetch(bust, { cache: 'no-store', signal: controller ? controller.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; })
       .then(function (data) { if (timer) clearTimeout(timer); return data; });

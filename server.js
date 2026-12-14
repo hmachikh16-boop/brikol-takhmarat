@@ -547,6 +547,7 @@ route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
     value.experience, value.competence, value.reputation, value.reviews,
     value.status, value.verified, value.bio, now, now
   );
+  scheduleAutoPublish();
   sendJson(res, 201, { artisan: stmt.artisanById.get(id) });
 }, { auth: true });
 
@@ -561,6 +562,7 @@ route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
     value.experience, value.competence, value.reputation, value.reviews,
     value.status, value.verified, value.bio, nowIso(), existing.id
   );
+  scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
 }, { auth: true });
 
@@ -577,6 +579,7 @@ route('PATCH', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res
   if ('verified' in body) {
     db.prepare('UPDATE artisans SET verified = ? WHERE id = ?').run(body.verified ? 1 : 0, existing.id);
   }
+  scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
 }, { auth: true });
 
@@ -584,6 +587,7 @@ route('DELETE', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, re
   const existing = stmt.artisanById.get(params[0]);
   if (!existing) return sendError(res, 404, 'الحرفي ما موجودش');
   stmt.deleteArtisan.run(existing.id);
+  scheduleAutoPublish();
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
@@ -642,6 +646,8 @@ route('GET', /^\/api\/admin\/export$/, async (req, res) => {
 
 // ---- مزامنة تطبيق الهاتف: نشر الداتا العلنية ----
 const PUBLIC_DATA_FILE = path.join(PUBLIC_DIR, 'downloads', 'data.json');
+const AUTO_SYNC = process.env.BRICOL_AUTO_SYNC !== '0';
+let publishTimer = null;
 
 function buildPublicData() {
   return {
@@ -657,14 +663,14 @@ function buildPublicData() {
   };
 }
 
-route('POST', /^\/api\/admin\/publish-data$/, async (req, res) => {
+async function publishDataNow() {
   const payload = buildPublicData();
   fs.mkdirSync(path.dirname(PUBLIC_DATA_FILE), { recursive: true });
   fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(payload, null, 2) + '\n', 'utf8');
 
   const script = path.join(ROOT, 'tools', 'publish-data.ps1');
   if (!fs.existsSync(script)) {
-    return sendJson(res, 200, { ok: true, uploaded: false, message: 'تكتبت الداتا محلياً (سكريبت النشر ما موجودش)' });
+    return { ok: true, uploaded: false, message: 'تكتبت الداتا محلياً (سكريبت النشر ما موجودش)' };
   }
 
   const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { cwd: ROOT });
@@ -678,19 +684,36 @@ route('POST', /^\/api\/admin\/publish-data$/, async (req, res) => {
   });
 
   if (code !== 0) {
-    return sendJson(res, 502, {
+    return {
       ok: false,
       uploaded: false,
       message: 'ما قدرناش نرفعو الداتا للسيرفر العام',
       details: output.trim().slice(-400),
-    });
+    };
   }
-  sendJson(res, 200, {
+  return {
     ok: true,
     uploaded: true,
     message: 'تنشرت الداتا — التطبيق غادي يشوفها أوتوماتيكياً',
     details: output.trim().slice(-400),
-  });
+  };
+}
+
+// نشر أوتوماتيكي من بعد أي تبديل فالحرفيين (مع تأخير صغير باش ما يتنشرش كل حرف بوحدو)
+function scheduleAutoPublish() {
+  if (!AUTO_SYNC) return;
+  if (publishTimer) clearTimeout(publishTimer);
+  publishTimer = setTimeout(() => {
+    publishTimer = null;
+    publishDataNow()
+      .then((result) => console.log('[auto-sync]', result.uploaded ? 'published' : result.message))
+      .catch((err) => console.error('[auto-sync]', err.message));
+  }, 4000);
+}
+
+route('POST', /^\/api\/admin\/publish-data$/, async (req, res) => {
+  const result = await publishDataNow();
+  sendJson(res, result.ok ? 200 : 502, result);
 }, { auth: true });
 
 // ---------------------------------------------------------------------------
