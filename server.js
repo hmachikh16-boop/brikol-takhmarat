@@ -22,7 +22,7 @@ const DATA_DIR = process.env.BRICOL_DATA_DIR || path.join(ROOT, 'data');
 const DB_PATH = process.env.BRICOL_DB || path.join(DATA_DIR, 'bricol.db');
 const PORT = Number(process.env.PORT || 3456);
 const HOST = process.env.HOST || '0.0.0.0';
-const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || '199500';
 const COOKIE_NAME = 'bricol_session';
 const SESSION_DAYS = 7;
 
