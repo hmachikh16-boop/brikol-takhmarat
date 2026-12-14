@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T21:22:58.809Z",
+  "generatedAt": "2026-12-14T21:23:05.128Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -88,6 +88,23 @@
       "bio": "سباغة المنازل",
       "created_at": "2026-12-14T21:09:12.902Z",
       "updated_at": "2026-12-14T21:09:12.902Z"
+    },
+    {
+      "id": "e1422e07-5280-41f2-b8b9-c7a317955926",
+      "name": "حرفي تجريبي",
+      "phone": "0555112233",
+      "specialty": "الكهرباء",
+      "city": "تخمارت",
+      "neighborhood": "",
+      "experience": 5,
+      "competence": 4,
+      "reputation": 3,
+      "reviews": 0,
+      "status": "available",
+      "verified": 1,
+      "bio": "test",
+      "created_at": "2026-12-14T21:23:03.889Z",
+      "updated_at": "2026-12-14T21:23:03.889Z"
     }
   ],
   "cities": [
