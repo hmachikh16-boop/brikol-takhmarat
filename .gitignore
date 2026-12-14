@@ -1,6 +1,7 @@
 data/
 node_modules/
 *.log
+*.idsig
 android/build/
 android/release.keystore
 desktop/dist/

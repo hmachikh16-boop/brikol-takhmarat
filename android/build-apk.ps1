@@ -73,7 +73,7 @@ else {
 
 Write-Host '== 8/8 sign =='
 New-Item -ItemType Directory -Force (Split-Path $OUT_APK) | Out-Null
-& "$BT\apksigner.bat" sign --ks $KS --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --out $OUT_APK (Join-Path $BUILD 'aligned.apk')
+& "$BT\apksigner.bat" sign --v4-signing-enabled false --ks $KS --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --out $OUT_APK (Join-Path $BUILD 'aligned.apk')
 if ($LASTEXITCODE -ne 0) { throw 'apksigner sign failed' }
 & "$BT\apksigner.bat" verify $OUT_APK
 if ($LASTEXITCODE -ne 0) { throw 'apksigner verify failed' }
