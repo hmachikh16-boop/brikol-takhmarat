@@ -179,10 +179,10 @@
           <input id="server" type="url" inputmode="url" dir="ltr" placeholder="192.168.1.10:3456" autocomplete="off" autocapitalize="off" spellcheck="false">
         </span>
       </label>
-      <button class="btn btn-soft" type="button" id="save-server">حفظ العنوان</button>
+      <button class="btn btn-soft" type="button" id="save-server">سجل العنوان</button>
       <p class="hint">
-        إلا حطيتي عنوان السيرفر، التطبيق كيجيب آخر البيانات ويصيفط الطلبات مباشرة.
-        بلا عنوان كيخدم بالبيانات المضمّنة فالتطبيق.
+        إذا حطيت عنوان السيرفر، التطبيق يجيب آخر الداتا ويبعث الطلبات مباشرة.
+        بلا عنوان يخدم بالداتا المضمّنة في التطبيق.
       </p>
     </details>
 
@@ -291,7 +291,7 @@
           'تحديث جديد متوفر: v' + (best.apkVersion || best.version);
         document.getElementById('update-notes').textContent = best.notes || '';
         updateBox.classList.add('show');
-        setStatus('التطبيق ديالك قديم شوية — حدّثو باش تخدم أحسن.', 'ok');
+        setStatus('التطبيق ديالك قديم شوية — حدّثو باش يخدم أحسن.', 'ok');
         return true;
       }
       return false;
@@ -320,7 +320,7 @@
     }
     input.value = base;
     if (bridge && bridge.setServerUrl) bridge.setServerUrl(base);
-    setStatus('تحفظ العنوان، كنعاودو نتحققو...', '');
+    setStatus('تسجل العنوان، راه نعاودو نتحققو...', '');
     checkUpdates().then(function (hasUpdate) {
       if (!hasUpdate) setStatus('السيرفر متاح ✅', 'ok');
     });

@@ -21,4 +21,18 @@ const SPECIALTIES = [
   { label: 'التصليح العام', emoji: '🛠️' },
 ];
 
-module.exports = { SPECIALTIES };
+const CITIES = [
+  'تخمارت',
+  'البوازيد',
+  'الطوهرية',
+  'الكسارنة',
+  'ولاد بليل',
+  'تخمارت البالية',
+  'القرشة',
+  'قرية صفراء',
+  'العقبة',
+  'قرية بنيران',
+  'قرية دقداق',
+];
+
+module.exports = { SPECIALTIES, CITIES };

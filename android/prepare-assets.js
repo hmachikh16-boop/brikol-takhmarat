@@ -13,7 +13,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { SPECIALTIES } = require('../shared/catalog');
+const { SPECIALTIES, CITIES } = require('../shared/catalog');
 
 const ANDROID = __dirname;
 const ROOT = path.join(ANDROID, '..');
@@ -50,7 +50,7 @@ if (fs.existsSync(DB)) {
   `).all();
   db.close();
 }
-const cities = [...new Set(artisans.map((a) => a.city).filter(Boolean))].sort();
+const cities = [...CITIES];
 
 const meta = {
   name: 'بريكول تخمارت',

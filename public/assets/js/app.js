@@ -81,7 +81,7 @@ function apiViaBridge(path, method, body) {
   let data = null;
   try { data = JSON.parse(parsed.body || 'null'); } catch { /* ignore */ }
   if (parsed.status >= 200 && parsed.status < 300) return data;
-  throw new Error((data && data.error) || 'وقع مشكل فالسيرفر');
+  throw new Error((data && data.error) || 'وقع مشكل في السيرفر');
 }
 
 // ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ async function flushOutbox() {
     }
   }
   writeOutbox(rest);
-  if (rest.length < items.length) toast('تصيفطات الطلبات اللي كانت معلقة', 'success');
+  if (rest.length < items.length) toast('تبعثت الطلبات اللي كانت معلقة', 'success');
 }
 
 function toast(message, type = 'success', ms = 3400) {
@@ -176,8 +176,8 @@ function emojiFor(label) {
 }
 
 function statusHtml(status) {
-  if (status === 'busy') return '<span class="status busy"><span class="dot"></span> مشغول دابا</span>';
-  return '<span class="status available"><span class="dot"></span> متاح دابا</span>';
+  if (status === 'busy') return '<span class="status busy"><span class="dot"></span> مشغول دروك</span>';
+  return '<span class="status available"><span class="dot"></span> متاح دروك</span>';
 }
 
 const verifiedSvg = `<svg class="verified-badge" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" role="img" aria-label="موثق"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -240,6 +240,9 @@ function renderSpecialties() {
   const current = state.city;
   citySelect.innerHTML = `<option value="">كل المدن</option>` +
     state.cities.map((c) => `<option value="${esc(c)}" ${c === current ? 'selected' : ''}>${esc(c)}</option>`).join('');
+
+  const cityList = $('#city-list');
+  if (cityList) cityList.innerHTML = state.cities.map((c) => `<option value="${esc(c)}"></option>`).join('');
 }
 
 function renderStats() {
@@ -309,7 +312,7 @@ function renderArtisans() {
       <div class="artisan-actions">
         <a class="btn-call" href="${esc(telHref(a.phone))}" aria-label="اتصل ب ${esc(a.name)}">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
-          اتصل دابا
+          عيّط دروك
         </a>
         <a class="btn-wa" href="${esc(waHref(a.phone))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(a.name)}">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
@@ -353,11 +356,11 @@ function openArtisan(id) {
       <div class="profile-stat"><strong>${a.competence}/5</strong><span>الكفاءة</span></div>
       <div class="profile-stat"><strong>${Number(a.reputation).toFixed(1)}</strong><span>السمعة</span></div>
     </div>
-    <p class="profile-bio">${esc(a.bio || 'هاد الحرفي مسجل فبريكول تخمارت. اتصل بيه باش تعرف أكثر على الخدمات اللي كيقدم.')}</p>
+    <p class="profile-bio">${esc(a.bio || 'هاد الحرفي مسجل في بريكول تخمارت. عيّط عليه باش تعرف أكثر على الخدمات اللي يقدم.')}</p>
     <div class="profile-actions">
       <a class="btn-call" href="${esc(telHref(a.phone))}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
-        اتصل دابا
+        عيّط دروك
       </a>
       <a class="btn-wa" href="${esc(waHref(a.phone))}" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
@@ -365,9 +368,9 @@ function openArtisan(id) {
       </a>
     </div>
     <button class="btn btn-primary btn-block" type="button" id="profile-request-btn" data-id="${esc(a.id)}" data-specialty="${esc(a.specialty)}" style="margin-top:10px">
-      📩 صيفط طلب خدمة
+      📩 ابعث طلب خدمة
     </button>
-    <p class="profile-note">بريكول تخمارت ما كتاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
+    <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
 
   $('#profile-request-btn')?.addEventListener('click', (e) => {
@@ -405,7 +408,7 @@ async function submitRequest(e) {
   [nameEl, phoneEl, msgEl].forEach((el) => el.classList.remove('invalid'));
   if (data.client_name.length < 2) { errors.push('كتب سميتك'); nameEl.classList.add('invalid'); }
   if (!PHONE_RE.test(data.client_phone)) { errors.push('رقم التيليفون ماشي صحيح'); phoneEl.classList.add('invalid'); }
-  if (data.message.length < 5) { errors.push('وصف الخدمة اللي بغيتي'); msgEl.classList.add('invalid'); }
+  if (data.message.length < 5) { errors.push('وصف الخدمة اللي تحتاجها'); msgEl.classList.add('invalid'); }
   if (errors.length) {
     toast(errors[0], 'error');
     return;
@@ -414,12 +417,12 @@ async function submitRequest(e) {
   const btn = $('#request-submit');
   btn.disabled = true;
   const old = btn.textContent;
-  btn.innerHTML = '<span class="spinner"></span> كنصيفطو...';
+  btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
   try {
     await api('/api/requests', { method: 'POST', body: JSON.stringify(data) });
     form.reset();
     closeModal($('#request-modal'));
-    toast('توصلنا بالطلب ديالك! غادي نتواصلوا معاك قريب.', 'success', 4200);
+    toast('وصلنا الطلب ديالك! راح نتواصلو معاك قريب.', 'success', 4200);
   } catch (err) {
     if (err.offline) {
       const pending = readOutbox();
@@ -427,7 +430,7 @@ async function submitRequest(e) {
       writeOutbox(pending);
       form.reset();
       closeModal($('#request-modal'));
-      toast('ما كاين حتى اتصال دابا — تسجل الطلب فالتليفون وغادي يتصيفط ملي يلاقي السيرفر', 'error', 5200);
+      toast('ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث كي يلقى السيرفر', 'error', 5200);
     } else {
       toast(err.message, 'error');
     }
@@ -536,9 +539,9 @@ async function init() {
     const fallback = offlineData();
     if (fallback) {
       applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline');
-      toast('بلا اتصال بالسيرفر — كتشوف البيانات المحلية', 'error', 4200);
+      toast('بلا اتصال بالسيرفر — راك تشوف الداتا المحلية', 'error', 4200);
     } else {
-      toast('ما قدرناش نجيبو البيانات. واش السيرفر شغال؟', 'error', 5000);
+      toast('ما قدرناش نجيبو الداتا. واش السيرفر شغال؟', 'error', 5000);
     }
     console.error(err);
   }

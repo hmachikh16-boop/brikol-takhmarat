@@ -61,7 +61,7 @@ function toast(message, type = 'success', ms = 3400) {
 function handleApiError(err) {
   if (err instanceof ApiError && err.status === 401) {
     showLogin();
-    toast('السيسيون سالا، عاود دخل', 'error');
+    toast('الجلسة انتهت، عاود دخل', 'error');
     return;
   }
   toast(err.message || 'وقع مشكل', 'error');
@@ -82,13 +82,13 @@ function emojiFor(label) {
   return state.specialties.find((s) => s.label === label)?.emoji || '🛠️';
 }
 
-const dateFmt = new Intl.DateTimeFormat('ar-MA', { day: 'numeric', month: 'short' });
+const dateFmt = new Intl.DateTimeFormat('ar-DZ', { day: 'numeric', month: 'short' });
 
 function relTime(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const min = Math.round((Date.now() - d.getTime()) / 60000);
-  if (min < 1) return 'دابا';
+  if (min < 1) return 'دروك';
   if (min < 60) return `قبل ${min} دقيقة`;
   const h = Math.round(min / 60);
   if (h < 24) return `قبل ${h} ساعة`;
@@ -193,14 +193,14 @@ async function onLogin(e) {
   const btn = $('#login-btn');
   const old = btn.textContent;
   btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span> كندخلو...';
+  btn.innerHTML = '<span class="spinner"></span> راه يدخل...';
   try {
     await api('/api/login', { method: 'POST', body: JSON.stringify({ password }) });
     $('#login-password').value = '';
     showShell();
     await loadData();
     setView(state.view);
-    toast('مرحبا بيك فلوحة التحكم');
+    toast('مرحبا بيك في لوحة التحكم');
   } catch (err) {
     errEl.textContent = err.message;
     const card = $('.login-card');
@@ -216,7 +216,7 @@ async function onLogin(e) {
 async function onLogout() {
   try { await api('/api/logout', { method: 'POST' }); } catch { /* ignore */ }
   showLogin();
-  toast('تسجل الخروج');
+  toast('سجلت الخروج');
 }
 
 // ---------------------------------------------------------------------------
@@ -283,7 +283,7 @@ function renderOverview() {
   const cards = [
     {
       icon: ICONS.users, value: s.artisans.total, label: 'حرفي مسجل',
-      hint: `${s.artisans.available} متاح دابا · ${s.artisans.busy} مشغول`,
+      hint: `${s.artisans.available} متاح دروك · ${s.artisans.busy} مشغول`,
       tint: 'rgba(52,211,153,.32)', solid: '#34d399',
     },
     {
@@ -447,7 +447,7 @@ async function patchArtisan(id, payload) {
     renderArtisans();
     updateSidebarCounts();
     refreshStats();
-    toast('تحفظ التبديل');
+    toast('تسجل التبديل');
   } catch (err) {
     handleApiError(err);
     renderArtisans();
@@ -457,7 +457,7 @@ async function patchArtisan(id, payload) {
 async function deleteArtisan(a) {
   const ok = await confirmDialog({
     title: 'حذف الحرفي',
-    message: `واش متأكد باغي تحذف «${a.name}»؟ هاد العملية ما يمكنش ترجع.`,
+    message: `واش متأكد تحب تحذف «${a.name}»؟ هاد العملية ما ترجعش.`,
     confirmLabel: 'حذف',
   });
   if (!ok) return;
@@ -480,10 +480,18 @@ function specialtyOptions(selected) {
     state.specialties.map((s) => `<option value="${esc(s.label)}" ${s.label === selected ? 'selected' : ''}>${s.emoji} ${esc(s.label)}</option>`).join('');
 }
 
+function cityOptions(selected) {
+  const cities = (state.meta && state.meta.cities) || [];
+  const list = selected && !cities.includes(selected) ? [selected, ...cities] : cities;
+  return list
+    .map((c) => `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)}</option>`)
+    .join('');
+}
+
 function openArtisanForm(a = null) {
   state.editingId = a ? a.id : null;
   $('#artisan-form-title').textContent = a ? 'تعديل الحرفي' : 'حرفي جديد';
-  $('#artisan-form-sub').textContent = a ? `كنبدلو معلومات ${a.name}` : 'عمر المعلومات وخليها واضحة للناس.';
+  $('#artisan-form-sub').textContent = a ? `راه نبدلو معلومات ${a.name}` : 'عمر المعلومات وخليها واضحة للناس.';
   const v = a || {
     name: '', phone: '', specialty: '', city: '', neighborhood: '', experience: 0,
     competence: 3, reputation: 0, reviews: 0, status: 'available', verified: 0, bio: '',
@@ -492,7 +500,7 @@ function openArtisanForm(a = null) {
   $('#artisan-form-body').innerHTML = `
     <label class="glass-field">
       <span>الاسم الكامل <em>*</em></span>
-      <input name="name" value="${esc(v.name)}" maxlength="80" placeholder="مثال: محمد أوبالله">
+      <input name="name" value="${esc(v.name)}" maxlength="80" placeholder="مثال: أحمد بوزيد">
     </label>
     <label class="glass-field">
       <span>رقم الهاتف <em>*</em></span>
@@ -504,11 +512,14 @@ function openArtisanForm(a = null) {
     </label>
     <label class="glass-field">
       <span>المدينة</span>
-      <input name="city" value="${esc(v.city)}" maxlength="60" placeholder="مثال: تيزنيت">
+      <select name="city">
+        <option value="">اختار المدينة</option>
+        ${cityOptions(v.city)}
+      </select>
     </label>
     <label class="glass-field">
       <span>الحي / المنطقة</span>
-      <input name="neighborhood" value="${esc(v.neighborhood)}" maxlength="60" placeholder="مثال: حي المسيرة">
+      <input name="neighborhood" value="${esc(v.neighborhood)}" maxlength="60" placeholder="مثال: وسط المدينة">
     </label>
     <label class="glass-field">
       <span>سنوات الخبرة</span>
@@ -539,11 +550,11 @@ function openArtisanForm(a = null) {
     <label class="switch field-full">
       <input type="checkbox" name="verified" ${v.verified ? 'checked' : ''}>
       <span class="track"></span>
-      حرفي موثق (كتظهر علامة التوثيق)
+      حرفي موثق (تظهر علامة التوثيق)
     </label>
     <label class="glass-field field-full">
       <span>وصف قصير</span>
-      <textarea name="bio" rows="3" maxlength="500" placeholder="شنو كيقدم هاد الحرفي، شنو كيعرف يدير...">${esc(v.bio)}</textarea>
+      <textarea name="bio" rows="3" maxlength="500" placeholder="واش يقدم هاد الحرفي، واش يعرف يدير...">${esc(v.bio)}</textarea>
     </label>`;
 
   bindRange('competence');
@@ -592,7 +603,7 @@ async function onSubmitArtisan(e) {
   const btn = $('#artisan-form-submit');
   const old = btn.textContent;
   btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span> كنحفظو...';
+  btn.innerHTML = '<span class="spinner"></span> راه يسجل...';
   try {
     let result;
     if (state.editingId) {
@@ -607,7 +618,7 @@ async function onSubmitArtisan(e) {
     closeModal($('#artisan-form-modal'));
     renderArtisans();
     refreshStats();
-    toast(state.editingId ? 'تعدلات الحرفي بنجاح' : 'تزاد الحرفي بنجاح');
+    toast(state.editingId ? 'تبدل الحرفي بنجاح' : 'تزاد الحرفي بنجاح');
     state.editingId = null;
   } catch (err) {
     if (err instanceof ApiError && err.status === 422) toast(err.message, 'error');
@@ -680,7 +691,7 @@ async function patchRequest(id, status) {
 async function deleteRequest(r) {
   const ok = await confirmDialog({
     title: 'حذف الطلب',
-    message: `واش متأكد باغي تحذف طلب «${r.client_name}»؟`,
+    message: `واش متأكد تحب تحذف طلب «${r.client_name}»؟`,
     confirmLabel: 'حذف',
   });
   if (!ok) return;
@@ -734,8 +745,8 @@ async function onChangePassword(e) {
   const current = String(fd.get('current') || '');
   const next = String(fd.get('next') || '');
   const confirm = String(fd.get('confirm') || '');
-  if (next !== confirm) return toast('كلمة السر الجديدة ما متطابقاش', 'error');
-  if (next.length < 6) return toast('كلمة السر الجديدة خاصها 6 حروف على الأقل', 'error');
+  if (next !== confirm) return toast('كلمة السر الجديدة ما تتطابقش', 'error');
+  if (next.length < 6) return toast('لازم كلمة السر الجديدة تكون 6 حروف على الأقل', 'error');
   const btn = form.querySelector('button[type="submit"]');
   btn.disabled = true;
   try {
@@ -754,9 +765,9 @@ async function onChangePassword(e) {
 // التنقل
 // ---------------------------------------------------------------------------
 const VIEW_META = {
-  overview: ['نظرة عامة', 'كلشي على بريكول تخمارت فصفحة وحدة'],
-  artisans: ['الحرفيون', 'زيد، بدل، وتحكم فالحرفيين'],
-  requests: ['الطلبات', 'طلبات الناس اللي باغيين خدمة'],
+  overview: ['نظرة عامة', 'كلشي على بريكول تخمارت في صفحة وحدة'],
+  artisans: ['الحرفيون', 'زيد، بدل، وتحكم في الحرفيين'],
+  requests: ['الطلبات', 'طلبات الناس اللي يبغاو خدمة'],
   settings: ['الإعدادات', 'كلمة السر، الروابط، والنسخ الاحتياطي'],
 };
 
@@ -884,7 +895,7 @@ function bindEvents() {
 // الإقلاع
 // ---------------------------------------------------------------------------
 async function init() {
-  $('#topbar-date').textContent = new Intl.DateTimeFormat('ar-MA', {
+  $('#topbar-date').textContent = new Intl.DateTimeFormat('ar-DZ', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date());
   bindEvents();
