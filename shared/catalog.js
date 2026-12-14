@@ -1,24 +1,24 @@
 'use strict';
 
-/* لائحة التخصصات الحرفية — مشتركة بين السيرفر وسكريبت تضمين البيانات */
+/* لائحة التخصصات الحرفية والمدن — مشتركة بين السيرفر وسكريبت تضمين البيانات */
 
 const SPECIALTIES = [
-  { label: 'البناء', emoji: '🧱' },
-  { label: 'الكهرباء', emoji: '⚡' },
-  { label: 'السباكة', emoji: '🔧' },
-  { label: 'الصباغة', emoji: '🎨' },
-  { label: 'النجارة', emoji: '🪚' },
-  { label: 'البلاط والزليج', emoji: '🟦' },
-  { label: 'الجبص والديكور', emoji: '🏛️' },
-  { label: 'الحدادة', emoji: '⚒️' },
-  { label: 'الألمنيوم والزجاج', emoji: '🪟' },
-  { label: 'التكييف والتبريد', emoji: '❄️' },
-  { label: 'السقف والطين', emoji: '🏠' },
-  { label: 'البستنة', emoji: '🌿' },
-  { label: 'التنظيف', emoji: '🧹' },
-  { label: 'النقل والمناولة', emoji: '🚚' },
-  { label: 'حفر الآبار', emoji: '⛏️' },
-  { label: 'التصليح العام', emoji: '🛠️' },
+  { label: 'البناء', emoji: '🧱', icon: 'assets/icons/categories/construction.jpg' },
+  { label: 'الكهرباء', emoji: '⚡', icon: 'assets/icons/categories/electricity.jpg' },
+  { label: 'السباكة', emoji: '🔧', icon: 'assets/icons/categories/plumbing.jpg' },
+  { label: 'الصباغة', emoji: '🎨', icon: 'assets/icons/categories/painting.jpg' },
+  { label: 'النجارة', emoji: '🪚', icon: 'assets/icons/categories/carpentry.jpg' },
+  { label: 'البلاط والزليج', emoji: '🟦', icon: 'assets/icons/categories/tiles.jpg' },
+  { label: 'الجبص والديكور', emoji: '🏛️', icon: 'assets/icons/categories/plaster.jpg' },
+  { label: 'الحدادة', emoji: '⚒️', icon: 'assets/icons/categories/blacksmith.jpg' },
+  { label: 'الألمنيوم والزجاج', emoji: '🪟', icon: 'assets/icons/categories/aluminum.jpg' },
+  { label: 'التكييف والتبريد', emoji: '❄️', icon: 'assets/icons/categories/cooling.jpg' },
+  { label: 'السقف والطين', emoji: '🏠', icon: 'assets/icons/categories/roofing.jpg' },
+  { label: 'البستنة', emoji: '🌿', icon: 'assets/icons/categories/gardening.jpg' },
+  { label: 'التنظيف', emoji: '🧹', icon: 'assets/icons/categories/cleaning.jpg' },
+  { label: 'النقل والمناولة', emoji: '🚚', icon: 'assets/icons/categories/transport.jpg' },
+  { label: 'حفر الآبار', emoji: '⛏️', icon: 'assets/icons/categories/wells.jpg' },
+  { label: 'التصليح العام', emoji: '🛠️', icon: 'assets/icons/categories/general.jpg' },
 ];
 
 const CITIES = [

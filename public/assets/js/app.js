@@ -360,6 +360,12 @@ function emojiFor(label) {
   return state.specialties.find((s) => s.label === label)?.emoji || '🛠️';
 }
 
+function catIcon(label) {
+  const s = state.specialties.find((x) => x.label === label);
+  if (s && s.icon) return `<img class="cat-img sm" src="${esc(s.icon)}" alt="" loading="lazy">`;
+  return s ? s.emoji : '🛠️';
+}
+
 function statusHtml(status) {
   if (status === 'busy') return '<span class="status busy"><span class="dot"></span> مشغول دروك</span>';
   return '<span class="status available"><span class="dot"></span> متاح دروك</span>';
@@ -408,7 +414,7 @@ function renderSpecialties() {
     const count = counts[s.label] || 0;
     return `
       <button type="button" class="specialty-card ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">
-        <span class="specialty-emoji" aria-hidden="true">${s.emoji}</span>
+        <span class="specialty-emoji" aria-hidden="true">${s.icon ? `<img class="cat-img" src="${esc(s.icon)}" alt="" loading="lazy">` : s.emoji}</span>
         <strong>${esc(s.label)}</strong>
         <small>${count ? count + ' حرفي' : 'قريباً'}</small>
       </button>`;
@@ -417,7 +423,7 @@ function renderSpecialties() {
   const chips = [`<button type="button" class="chip ${state.specialty ? '' : 'active'}" data-specialty="">الكل</button>`];
   state.specialties.forEach((s) => {
     if (!counts[s.label]) return;
-    chips.push(`<button type="button" class="chip ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">${s.emoji} ${esc(s.label)}</button>`);
+    chips.push(`<button type="button" class="chip ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">${s.icon ? `<img class="cat-img sm" src="${esc(s.icon)}" alt="">` : s.emoji} ${esc(s.label)}</button>`);
   });
   $('#filter-chips').innerHTML = chips.join('');
 
@@ -479,7 +485,7 @@ function renderArtisans() {
         <div class="artisan-headline">
           <div class="artisan-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</div>
           <div class="artisan-meta">
-            <span>${emojiFor(a.specialty)} ${esc(a.specialty)}</span>
+            <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
             ${a.city ? `<span>📍 ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
           </div>
         </div>
@@ -526,7 +532,7 @@ function openArtisan(id) {
       <div>
         <h3 id="artisan-modal-title">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</h3>
         <div class="artisan-meta">
-          <span>${emojiFor(a.specialty)} ${esc(a.specialty)}</span>
+          <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
           ${a.city ? `<span>📍 ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
         </div>
         <div class="stars-row" style="margin-top:6px">

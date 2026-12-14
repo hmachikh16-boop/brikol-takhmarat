@@ -860,6 +860,15 @@ input[type="range"] {
 
 .cell-muted { color: var(--muted); font-size: 0.8rem; }
 
+.cat-img {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  object-fit: cover;
+  display: inline-block;
+  vertical-align: -4px;
+}
+
 .dots {
   display: inline-flex;
   gap: 3px;

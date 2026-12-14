@@ -85,6 +85,12 @@ function emojiFor(label) {
   return state.specialties.find((s) => s.label === label)?.emoji || '🛠️';
 }
 
+function catIcon(label) {
+  const s = state.specialties.find((x) => x.label === label);
+  if (s && s.icon) return `<img class="cat-img" src="${esc(s.icon)}" alt="">`;
+  return s ? s.emoji : '🛠️';
+}
+
 const dateFmt = new Intl.DateTimeFormat('ar-DZ', { day: 'numeric', month: 'short' });
 
 function relTime(iso) {
@@ -334,7 +340,7 @@ function renderOverview() {
   $('#specialty-bars').innerHTML = s.bySpecialty.length
     ? s.bySpecialty.slice(0, 8).map((x) => `
       <div class="bar-row">
-        <span class="bar-label">${emojiFor(x.specialty)} ${esc(x.specialty)}</span>
+        <span class="bar-label">${catIcon(x.specialty)} ${esc(x.specialty)}</span>
         <span class="bar-track"><span class="bar-fill" style="--w:${Math.round((x.count / max) * 100)}%"></span></span>
         <span class="bar-count">${x.count}</span>
       </div>`).join('')
@@ -349,7 +355,7 @@ function renderOverview() {
       <span class="avatar sm ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>
       <div>
         <div class="mini-title">${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''}</div>
-        <div class="mini-sub">${emojiFor(a.specialty)} ${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</div>
+        <div class="mini-sub">${catIcon(a.specialty)} ${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</div>
       </div>
       <div class="mini-end">
         <span class="rep">★ ${Number(a.reputation).toFixed(1)}</span>
@@ -363,7 +369,7 @@ function renderOverview() {
 
   $('#latest-requests').innerHTML = latest.length ? latest.map((r) => `
     <div class="mini-item">
-      <span class="pill">${emojiFor(r.specialty)}</span>
+      <span class="pill">${catIcon(r.specialty)}</span>
       <div>
         <div class="mini-title">${esc(r.client_name)}</div>
         <div class="mini-sub">${esc(r.message).slice(0, 60)}${r.message.length > 60 ? '…' : ''}</div>
@@ -433,7 +439,7 @@ function renderArtisans() {
           </div>
         </div>
       </td>
-      <td class="cell-muted">${emojiFor(a.specialty)} ${esc(a.specialty)}</td>
+      <td class="cell-muted">${catIcon(a.specialty)} ${esc(a.specialty)}</td>
       <td class="cell-muted">${esc(a.city || '—')}</td>
       <td>${dotsHtml(a.competence)}</td>
       <td><span class="rep">★ ${Number(a.reputation).toFixed(1)} <small>(${a.reviews})</small></span></td>
@@ -458,7 +464,7 @@ function renderArtisans() {
         ${statusSelect(a)}
       </div>
       <div class="mobile-artisan-row">
-        <span>${emojiFor(a.specialty)} ${esc(a.specialty)}</span>
+        <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
         <span>${dotsHtml(a.competence)}</span>
         <span class="rep">★ ${Number(a.reputation).toFixed(1)}</span>
       </div>

@@ -412,6 +412,23 @@ body::before {
   font-size: 1.35rem;
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+
+.cat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+.cat-img.sm {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: inline-block;
+  vertical-align: -4px;
 }
 
 .specialty-card strong { font-size: 0.88rem; }
