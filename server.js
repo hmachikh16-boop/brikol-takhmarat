@@ -648,7 +648,13 @@ route('GET', /^\/api\/admin\/export$/, async (req, res) => {
 // ---- مزامنة تطبيق الهاتف: نشر الداتا العلنية ----
 const PUBLIC_DATA_FILE = path.join(PUBLIC_DIR, 'downloads', 'data.json');
 const AUTO_SYNC = process.env.BRICOL_AUTO_SYNC !== '0';
+const SYNC_INTERVAL = Math.max(2000, Number(process.env.BRICOL_SYNC_INTERVAL || 5000));
 let publishTimer = null;
+const publishState = { inProgress: false, lastSignature: null };
+
+function publicSignature(payload) {
+  return JSON.stringify({ meta: payload.meta, artisans: payload.artisans });
+}
 
 function buildPublicData() {
   return {
@@ -664,18 +670,19 @@ function buildPublicData() {
   };
 }
 
-async function publishDataNow() {
-  const payload = buildPublicData();
+async function publishDataNow(payload, options) {
+  const skipRemoteCheck = !!(options && options.skipRemoteCheck);
+  const data = payload || buildPublicData();
   fs.mkdirSync(path.dirname(PUBLIC_DATA_FILE), { recursive: true });
-  fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(data, null, 2) + '\n', 'utf8');
 
   const script = path.join(ROOT, 'tools', 'publish-data.ps1');
   if (!fs.existsSync(script)) {
     return { ok: true, uploaded: false, message: 'تكتبت الداتا محلياً (سكريبت النشر ما موجودش)' };
   }
 
-  // ما ننشروش إلا تبدلات الداتا
-  if (await publicDataUnchanged(payload)) {
+  // ما ننشروش إلا تبدلات الداتا (غير فالطلب اليدوي)
+  if (!skipRemoteCheck && await publicDataUnchanged(data)) {
     setSetting('last_sync_at', nowIso());
     setSetting('last_sync_ok', '1');
     return { ok: true, uploaded: false, message: 'الداتا ما تبدلاتش — مازال آخر نسخة' };
@@ -726,17 +733,47 @@ async function publicDataUnchanged(payload) {
   }
 }
 
-// نشر أوتوماتيكي من بعد أي تبديل فالحرفيين (مع تأخير صغير باش ما يتنشرش كل حرف بوحدو)
+// مزامنة أوتوماتيكية: كل 5 ثواني كيتحقق واش الداتا تبدلات، وإلا رفعها للتطبيق
+async function syncIfChanged() {
+  if (!AUTO_SYNC || publishState.inProgress) return;
+  const payload = buildPublicData();
+  const signature = publicSignature(payload);
+  if (signature === publishState.lastSignature) return;
+  publishState.inProgress = true;
+  try {
+    const result = await publishDataNow(payload, { skipRemoteCheck: true });
+    if (result.ok) publishState.lastSignature = signature;
+    console.log('[auto-sync]', result.uploaded ? 'published' : result.message);
+  } catch (err) {
+    console.error('[auto-sync]', err.message);
+  } finally {
+    publishState.inProgress = false;
+  }
+}
+
+// نشر سريع من بعد أي تبديل (بلا ما نسنى الدور)
 function scheduleAutoPublish() {
   if (!AUTO_SYNC) return;
   if (publishTimer) clearTimeout(publishTimer);
   publishTimer = setTimeout(() => {
     publishTimer = null;
-    publishDataNow()
-      .then((result) => console.log('[auto-sync]', result.uploaded ? 'published' : result.message))
-      .catch((err) => console.error('[auto-sync]', err.message));
-  }, 4000);
+    syncIfChanged();
+  }, 1200);
 }
+
+// الفحص الدوري كل 5 ثواني
+setInterval(() => { syncIfChanged(); }, SYNC_INTERVAL).unref();
+
+// عند التشغيل: وازن مع الداتا المنشورة
+setTimeout(async () => {
+  if (!AUTO_SYNC) return;
+  const payload = buildPublicData();
+  if (await publicDataUnchanged(payload)) {
+    publishState.lastSignature = publicSignature(payload);
+  } else {
+    syncIfChanged();
+  }
+}, 2500).unref();
 
 route('POST', /^\/api\/admin\/publish-data$/, async (req, res) => {
   const result = await publishDataNow();

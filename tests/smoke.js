@@ -68,6 +68,7 @@ async function main() {
       HOST: '127.0.0.1',
       BRICOL_DATA_DIR: DATA_DIR,
       ADMIN_PASSWORD: PASSWORD,
+      BRICOL_AUTO_SYNC: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
