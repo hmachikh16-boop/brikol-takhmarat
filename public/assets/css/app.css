@@ -1371,3 +1371,42 @@ body {
 @media (hover: hover) {
   .artisan-card:hover { transform: translateY(-4px); }
 }
+
+/* الشاشات فالتليفون: كل قسم فبلاصتو */
+@media (max-width: 760px) {
+  [data-screen] { display: none !important; }
+  [data-screen].screen-active { display: block !important; }
+}
+
+/* الطلبات المعلقة */
+.pending-title {
+  font-size: 1rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.pending-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid var(--stroke);
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.pending-item small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.pending-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 10px;
+}

@@ -46,7 +46,10 @@ const state = {
   sort: 'reputation',
   meta: null,
   live: false,
+  screen: 'home',
 };
+
+const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
 // ---------------------------------------------------------------------------
 // أدوات
@@ -463,6 +466,30 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------------------------------------------------------------------------
+// الشاشات (فالتليفون): الرئيسية / الخدمات / الحرفيين / الطلبات
+// ---------------------------------------------------------------------------
+function setScreen(name) {
+  state.screen = name;
+  $$('[data-screen]').forEach((el) => el.classList.toggle('screen-active', el.dataset.screen === name));
+  $$('.bottom-nav [data-tab]').forEach((el) => el.classList.toggle('active', el.dataset.tab === name));
+  if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (name === 'request') renderPending();
+}
+
+function renderPending() {
+  const el = $('#pending-list');
+  if (!el) return;
+  const items = readOutbox().filter((i) => i.type === 'request');
+  el.innerHTML = items.length
+    ? `<h3 class="pending-title">طلباتك المعلقة (${items.length})</h3>` + items.map((i) => `
+      <div class="pending-item">
+        <span>${esc(String(i.payload.message || '').slice(0, 70))}</span>
+        <small>راح يتبعث كي يلقى السيرفر</small>
+      </div>`).join('')
+    : '<p class="pending-empty">ما عندك حتى طلب معلق.</p>';
+}
+
+// ---------------------------------------------------------------------------
 // العرض
 // ---------------------------------------------------------------------------
 function renderSpecialties() {
@@ -859,6 +886,7 @@ async function submitRequest(e) {
         sent = true;
       } catch { /* نسجلوه محلياً */ }
       if (!sent) queueOffline('request', data);
+      renderPending();
       form.reset();
       closeModal($('#request-modal'));
       toast(
@@ -886,6 +914,7 @@ function bindEvents() {
     searchTimer = setTimeout(() => {
       state.q = value;
       renderArtisans();
+      if (isMobile() && value.trim().length >= 2) setScreen('artisans');
     }, 140);
   });
 
@@ -908,7 +937,8 @@ function bindEvents() {
     renderSpecialties();
     renderArtisans();
     if (target.classList.contains('specialty-card')) {
-      document.getElementById('artisans').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (isMobile()) setScreen('artisans');
+      else document.getElementById('artisans').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
 
@@ -928,7 +958,7 @@ function bindEvents() {
     }
   });
 
-  ['#header-request-btn', '#cta-request-btn', '#empty-request-btn', '#bottom-request-btn'].forEach((sel) => {
+  ['#header-request-btn', '#cta-request-btn', '#empty-request-btn'].forEach((sel) => {
     const el = $(sel);
     if (el) el.addEventListener('click', () => openRequest(''));
   });
@@ -995,11 +1025,8 @@ function bindEvents() {
   });
 
   // تحديث الشيبس النشطة عند التمرير لأسفل الصفحة
-  $$('.bottom-nav a').forEach((link) => {
-    link.addEventListener('click', () => {
-      $$('.bottom-nav a').forEach((l) => l.classList.remove('active'));
-      link.classList.add('active');
-    });
+  $$('.bottom-nav [data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => setScreen(btn.dataset.tab));
   });
 }
 
@@ -1035,6 +1062,8 @@ async function init() {
   $('#year').textContent = new Date().getFullYear();
   renderSkeletons();
   bindEvents();
+  setScreen('home');
+  renderPending();
 
   const settingsLink = $('#app-settings-link');
   if (settingsLink) settingsLink.classList.toggle('hidden', !isNativeApp());
