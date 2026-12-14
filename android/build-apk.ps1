@@ -37,13 +37,18 @@ Write-Host '== 2/9 compile resources =='
 & "$BT\aapt2.exe" compile --dir (Join-Path $PRJ 'res') -o (Join-Path $BUILD 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
-Write-Host '== 3/9 link resources + assets =='
+Write-Host '== 3/9 link resources =='
 & "$BT\aapt2.exe" link -o (Join-Path $BUILD 'base.apk') -I $AJAR `
   --manifest (Join-Path $PRJ 'AndroidManifest.xml') `
   -R (Join-Path $BUILD 'res.zip') `
-  -A (Join-Path $PRJ 'assets') `
   --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
+
+Write-Host '== 3b/9 add assets (jar: forward slashes) =='
+# aapt2 -A على Windows كيكتب المسارات بخط مائل خلفي، وأندرويد ما كيلقاهاش.
+# jar كيستعمل '/' دايماً.
+& "$JDK\bin\jar.exe" uf (Join-Path $BUILD 'base.apk') -C $PRJ assets
+if ($LASTEXITCODE -ne 0) { throw 'jar assets failed' }
 
 Write-Host '== 3/8 compile java =='
 $sources = (Get-ChildItem (Join-Path $PRJ 'java') -Filter *.java -Recurse).FullName
