@@ -16,6 +16,8 @@ const EMBEDDED = window.BRICOL_EMBEDDED || null;
 const CACHE_KEY = 'bricol_cache_v1';
 const OUTBOX_KEY = 'bricol_outbox_v1';
 const LAST_SEEN_KEY = 'bricol_last_seen';
+const LAST_SYNC_KEY = 'bricol_last_sync_at';
+const AUTO_SYNC_MS = 30000;
 const PUBLIC_DATA_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/data.json';
 const PUBLIC_DATA_API = 'https://api.github.com/repos/hmachikh16-boop/brikol-takhmarat/contents/public/downloads/data.json';
 
@@ -178,6 +180,24 @@ function markSynced(ok) {
   if (notice) notice.classList.toggle('hidden', ok);
 }
 
+function markSyncTime() {
+  try { localStorage.setItem(LAST_SYNC_KEY, String(Date.now())); } catch { /* ignore */ }
+  updateSyncLabel();
+}
+
+function updateSyncLabel() {
+  const el = $('#last-sync');
+  if (!el) return;
+  let at = 0;
+  try { at = Number(localStorage.getItem(LAST_SYNC_KEY) || 0); } catch { /* ignore */ }
+  if (!at) {
+    el.textContent = '';
+    return;
+  }
+  const time = new Date(at).toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+  el.textContent = 'آخر تحديث ' + time;
+}
+
 async function syncPublishedData(current, options) {
   const force = !!(options && options.force);
   try {
@@ -192,6 +212,7 @@ async function syncPublishedData(current, options) {
     const shouldApply = force ? newTime >= currentTime : newTime > currentTime;
     if (!shouldApply) {
       markSynced(true);
+      markSyncTime();
       return 'same';
     }
     const before = JSON.stringify(state.artisans);
@@ -199,6 +220,7 @@ async function syncPublishedData(current, options) {
     writeCache(data.meta, data.artisans, data.cities);
     try { localStorage.setItem(LAST_SEEN_KEY, data.generatedAt); } catch { /* ignore */ }
     markSynced(true);
+    markSyncTime();
     const changed = JSON.stringify(data.artisans) !== before;
     if (changed) toast('تحدّثو الحرفيين', 'success');
     return changed ? 'changed' : 'same';
@@ -222,6 +244,7 @@ async function refreshArtisans(btn) {
       const before = JSON.stringify(state.artisans);
       applyData(meta, data.artisans, data.cities, 'live');
       writeCache(meta, data.artisans, data.cities);
+      markSyncTime();
       flushOutbox();
       if (JSON.stringify(data.artisans) !== before) toast('تحدّثو الحرفيين', 'success');
       else toast('عندك آخر نسخة', 'success');
@@ -615,10 +638,10 @@ function bindEvents() {
     syncPublishedData(offlineData());
   });
 
-  // تحديث أوتوماتيكي كل دقيقتين
+  // تحديث أوتوماتيكي كل 30 ثانية
   setInterval(() => {
     if (document.visibilityState === 'visible' && !state.live) syncPublishedData(offlineData());
-  }, 120000);
+  }, AUTO_SYNC_MS);
 
   const refreshBtns = ['#refresh-btn', '#offline-refresh-btn'];
   refreshBtns.forEach((sel) => {
@@ -655,6 +678,7 @@ async function init() {
 
   const settingsLink = $('#app-settings-link');
   if (settingsLink) settingsLink.classList.toggle('hidden', !isNativeApp());
+  updateSyncLabel();
 
   try {
     const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);

@@ -352,6 +352,13 @@ body::before {
 .btn-refresh.spinning svg { animation: spin 0.9s linear infinite; }
 .btn-refresh svg { flex: none; }
 
+.last-sync {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---------- شبكة الخدمات ---------- */
 .specialty-grid {
   display: grid;
