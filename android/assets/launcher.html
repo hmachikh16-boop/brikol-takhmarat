@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بريكول تخمارت</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+    color: #1f2937;
+    display: grid;
+    place-items: center;
+    padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(620px 440px at 86% -10%, #ffffff, transparent 62%),
+      radial-gradient(520px 400px at -10% 30%, rgba(148, 163, 184, .45), transparent 66%),
+      radial-gradient(620px 500px at 50% 116%, rgba(203, 213, 225, .72), transparent 72%),
+      linear-gradient(160deg, #eef1f4, #dfe4ea 55%, #d6dbe2);
+    background-attachment: fixed;
+  }
+  .card {
+    width: min(420px, 100%);
+    background: rgba(255, 255, 255, .45);
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 26px;
+    padding: 34px 24px 22px;
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: 0 28px 70px rgba(15, 23, 42, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+    text-align: center;
+  }
+  .logo {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 14px;
+    filter: drop-shadow(0 12px 26px rgba(51, 65, 85, .28));
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -.3px; }
+  .sub { color: #5f6b7d; font-size: .85rem; margin: 0 0 22px; }
+  .field {
+    text-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: .82rem;
+    font-weight: 700;
+    color: #475569;
+  }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap svg { position: absolute; left: 14px; color: #64748b; pointer-events: none; }
+  input[type=url] {
+    width: 100%;
+    padding: 13px 14px 13px 42px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, .5);
+    background: rgba(255, 255, 255, .6);
+    font: inherit;
+    font-size: .95rem;
+    color: #1f2937;
+    outline: none;
+    direction: ltr;
+    text-align: left;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  input[type=url]::placeholder { color: #94a3b8; }
+  input[type=url]:focus {
+    border-color: rgba(51, 65, 85, .6);
+    box-shadow: 0 0 0 4px rgba(51, 65, 85, .1);
+    background: #fff;
+  }
+  .btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #475569, #1e293b);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    font-size: 1rem;
+    box-shadow: 0 12px 28px rgba(30, 41, 59, .3), inset 0 1px 0 rgba(255, 255, 255, .2);
+    transition: transform .15s ease, box-shadow .2s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .65; }
+  .status {
+    min-height: 1.3em;
+    font-size: .8rem;
+    margin: 12px 2px 0;
+    color: #5f6b7d;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .status.error { color: #b42318; }
+  .status.ok { color: #0e7a5f; }
+  .update {
+    display: none;
+    margin-top: 16px;
+    text-align: start;
+    background: rgba(251, 191, 36, .12);
+    border: 1px solid rgba(217, 146, 39, .35);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .update.show { display: block; }
+  .update h2 { margin: 0 0 4px; font-size: .95rem; }
+  .update p { margin: 0 0 10px; color: #7a5b18; font-size: .8rem; line-height: 1.6; }
+  .update .btn { margin-top: 0; padding: 11px; font-size: .9rem; }
+  .skip {
+    width: 100%;
+    margin-top: 8px;
+    background: none;
+    border: none;
+    color: #5f6b7d;
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 700;
+    padding: 8px;
+  }
+  .footer {
+    margin-top: 20px;
+    color: #8a94a3;
+    font-size: .72rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .dotsep { width: 4px; height: 4px; border-radius: 50%; background: #aab4c0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="76" height="76">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#10b981"/>
+            <stop offset="1" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="url(#g)"/>
+        <path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        <path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1>بريكول تخمارت</h1>
+    <p class="sub">الحرفي اللي قريب منك</p>
+
+    <form id="form" novalidate>
+      <label class="field">
+        عنوان السيرفر
+        <span class="input-wrap">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <input id="server" type="url" inputmode="url" dir="ltr" placeholder="192.168.1.10:3456" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </span>
+      </label>
+      <button class="btn" type="submit" id="connect-btn">دخل للتطبيق</button>
+    </form>
+
+    <p class="status" id="status" role="status"></p>
+
+    <div class="update" id="update">
+      <h2 id="update-title">تحديث متوفر</h2>
+      <p id="update-notes"></p>
+      <button class="btn" type="button" id="download-btn">حمّل التحديث</button>
+      <button class="skip" type="button" id="skip-btn">من بعد</button>
+    </div>
+
+    <div class="footer">
+      <span id="version">v1.0.0</span>
+      <span class="dotsep"></span>
+      <span>تطبيق الهاتف</span>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var bridge = window.AndroidBridge || null;
+  var input = document.getElementById('server');
+  var statusEl = document.getElementById('status');
+  var updateBox = document.getElementById('update');
+  var connectBtn = document.getElementById('connect-btn');
+
+  var appVersion = bridge ? bridge.getAppVersion() : '1.0.0';
+  document.getElementById('version').textContent = 'v' + appVersion;
+
+  var pendingUrl = '';
+  var pendingApk = '';
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function normalize(raw) {
+    var v = String(raw || '').trim();
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    try {
+      var u = new URL(v);
+      if (u.protocol === 'http:' && !u.port) {
+        if (/^(\d{1,3}\.){3}\d{1,3}$/.test(u.hostname) || u.hostname === 'localhost') {
+          u.port = '3456';
+        }
+      }
+      return u.origin;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function fetchVersion(base) {
+    if (bridge) {
+      try {
+        var raw = bridge.checkServer(base);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    return fetch(base + '/api/version', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function cmpVersion(a, b) {
+    var pa = String(a || '0').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    var pb = String(b || '0').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    var len = Math.max(pa.length, pb.length);
+    for (var i = 0; i < len; i++) {
+      var x = pa[i] || 0;
+      var y = pb[i] || 0;
+      if (x !== y) return x - y;
+    }
+    return 0;
+  }
+
+  function connect(raw) {
+    var base = normalize(raw);
+    if (!base) {
+      setStatus('كتب عنوان صحيح، مثلا: 192.168.1.10:3456', 'error');
+      return;
+    }
+    setStatus('كنحاولو نتصلو بالسيرفر...', '');
+    connectBtn.disabled = true;
+    Promise.resolve(fetchVersion(base)).then(function (info) {
+      connectBtn.disabled = false;
+      if (!info) {
+        setStatus('ما قدرناش نوصلو للسيرفر. تأكد باللي السيرفر شغال والتيليفون فنفس شبكة الواي فاي.', 'error');
+        return;
+      }
+      if (bridge) bridge.setServerUrl(base);
+      input.value = base;
+
+      var latest = info.apkVersion || info.version || '0';
+      if (cmpVersion(latest, appVersion) > 0) {
+        pendingUrl = base;
+        pendingApk = base + (info.apkUrl || '/downloads/bricol-takhmart.apk');
+        document.getElementById('update-title').textContent = 'تحديث جديد متوفر: v' + latest;
+        document.getElementById('update-notes').textContent = info.notes || 'نسخة جديدة فيها تحسينات وإصلاحات.';
+        updateBox.classList.add('show');
+        setStatus('التطبيق ديالك قديم شوية — حدّثو باش تخدم أحسن.', 'ok');
+        return;
+      }
+      setStatus('مرحبا! كندخلو...', 'ok');
+      window.location.href = base;
+    });
+  }
+
+  document.getElementById('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    connect(input.value);
+  });
+
+  document.getElementById('download-btn').addEventListener('click', function () {
+    if (bridge) bridge.openUrl(pendingApk);
+    else window.open(pendingApk, '_blank');
+  });
+
+  document.getElementById('skip-btn').addEventListener('click', function () {
+    if (pendingUrl) window.location.href = pendingUrl;
+  });
+
+  // محاولة الدخول التلقائي إلا كان السيرفر محفوظ
+  var saved = bridge ? bridge.getServerUrl() : '';
+  if (saved) {
+    input.value = saved;
+    setTimeout(function () { connect(saved); }, 350);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "bricol-takhmart-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "بريكول تخمارت — لوحة التحكم للحاسوب",
+  "main": "main.js"
+}

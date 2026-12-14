@@ -53,6 +53,14 @@ const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
 const STATUSES = new Set(['available', 'busy', 'hidden']);
 const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
 
+const APP_VERSION = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version || '1.0.0';
+  } catch {
+    return '1.0.0';
+  }
+})();
+
 // ---------------------------------------------------------------------------
 // قاعدة البيانات
 // ---------------------------------------------------------------------------
@@ -415,6 +423,20 @@ route('GET', /^\/api\/meta$/, async (req, res) => {
   });
 });
 
+route('GET', /^\/api\/version$/, async (req, res) => {
+  let apk = {};
+  try {
+    apk = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'downloads', 'version.json'), 'utf8'));
+  } catch { /* ما كاين حتى ملف ديال النسخة */ }
+  sendJson(res, 200, {
+    app: 'بريكول تخمارت',
+    version: APP_VERSION,
+    apkVersion: apk.apkVersion || APP_VERSION,
+    apkUrl: apk.apkUrl || '/downloads/bricol-takhmart.apk',
+    notes: apk.notes || '',
+  });
+});
+
 route('GET', /^\/api\/artisans$/, async (req, res, url) => {
   const q = str(url.searchParams.get('q'), 80).toLowerCase();
   const specialty = str(url.searchParams.get('specialty'), 60);
@@ -640,6 +662,7 @@ const MIME = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.webp': 'image/webp',
+  '.apk': 'application/vnd.android.package-archive',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
 };
@@ -700,6 +723,10 @@ const server = http.createServer(async (req, res) => {
     const pathname = url.pathname;
 
     if (pathname.startsWith('/api/')) {
+      // السماح للقراءة العامة من تطبيقات أخرى (APK، تضمين...) — للـ GET فقط
+      if (req.method === 'GET' && /^\/api\/(meta|version|artisans)(\/|$)/.test(pathname)) {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      }
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const match = r.pattern.exec(pathname);
@@ -740,6 +767,15 @@ function lanAddresses() {
   }
   return out;
 }
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use - the app may already be running.`);
+    if (require.main === module) process.exit(1);
+    return;
+  }
+  console.error('[server error]', err);
+});
 
 server.listen(PORT, HOST, () => {
   console.log(`Bricol Takhmart running on http://localhost:${PORT}`);

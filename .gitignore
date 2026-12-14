@@ -1,3 +1,7 @@
 data/
 node_modules/
 *.log
+android/build/
+android/release.keystore
+desktop/dist/
+desktop/node_modules/
