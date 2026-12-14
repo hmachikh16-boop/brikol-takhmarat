@@ -1,0 +1,763 @@
+'use strict';
+
+/*
+ * بريكول تخمارت — سيرفر محلي بدون أي مكتبات خارجية.
+ * Node.js + node:sqlite + node:http فقط.
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+// ---------------------------------------------------------------------------
+// الإعدادات
+// ---------------------------------------------------------------------------
+const ROOT = __dirname;
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const DATA_DIR = process.env.BRICOL_DATA_DIR || path.join(ROOT, 'data');
+const DB_PATH = process.env.BRICOL_DB || path.join(DATA_DIR, 'bricol.db');
+const PORT = Number(process.env.PORT || 3456);
+const HOST = process.env.HOST || '0.0.0.0';
+const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+const COOKIE_NAME = 'bricol_session';
+const SESSION_DAYS = 7;
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ---------------------------------------------------------------------------
+// قائمة التخصصات
+// ---------------------------------------------------------------------------
+const SPECIALTIES = [
+  { label: 'البناء', emoji: '🧱' },
+  { label: 'الكهرباء', emoji: '⚡' },
+  { label: 'السباكة', emoji: '🔧' },
+  { label: 'الصباغة', emoji: '🎨' },
+  { label: 'النجارة', emoji: '🪚' },
+  { label: 'البلاط والزليج', emoji: '🟦' },
+  { label: 'الجبص والديكور', emoji: '🏛️' },
+  { label: 'الحدادة', emoji: '⚒️' },
+  { label: 'الألمنيوم والزجاج', emoji: '🪟' },
+  { label: 'التكييف والتبريد', emoji: '❄️' },
+  { label: 'السقف والطين', emoji: '🏠' },
+  { label: 'البستنة', emoji: '🌿' },
+  { label: 'التنظيف', emoji: '🧹' },
+  { label: 'النقل والمناولة', emoji: '🚚' },
+  { label: 'حفر الآبار', emoji: '⛏️' },
+  { label: 'التصليح العام', emoji: '🛠️' },
+];
+const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
+const STATUSES = new Set(['available', 'busy', 'hidden']);
+const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
+
+// ---------------------------------------------------------------------------
+// قاعدة البيانات
+// ---------------------------------------------------------------------------
+const db = new DatabaseSync(DB_PATH);
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
+
+  CREATE TABLE IF NOT EXISTS artisans (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    phone       TEXT NOT NULL,
+    specialty   TEXT NOT NULL,
+    city        TEXT NOT NULL DEFAULT '',
+    neighborhood TEXT NOT NULL DEFAULT '',
+    experience  INTEGER NOT NULL DEFAULT 0,
+    competence  INTEGER NOT NULL DEFAULT 3,
+    reputation  REAL NOT NULL DEFAULT 0,
+    reviews     INTEGER NOT NULL DEFAULT 0,
+    status      TEXT NOT NULL DEFAULT 'available',
+    verified    INTEGER NOT NULL DEFAULT 0,
+    bio         TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS requests (
+    id           TEXT PRIMARY KEY,
+    client_name  TEXT NOT NULL,
+    client_phone TEXT NOT NULL,
+    specialty    TEXT NOT NULL DEFAULT '',
+    city         TEXT NOT NULL DEFAULT '',
+    message      TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'new',
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+`);
+
+const nowIso = () => new Date().toISOString();
+
+function getSetting(key) {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+  return row ? row.value : null;
+}
+function setSetting(key, value) {
+  db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+  ).run(key, String(value));
+}
+
+// كلمة السر: scrypt + salt
+function hashPassword(password, salt) {
+  const useSalt = salt || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), useSalt, 64).toString('hex');
+  return { salt: useSalt, hash };
+}
+function verifyPassword(password, salt, expectedHex) {
+  try {
+    const actual = crypto.scryptSync(String(password), salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    return expected.length === actual.length && crypto.timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+if (!getSetting('admin_salt')) {
+  const { salt, hash } = hashPassword(DEFAULT_PASSWORD);
+  setSetting('admin_salt', salt);
+  setSetting('admin_hash', hash);
+  setSetting('password_is_default', '1');
+}
+
+// بيانات تجريبية في أول تشغيل فقط
+if (!getSetting('seeded')) {
+  const seed = [
+    ['محمد أوبالله', '06 61 23 45 67', 'البناء', 'تيزنيت', 'حي المسيرة', 18, 5, 4.8, 42, 'available', 1, 'معلم بناء بالمقلب، خدام فالهدم والتجديد والصباغة الخشينة.'],
+    ['الحسين إبراهيمي', '06 62 11 22 33', 'الكهرباء', 'أكادير', 'حي الداخلة', 12, 4, 4.6, 31, 'available', 1, 'كهربائي معتمد، إصلاحات ومحابس ومونتاج كامل للشقق.'],
+    ['رشيد بوكراع', '06 66 44 55 66', 'السباكة', 'مراكش', 'المدينة القديمة', 9, 5, 4.7, 27, 'busy', 1, 'متخصص فالتسربات وتسخين الماء وصيانة الحمامات.'],
+    ['عبد الله أيت الحاج', '06 77 88 99 00', 'الصباغة', 'تيزنيت', 'حي النهضة', 7, 4, 4.3, 15, 'available', 0, 'صباغة داخلية وخارجية، دهان بالرش وشغل نظيف.'],
+    ['يونس الفاسي', '06 61 33 22 11', 'النجارة', 'فاس', 'حي السلام', 15, 5, 4.9, 58, 'available', 1, 'نجار خشب وخاصة المطابخ والأبواب والشبابيك.'],
+    ['سعيد لمرابط', '06 55 66 77 88', 'البلاط والزليج', 'مراكش', 'حي المحاميد', 20, 5, 4.8, 36, 'available', 1, 'معلّم زليج تقليدي وعصري، شقق وفيلات.'],
+    ['خالد الوزاني', '06 44 33 22 55', 'الجبص والديكور', 'الرباط', 'حي يعقوب المنصور', 10, 4, 4.5, 22, 'busy', 1, 'جبص وديكورات وأسقف جبسية بكل الأنواع.'],
+    ['إبراهيم السوسي', '06 12 34 56 78', 'الحدادة', 'أكادير', 'حي تالبرجت', 14, 4, 4.4, 19, 'available', 0, 'حدادة ومحابس وشبابيك حديد، خدام مع الألمنيوم.'],
+    ['مصطفى بن عمر', '06 98 76 54 32', 'الألمنيوم والزجاج', 'طنجة', 'حي بني مكادة', 11, 4, 4.2, 12, 'available', 0, 'شبابيك وأبواب ألمنيوم، زجاج عادي ومضاد للكسر.'],
+    ['حسن بوغالب', '06 63 45 78 90', 'التكييف والتبريد', 'الدار البيضاء', 'حي سيدي معروف', 8, 5, 4.6, 29, 'available', 1, 'مونتاج وصيانة المكيفات والفريجيدير.'],
+    ['فاطمة الزهراء بناني', '06 71 90 12 34', 'التنظيف', 'الرباط', 'حي أكدال', 6, 5, 4.7, 33, 'available', 1, 'تنظيف المنازل والمكاتب، جامع بعد البناء.'],
+    ['عبد الرحيم الودغيري', '06 67 89 12 30', 'البستنة', 'فاس', 'حي النرجس', 13, 4, 4.1, 9, 'available', 0, 'تنسيق حدائق وسقي وصيانة الأشجار.'],
+    ['عمر أزرق', '06 60 15 25 35', 'السقف والطين', 'تيزنيت', 'حي القصبة', 22, 5, 4.8, 25, 'available', 1, 'تسقيف بالطين والتحمام، صيانة السقوف القديمة.'],
+    ['الحسن العمراني', '06 68 18 28 38', 'التصليح العام', 'تيزنيت', 'حي السلام', 5, 3, 3.9, 6, 'hidden', 0, 'إصلاحات صغيرة في الدار: كهرباء، سباكة، أبواب.'],
+  ];
+  const insert = db.prepare(`
+    INSERT INTO artisans (id, name, phone, specialty, city, neighborhood, experience, competence,
+      reputation, reviews, status, verified, bio, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const base = Date.now();
+  seed.forEach((row, i) => {
+    const created = new Date(base - (seed.length - i) * 86400000 * 3).toISOString();
+    insert.run(crypto.randomUUID(), ...row, created, created);
+  });
+
+  const reqSeed = [
+    ['سعاد من تيزنيت', '06 70 01 02 03', 'السباكة', 'تيزنيت', 'سلام، عندي تسرب فالحمام بغيت حرفي دابا الله يخليك.', 'new'],
+    ['يوسف من أكادير', '06 61 99 88 77', 'الكهرباء', 'أكادير', 'بغيت نركب محابس فالصالون والمطبخ. واش ممكن هاد الأسبوع؟', 'in_progress'],
+    ['مريم من الرباط', '06 55 44 33 22', 'التنظيف', 'الرباط', 'دار فيها 3 بيوت، بغيت تنظيف عميق قبل العيد.', 'done'],
+  ];
+  const insertReq = db.prepare(`
+    INSERT INTO requests (id, client_name, client_phone, specialty, city, message, status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  reqSeed.forEach((row, i) => {
+    const created = new Date(base - (reqSeed.length - i) * 86400000).toISOString();
+    insertReq.run(crypto.randomUUID(), ...row, created, created);
+  });
+
+  setSetting('seeded', '1');
+}
+
+// ---------------------------------------------------------------------------
+// أدوات مساعدة
+// ---------------------------------------------------------------------------
+function sha256(text) {
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
+
+function sendJson(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function sendError(res, status, message, extra) {
+  sendJson(res, status, { error: message, ...(extra || {}) });
+}
+
+async function readJson(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 1024 * 1024) throw new HttpError(413, 'الطلب كبير بزاف');
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    throw new HttpError(400, 'البيانات المرسلة ماشي صحيحة (JSON)');
+  }
+}
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function getCookie(req, name) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
+function sessionCookie(token, maxAgeSeconds) {
+  return `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSeconds}`;
+}
+
+function currentSession(req) {
+  const token = getCookie(req, COOKIE_NAME);
+  if (!token) return null;
+  const hash = sha256(token);
+  const row = db.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(hash);
+  if (!row) return null;
+  if (row.expires_at <= nowIso()) {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash);
+    return null;
+  }
+  return { hash, ...row };
+}
+
+function createSession(res) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  db.prepare('INSERT INTO sessions (token_hash, created_at, expires_at) VALUES (?, ?, ?)').run(
+    sha256(token), nowIso(), expires
+  );
+  res.setHeader('Set-Cookie', sessionCookie(token, SESSION_DAYS * 86400));
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(nowIso());
+  return token;
+}
+
+function requireAuth(req, res) {
+  const session = currentSession(req);
+  if (!session) {
+    sendError(res, 401, 'خاصك تسجل الدخول باش تدخل للوحة التحكم');
+    return null;
+  }
+  return session;
+}
+
+// حماية بسيطة من المحاولات المتكررة
+const rateBuckets = new Map();
+function rateLimit(key, limit, windowMs) {
+  const now = Date.now();
+  if (rateBuckets.size > 5000) {
+    for (const [k, v] of rateBuckets) if (v.resetAt < now) rateBuckets.delete(k);
+  }
+  const rec = rateBuckets.get(key);
+  if (!rec || rec.resetAt < now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (rec.count >= limit) return false;
+  rec.count += 1;
+  return true;
+}
+
+function clientIp(req) {
+  return (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+// ---------------------------------------------------------------------------
+// التحقق من المدخلات
+// ---------------------------------------------------------------------------
+function str(value, max) {
+  return String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);
+}
+
+function sanitizeArtisan(input) {
+  const errors = [];
+  const out = {};
+
+  out.name = str(input.name, 80);
+  if (out.name.length < 2) errors.push('الاسم خاصو يكون 2 حروف على الأقل');
+
+  out.phone = str(input.phone, 24);
+  if (!/^\+?[0-9][0-9\s\-()]{5,19}$/.test(out.phone)) errors.push('رقم الهاتف ماشي صحيح');
+
+  out.specialty = str(input.specialty, 60);
+  if (!SPECIALTY_LABELS.has(out.specialty)) errors.push('اختر تخصص حرفي من اللائحة');
+
+  out.city = str(input.city, 60);
+  out.neighborhood = str(input.neighborhood, 60);
+
+  out.experience = Math.round(Number(input.experience));
+  if (!Number.isFinite(out.experience) || out.experience < 0 || out.experience > 70) {
+    out.experience = 0;
+  }
+
+  out.competence = Math.round(Number(input.competence));
+  if (!Number.isFinite(out.competence) || out.competence < 1 || out.competence > 5) {
+    errors.push('الكفاءة خاصها تكون من 1 حتى 5');
+  }
+
+  out.reputation = Math.round(Number(input.reputation) * 10) / 10;
+  if (!Number.isFinite(out.reputation) || out.reputation < 0 || out.reputation > 5) {
+    errors.push('السمعة خاصها تكون من 0 حتى 5');
+  }
+
+  out.reviews = Math.round(Number(input.reviews));
+  if (!Number.isFinite(out.reviews) || out.reviews < 0 || out.reviews > 1000000) out.reviews = 0;
+
+  out.status = str(input.status, 20) || 'available';
+  if (!STATUSES.has(out.status)) errors.push('الحالة ماشي صحيحة');
+
+  out.verified = input.verified ? 1 : 0;
+  out.bio = str(input.bio, 500);
+
+  return { value: out, errors };
+}
+
+function sanitizeRequest(input) {
+  const errors = [];
+  const out = {};
+  out.client_name = str(input.client_name, 80);
+  if (out.client_name.length < 2) errors.push('كتب سميتك');
+  out.client_phone = str(input.client_phone, 24);
+  if (!/^\+?[0-9][0-9\s\-()]{5,19}$/.test(out.client_phone)) errors.push('رقم الهاتف ماشي صحيح');
+  out.specialty = str(input.specialty, 60);
+  out.city = str(input.city, 60);
+  out.message = str(input.message, 1000);
+  if (out.message.length < 5) errors.push('وصف الخدمة اللي بغيتي');
+  return { value: out, errors };
+}
+
+// ---------------------------------------------------------------------------
+// مسارات API
+// ---------------------------------------------------------------------------
+const artisanCols = `id, name, phone, specialty, city, neighborhood, experience, competence,
+  reputation, reviews, status, verified, bio, created_at, updated_at`;
+
+const stmt = {
+  publicArtisans: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE status != 'hidden' ORDER BY reputation DESC, reviews DESC`),
+  allArtisans: db.prepare(`SELECT ${artisanCols} FROM artisans ORDER BY created_at DESC`),
+  artisanById: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE id = ?`),
+  insertArtisan: db.prepare(`
+    INSERT INTO artisans (id, name, phone, specialty, city, neighborhood, experience, competence,
+      reputation, reviews, status, verified, bio, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `),
+  updateArtisan: db.prepare(`
+    UPDATE artisans SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
+      experience = ?, competence = ?, reputation = ?, reviews = ?, status = ?, verified = ?,
+      bio = ?, updated_at = ? WHERE id = ?
+  `),
+  deleteArtisan: db.prepare('DELETE FROM artisans WHERE id = ?'),
+  patchArtisan: db.prepare('UPDATE artisans SET status = ?, updated_at = ? WHERE id = ?'),
+  requests: db.prepare('SELECT * FROM requests ORDER BY created_at DESC'),
+  insertRequest: db.prepare(`
+    INSERT INTO requests (id, client_name, client_phone, specialty, city, message, status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'new', ?, ?)
+  `),
+  patchRequest: db.prepare('UPDATE requests SET status = ?, updated_at = ? WHERE id = ?'),
+  deleteRequest: db.prepare('DELETE FROM requests WHERE id = ?'),
+};
+
+const routes = [];
+
+function route(method, pattern, handler, opts = {}) {
+  routes.push({ method, pattern, handler, auth: !!opts.auth });
+}
+
+// ---- عام ----
+route('GET', /^\/api\/meta$/, async (req, res) => {
+  sendJson(res, 200, {
+    name: 'بريكول تخمارت',
+    tagline: 'الحرفي اللي قريب منك',
+    about: 'بريكول تخمارت هي منصة كتجمع الحرفيين والمهنيين فبلاصة وحدة: البناء، الكهرباء، السباكة، الصباغة، النجارة، البلاط، التكييف... كلشي اللي كتحتاجو الدار والحي. قلب على الحرفي، شوف سمعتو وكفاءتو، واتصل بيه مباشرة.',
+    specialties: SPECIALTIES,
+    urls: [
+      `http://localhost:${PORT}/`,
+      ...lanAddresses().map((ip) => `http://${ip}:${PORT}/`),
+    ],
+    defaultPassword: getSetting('password_is_default') === '1',
+  });
+});
+
+route('GET', /^\/api\/artisans$/, async (req, res, url) => {
+  const q = str(url.searchParams.get('q'), 80).toLowerCase();
+  const specialty = str(url.searchParams.get('specialty'), 60);
+  const city = str(url.searchParams.get('city'), 60);
+  const sort = url.searchParams.get('sort') || 'reputation';
+
+  let rows = stmt.publicArtisans.all();
+  if (q) {
+    rows = rows.filter((r) =>
+      [r.name, r.specialty, r.city, r.neighborhood].join(' ').toLowerCase().includes(q)
+    );
+  }
+  if (specialty) rows = rows.filter((r) => r.specialty === specialty);
+  if (city) rows = rows.filter((r) => r.city === city);
+
+  if (sort === 'experience') rows.sort((a, b) => b.experience - a.experience);
+  else if (sort === 'competence') rows.sort((a, b) => b.competence - a.competence || b.reputation - a.reputation);
+  else if (sort === 'newest') rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  else rows.sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews);
+
+  const cities = [...new Set(stmt.publicArtisans.all().map((r) => r.city).filter(Boolean))].sort();
+  sendJson(res, 200, { artisans: rows, cities });
+});
+
+route('GET', /^\/api\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const row = stmt.artisanById.get(params[0]);
+  if (!row || row.status === 'hidden') return sendError(res, 404, 'الحرفي ما لقيناهش');
+  sendJson(res, 200, { artisan: row });
+});
+
+route('POST', /^\/api\/requests$/, async (req, res) => {
+  if (!rateLimit('req:' + clientIp(req), 8, 10 * 60 * 1000)) {
+    return sendError(res, 429, 'بزاف من الطلبات. عاود من بعد شوية.');
+  }
+  const body = await readJson(req);
+  const { value, errors } = sanitizeRequest(body);
+  if (errors.length) return sendError(res, 422, errors[0], { errors });
+  const id = crypto.randomUUID();
+  const now = nowIso();
+  stmt.insertRequest.run(id, value.client_name, value.client_phone, value.specialty, value.city, value.message, now, now);
+  sendJson(res, 201, { ok: true, id });
+});
+
+// ---- الدخول ----
+route('POST', /^\/api\/login$/, async (req, res) => {
+  const ip = clientIp(req);
+  if (!rateLimit('login:' + ip, 10, 10 * 60 * 1000)) {
+    return sendError(res, 429, 'محاولات كثيرة. تسنى 10 دقايق وعاود.');
+  }
+  const body = await readJson(req);
+  const password = String(body.password ?? '');
+  const salt = getSetting('admin_salt');
+  const hash = getSetting('admin_hash');
+  if (!password || !verifyPassword(password, salt, hash)) {
+    return sendError(res, 401, 'كلمة السر ماشي صحيحة');
+  }
+  createSession(res);
+  sendJson(res, 200, { ok: true });
+});
+
+route('POST', /^\/api\/logout$/, async (req, res) => {
+  const session = currentSession(req);
+  if (session) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(session.hash);
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+  sendJson(res, 200, { ok: true });
+});
+
+route('GET', /^\/api\/me$/, async (req, res) => {
+  const session = currentSession(req);
+  sendJson(res, 200, { authenticated: !!session });
+});
+
+// ---- لوحة التحكم ----
+route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
+  const artisans = stmt.allArtisans.all();
+  const requests = stmt.requests.all();
+  const visible = artisans.filter((a) => a.status !== 'hidden');
+  const bySpecialty = {};
+  artisans.forEach((a) => { bySpecialty[a.specialty] = (bySpecialty[a.specialty] || 0) + 1; });
+  const avg = (arr) => (arr.length ? Math.round((arr.reduce((s, x) => s + x, 0) / arr.length) * 10) / 10 : 0);
+  sendJson(res, 200, {
+    artisans: {
+      total: artisans.length,
+      available: artisans.filter((a) => a.status === 'available').length,
+      busy: artisans.filter((a) => a.status === 'busy').length,
+      hidden: artisans.filter((a) => a.status === 'hidden').length,
+      verified: artisans.filter((a) => a.verified).length,
+      cities: new Set(visible.map((a) => a.city).filter(Boolean)).size,
+      avgReputation: avg(visible.map((a) => a.reputation)),
+      avgCompetence: avg(visible.map((a) => a.competence)),
+    },
+    requests: {
+      total: requests.length,
+      new: requests.filter((r) => r.status === 'new').length,
+      inProgress: requests.filter((r) => r.status === 'in_progress').length,
+      done: requests.filter((r) => r.status === 'done').length,
+    },
+    bySpecialty: Object.entries(bySpecialty)
+      .map(([specialty, count]) => ({ specialty, count }))
+      .sort((a, b) => b.count - a.count),
+    recentArtisans: stmt.allArtisans.all().slice(0, 5),
+  });
+}, { auth: true });
+
+route('GET', /^\/api\/admin\/artisans$/, async (req, res) => {
+  sendJson(res, 200, { artisans: stmt.allArtisans.all(), specialties: SPECIALTIES });
+}, { auth: true });
+
+route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
+  const body = await readJson(req);
+  const { value, errors } = sanitizeArtisan(body);
+  if (errors.length) return sendError(res, 422, errors[0], { errors });
+  const id = crypto.randomUUID();
+  const now = nowIso();
+  stmt.insertArtisan.run(
+    id, value.name, value.phone, value.specialty, value.city, value.neighborhood,
+    value.experience, value.competence, value.reputation, value.reviews,
+    value.status, value.verified, value.bio, now, now
+  );
+  sendJson(res, 201, { artisan: stmt.artisanById.get(id) });
+}, { auth: true });
+
+route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = stmt.artisanById.get(params[0]);
+  if (!existing) return sendError(res, 404, 'الحرفي ما موجودش');
+  const body = await readJson(req);
+  const { value, errors } = sanitizeArtisan(body);
+  if (errors.length) return sendError(res, 422, errors[0], { errors });
+  stmt.updateArtisan.run(
+    value.name, value.phone, value.specialty, value.city, value.neighborhood,
+    value.experience, value.competence, value.reputation, value.reviews,
+    value.status, value.verified, value.bio, nowIso(), existing.id
+  );
+  sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
+}, { auth: true });
+
+route('PATCH', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = stmt.artisanById.get(params[0]);
+  if (!existing) return sendError(res, 404, 'الحرفي ما موجودش');
+  const body = await readJson(req);
+  let status = existing.status;
+  if ('status' in body) {
+    status = String(body.status);
+    if (!STATUSES.has(status)) return sendError(res, 422, 'الحالة ماشي صحيحة');
+  }
+  stmt.patchArtisan.run(status, nowIso(), existing.id);
+  if ('verified' in body) {
+    db.prepare('UPDATE artisans SET verified = ? WHERE id = ?').run(body.verified ? 1 : 0, existing.id);
+  }
+  sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = stmt.artisanById.get(params[0]);
+  if (!existing) return sendError(res, 404, 'الحرفي ما موجودش');
+  stmt.deleteArtisan.run(existing.id);
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+route('GET', /^\/api\/admin\/requests$/, async (req, res) => {
+  sendJson(res, 200, { requests: stmt.requests.all() });
+}, { auth: true });
+
+route('PATCH', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = db.prepare('SELECT * FROM requests WHERE id = ?').get(params[0]);
+  if (!existing) return sendError(res, 404, 'الطلب ما موجودش');
+  const body = await readJson(req);
+  const status = String(body.status || '');
+  if (!REQUEST_STATUSES.has(status)) return sendError(res, 422, 'حالة الطلب ماشي صحيحة');
+  stmt.patchRequest.run(status, nowIso(), existing.id);
+  sendJson(res, 200, { request: db.prepare('SELECT * FROM requests WHERE id = ?').get(existing.id) });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  stmt.deleteRequest.run(params[0]);
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+route('POST', /^\/api\/admin\/password$/, async (req, res) => {
+  const body = await readJson(req);
+  const current = String(body.current ?? '');
+  const next = String(body.next ?? '');
+  if (!verifyPassword(current, getSetting('admin_salt'), getSetting('admin_hash'))) {
+    return sendError(res, 401, 'كلمة السر الحالية ماشي صحيحة');
+  }
+  if (next.length < 6) return sendError(res, 422, 'كلمة السر الجديدة خاصها 6 حروف على الأقل');
+  const { salt, hash } = hashPassword(next);
+  setSetting('admin_salt', salt);
+  setSetting('admin_hash', hash);
+  setSetting('password_is_default', '0');
+  db.prepare('DELETE FROM sessions').run();
+  createSession(res);
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+route('GET', /^\/api\/admin\/export$/, async (req, res) => {
+  const payload = {
+    app: 'بريكول تخمارت',
+    exportedAt: nowIso(),
+    artisans: stmt.allArtisans.all(),
+    requests: stmt.requests.all(),
+  };
+  const body = JSON.stringify(payload, null, 2);
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Disposition': `attachment; filename="bricol-takhmart-backup-${new Date().toISOString().slice(0, 10)}.json"`,
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}, { auth: true });
+
+// ---------------------------------------------------------------------------
+// الملفات الثابتة
+// ---------------------------------------------------------------------------
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+async function serveStatic(req, res, pathname) {
+  let rel = pathname;
+  try {
+    rel = decodeURIComponent(rel);
+  } catch {
+    return sendError(res, 400, 'مسار ماشي صحيح');
+  }
+  if (rel === '/') rel = '/index.html';
+  else if (rel === '/admin' || rel === '/admin/') rel = '/admin.html';
+  if (rel.includes('\u0000')) return sendError(res, 400, 'مسار ماشي صحيح');
+
+  const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
+  const relative = path.relative(PUBLIC_DIR, filePath);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    return sendError(res, 403, 'ممنوع');
+  }
+
+  let stat;
+  try {
+    stat = await fsp.stat(filePath);
+  } catch {
+    return sendError(res, 404, 'الصفحة ما موجوداش');
+  }
+  if (stat.isDirectory()) return serveStatic(req, res, path.join(rel, 'index.html'));
+
+  const ext = path.extname(filePath).toLowerCase();
+  const type = MIME[ext] || 'application/octet-stream';
+  const noCache = ['.html', '.js', '.css', '.webmanifest'].includes(ext);
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': stat.size,
+    'Cache-Control': noCache ? 'no-cache' : 'public, max-age=86400',
+  });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(filePath).pipe(res);
+}
+
+// ---------------------------------------------------------------------------
+// السيرفر
+// ---------------------------------------------------------------------------
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'",
+};
+
+const server = http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const pathname = url.pathname;
+
+    if (pathname.startsWith('/api/')) {
+      for (const r of routes) {
+        if (r.method !== req.method) continue;
+        const match = r.pattern.exec(pathname);
+        if (!match) continue;
+        if (r.auth && !requireAuth(req, res)) return;
+        if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+          const ct = req.headers['content-type'] || '';
+          if (!ct.includes('application/json')) {
+            return sendError(res, 415, 'خاص الطلب يكون JSON');
+          }
+        }
+        return await r.handler(req, res, url, match.slice(1));
+      }
+      return sendError(res, 404, 'هاد المسار ما موجودش');
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return sendError(res, 405, 'الطريقة ماشي مسموحة');
+    }
+    return await serveStatic(req, res, pathname);
+  } catch (err) {
+    if (err instanceof HttpError) return sendError(res, err.status, err.message);
+    console.error('[server error]', err);
+    sendError(res, 500, 'وقع مشكل داخلي فالسيرفر');
+  }
+});
+
+// pid file باش stop.bat يقدر يوقف السيرفر
+const PID_FILE = path.join(DATA_DIR, 'server.pid');
+fs.writeFileSync(PID_FILE, String(process.pid));
+
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) out.push(net.address);
+    }
+  }
+  return out;
+}
+
+server.listen(PORT, HOST, () => {
+  console.log(`Bricol Takhmart running on http://localhost:${PORT}`);
+  for (const ip of lanAddresses()) console.log(`  LAN: http://${ip}:${PORT}`);
+  console.log(`Admin dashboard: http://localhost:${PORT}/admin`);
+
+  if (process.argv.includes('--open')) {
+    const url = `http://localhost:${PORT}`;
+    require('node:child_process')
+      .spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' })
+      .unref();
+  }
+});
+
+function shutdown() {
+  try { fs.unlinkSync(PID_FILE); } catch {}
+  try { db.close(); } catch {}
+  process.exit(0);
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

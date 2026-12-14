@@ -1,33 +1,118 @@
-# بريكول تخمارت · Brikol Takhmarat
+# بريكول تخمارت 🛠️
 
-تطبيق عربي جديد قيد الإنشاء، بتصميم خفيف وعصري.
-A new Arabic app by **Hma Chikh** — currently under construction.
+**الحرفي اللي قريب منك** — منصة كتجمع الحرفيين والمهنيين المغاربة فبلاصة وحدة:
+البناء، الكهرباء، السباكة، الصباغة، النجارة، البلاط والزليج، الجبص، الحدادة،
+الألمنيوم، التكييف، التنظيف، البستنة... وكلشي اللي كتحتاجو الدار والحي.
 
-## الوصف · About
+التطبيق فيه جوج وجوه:
 
-واجهة أولية (Web App Shell) للتطبيق: صفحة هبوط عربية RTL بتصميم زجاجي (Frosted Glass)، تعمل بدون أي مكتبات خارجية، وتدعم الوضع الفاتح والداكن تلقائياً حسب إعدادات الجهاز.
+| للناس 👥 | للمسؤول 🎛️ |
+|---|---|
+| قلب على حرفي حسب التخصص، المدينة أو الاسم | لوحة تحكم زجاجية ضبابية احترافية |
+| شوف السمعة، الكفاءة، الخبرة وعلامة التوثيق | زيد / بدّل / حذف الحرفيين بأرقامهم وتخصصاتهم |
+| اتصال مباشر ولا واتساب بضغطة | ضبط الكفاءة (1-5) والسمعة (0-5) وعدد التقييمات |
+| صيفط طلب خدمة حتى إلا ما لقيتيش حرفي | تسيير الطلبات (جديدة، قيد المعالجة، منجزة، ملغاة) |
+| تطبيق PWA يتثبّت على التيليفون | إحصائيات، تغيير كلمة السر، ونسخ احتياطي |
 
-This repository hosts the initial web shell: a self-contained Arabic RTL landing page with a frosted-glass design language, a live Arabic clock, and automatic light/dark support via `prefers-color-scheme`.
+## لقطات
 
-## بنية الملفات · File structure
+![واجهة الناس](docs/screenshot-home.jpeg)
+
+![لوحة التحكم](docs/screenshot-admin.jpeg)
+
+## التشغيل
+
+المشروع **بدون أي تبعيات** (ما خاصكش `npm install`). كل ما تحتاجو هو Node.js 22.5+ (عندك فيه `node:sqlite` المدمجة).
+
+```bash
+node server.js
+```
+
+ولا على Windows: دوبل كليك على `start.bat`.
+
+من بعد حل فالمتصفح:
+
+- التطبيق: <http://localhost:3456>
+- لوحة التحكم: <http://localhost:3456/admin>
+- كلمة السر الافتراضية: **`admin123`** (بدّلها من الإعدادات من أول دخول)
+
+### من التيليفون
+
+حاسوبك والتيليفون خاصهم يكونو فنفس شبكة الواي فاي، ودخل من التيليفون على رابط
+الشبكة اللي كيبان فطرف اللوحة (مثلا `http://192.168.1.10:3456`) ولا فالكونسول.
+الروابط كتلقاها حتى فـ **الإعدادات ← روابط التطبيق**.
+
+## الإعدادات (متغيرات البيئة)
+
+| المتغير | الافتراضي | الوصف |
+|---|---|---|
+| `PORT` | `3456` | المنفذ |
+| `HOST` | `0.0.0.0` | العنوان (خليها باش تدخل من الشبكة) |
+| `ADMIN_PASSWORD` | `admin123` | كلمة السر ديال أول تشغيل فقط (من بعد كتحفظ فقاعدة البيانات) |
+| `BRICOL_DATA_DIR` | `./data` | مجلد البيانات |
+| `BRICOL_DB` | `./data/bricol.db` | مسار قاعدة البيانات |
+
+مثال:
+
+```powershell
+$env:PORT=8080; $env:ADMIN_PASSWORD="siri-jdid"; node server.js
+```
+
+## الاختبارات
+
+```bash
+node tests/smoke.js
+```
+
+كيشعل السيرفر على قاعدة بيانات مؤقتة وكيجرّب 25 حالة: الدخول، الصلاحيات،
+الإضافة والتعديل والحذف، الطلبات، التصدير...
+
+## بنية المشروع
 
 ```
-.
-├── index.html            # صفحة الهبوط (HTML + CSS مضمّنة)
-├── app.js                # ساعة عربية مباشرة + تحية حسب الوقت والوضع
-├── manifest.webmanifest  # بيانات التطبيق (PWA manifest)
-├── icon.svg              # أيقونة التطبيق
-└── README.md
+bricol-takhmart/
+├── server.js              # سيرفر Node بدون تبعيات + API + SQLite
+├── public/
+│   ├── index.html         # التطبيق ديال الناس
+│   ├── admin.html         # لوحة التحكم الزجاجية
+│   ├── manifest.webmanifest
+│   ├── sw.js              # Service Worker (PWA)
+│   └── assets/
+│       ├── css/           # base.css / app.css / admin.css
+│       ├── js/            # app.js / admin.js
+│       └── icons/         # أيقونات SVG + PNG
+├── tools/make-icons.js    # مولّد الأيقونات PNG (zlib مدمجة)
+├── tests/smoke.js
+├── start.bat / stop.bat
+└── data/                  # قاعدة البيانات (ما كتترفعش لـ git)
 ```
 
-## التشغيل · How to open
+## API مختصر
 
-- افتح `index.html` مباشرةً في المتصفح (نقرة مزدوجة) — لا يحتاج الأمر أي تثبيت.
-- أو عبر GitHub Pages: من إعدادات المستودع فعّل Pages على الفرع `main` والمجلد الجذر (`/`)، ثم افتح:
-  <https://hmachikh16-boop.github.io/brikol-takhmarat/>
+عام:
 
-> ملاحظة: عند الفتح مباشرة من القرص قد لا يعمل ملف `manifest.webmanifest` بسبب قيود المتصفح على `file://`، أما الصفحة نفسها فتعمل كاملة.
+- `GET /api/meta` — معلومات التطبيق والتخصصات والروابط
+- `GET /api/artisans?q=&specialty=&city=&sort=` — لائحة الحرفيين الظاهرين
+- `GET /api/artisans/:id` — تفاصيل حرفي
+- `POST /api/requests` — إرسال طلب خدمة
 
-## المطوّر · Developer
+محمي (كوكي جلسة):
 
-Hma Chikh
+- `POST /api/login` / `POST /api/logout` / `GET /api/me`
+- `GET /api/admin/stats`
+- `GET|POST /api/admin/artisans`
+- `PUT|PATCH|DELETE /api/admin/artisans/:id`
+- `GET /api/admin/requests` · `PATCH|DELETE /api/admin/requests/:id`
+- `POST /api/admin/password`
+- `GET /api/admin/export`
+
+## ملاحظات
+
+- كل البيانات محلية فـ `data/bricol.db` (SQLite). ما كاين حتى اتصال بخدمات خارجية.
+- `data/` مستثنى من git — كل واحد عندو قاعدة بياناتو الخاصة.
+- التثبيت كتطبيق (PWA) كيخدم على `localhost` ولا على HTTPS. عبر شبكة محلية HTTP
+  يمكن تزيد اختصار للشاشة الرئيسية من المتصفح.
+
+---
+
+صنع بـ ❤️ — بريكول تخمارت
