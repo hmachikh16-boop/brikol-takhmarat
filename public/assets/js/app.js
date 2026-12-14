@@ -15,6 +15,7 @@ const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 const EMBEDDED = window.BRICOL_EMBEDDED || null;
 const CACHE_KEY = 'bricol_cache_v1';
 const OUTBOX_KEY = 'bricol_outbox_v1';
+const PUBLIC_DATA_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/data.json';
 
 const state = {
   artisans: [],
@@ -132,6 +133,28 @@ async function flushOutbox() {
   if (rest.length < items.length) toast('تبعثت الطلبات اللي كانت معلقة', 'success');
 }
 
+// مزامنة مع الداتا اللي تنشرت من لوحة التحكم (كتخدم حتى بلا سيرفر)
+async function syncPublishedData(current) {
+  try {
+    const controller = window.AbortController ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
+    const res = await fetch(PUBLIC_DATA_URL, {
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined,
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !Array.isArray(data.artisans)) return;
+    const currentTime = new Date((current && (current.savedAt || current.generatedAt)) || 0).getTime();
+    const newTime = new Date(data.generatedAt || 0).getTime();
+    if (!(newTime > currentTime)) return;
+    applyData(data.meta, data.artisans, data.cities, 'offline');
+    writeCache(data.meta, data.artisans, data.cities);
+    toast('تحدّثت الداتا ديال التطبيق', 'success');
+  } catch { /* بلا إنترنت */ }
+}
+
 function toast(message, type = 'success', ms = 3400) {
   const wrap = $('#toast-wrap');
   const el = document.createElement('div');
@@ -151,7 +174,8 @@ function telHref(phone) {
 function waHref(phone) {
   let digits = String(phone).replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
-  else if (digits.startsWith('0') && digits.length === 10) digits = '212' + digits.slice(1);
+  // أرقام الجزائر: 05/06/07XXXXXXXX -> 213XXXXXXXXX
+  else if (digits.startsWith('0') && digits.length === 10) digits = '213' + digits.slice(1);
   return 'https://wa.me/' + digits;
 }
 
@@ -543,6 +567,7 @@ async function init() {
     } else {
       toast('ما قدرناش نجيبو الداتا. واش السيرفر شغال؟', 'error', 5000);
     }
+    syncPublishedData(fallback);
     console.error(err);
   }
 

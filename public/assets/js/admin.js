@@ -761,6 +761,24 @@ async function onChangePassword(e) {
   }
 }
 
+async function onPublishData() {
+  const btn = $('#publish-data-btn');
+  const status = $('#publish-data-status');
+  if (!btn || !status) return;
+  btn.disabled = true;
+  status.textContent = 'راه ينشر...';
+  try {
+    const result = await api('/api/admin/publish-data', { method: 'POST', body: '{}' });
+    status.textContent = result.message || 'تنشرت';
+    toast(result.message || 'تنشرت الداتا', result.ok === false ? 'error' : 'success');
+  } catch (err) {
+    status.textContent = err.message;
+    handleApiError(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // التنقل
 // ---------------------------------------------------------------------------
@@ -884,6 +902,8 @@ function bindEvents() {
   });
 
   $('#password-form').addEventListener('submit', onChangePassword);
+
+  $('#publish-data-btn')?.addEventListener('click', onPublishData);
 
   window.addEventListener('hashchange', () => {
     const view = location.hash.slice(1);

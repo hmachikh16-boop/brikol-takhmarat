@@ -11,6 +11,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 
 // ---------------------------------------------------------------------------
@@ -637,6 +638,59 @@ route('GET', /^\/api\/admin\/export$/, async (req, res) => {
     'Cache-Control': 'no-store',
   });
   res.end(body);
+}, { auth: true });
+
+// ---- مزامنة تطبيق الهاتف: نشر الداتا العلنية ----
+const PUBLIC_DATA_FILE = path.join(PUBLIC_DIR, 'downloads', 'data.json');
+
+function buildPublicData() {
+  return {
+    generatedAt: nowIso(),
+    meta: {
+      name: 'بريكول تخمارت',
+      tagline: 'الحرفي اللي قريب منك',
+      about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
+      specialties: SPECIALTIES,
+    },
+    artisans: stmt.publicArtisans.all(),
+    cities: CITIES,
+  };
+}
+
+route('POST', /^\/api\/admin\/publish-data$/, async (req, res) => {
+  const payload = buildPublicData();
+  fs.mkdirSync(path.dirname(PUBLIC_DATA_FILE), { recursive: true });
+  fs.writeFileSync(PUBLIC_DATA_FILE, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+
+  const script = path.join(ROOT, 'tools', 'publish-data.ps1');
+  if (!fs.existsSync(script)) {
+    return sendJson(res, 200, { ok: true, uploaded: false, message: 'تكتبت الداتا محلياً (سكريبت النشر ما موجودش)' });
+  }
+
+  const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { cwd: ROOT });
+  let output = '';
+  child.stdout.on('data', (d) => { output += d; });
+  child.stderr.on('data', (d) => { output += d; });
+  const code = await new Promise((resolve) => {
+    const timer = setTimeout(() => { child.kill(); resolve(-1); }, 45000);
+    child.on('close', (c) => { clearTimeout(timer); resolve(c); });
+    child.on('error', () => { clearTimeout(timer); resolve(-1); });
+  });
+
+  if (code !== 0) {
+    return sendJson(res, 502, {
+      ok: false,
+      uploaded: false,
+      message: 'ما قدرناش نرفعو الداتا للسيرفر العام',
+      details: output.trim().slice(-400),
+    });
+  }
+  sendJson(res, 200, {
+    ok: true,
+    uploaded: true,
+    message: 'تنشرت الداتا — التطبيق غادي يشوفها أوتوماتيكياً',
+    details: output.trim().slice(-400),
+  });
 }, { auth: true });
 
 // ---------------------------------------------------------------------------

@@ -116,6 +116,7 @@ function main() {
   copyFile(path.join(ROOT, 'shared', 'catalog.js'), path.join(appDir, 'shared', 'catalog.js'));
   fs.cpSync(path.join(ROOT, 'public'), path.join(appDir, 'public'), { recursive: true });
   copyFile(path.join(__dirname, 'main.js'), path.join(appDir, 'desktop', 'main.js'));
+  copyFile(path.join(ROOT, 'tools', 'publish-data.ps1'), path.join(appDir, 'tools', 'publish-data.ps1'));
 
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({
     name: 'bricol-takhmart',
