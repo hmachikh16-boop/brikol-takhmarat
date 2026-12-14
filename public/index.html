@@ -157,6 +157,17 @@
           <li><span>📞</span> اتصال مباشر بلا وسيط</li>
           <li><span>🆓</span> مجاني للناس وللحرفيين</li>
         </ul>
+        <div class="dev-card">
+          <span class="dev-avatar" aria-hidden="true">حش</span>
+          <div class="dev-info">
+            <strong>حمادوش شيخ</strong>
+            <span>مطوّر التطبيق</span>
+          </div>
+          <div class="dev-links">
+            <a href="tel:0665003037">📞 0665003037</a>
+            <a href="https://www.facebook.com/hma.chikh14" target="_blank" rel="noopener">فيسبوك</a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -225,6 +236,66 @@
         </div>
         <div class="form-actions">
           <button class="btn btn-primary" type="submit" id="request-submit">ابعث الطلب</button>
+          <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة الاسم (أول مرة) -->
+  <div class="modal" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">👋</span>
+        <div>
+          <h3 id="name-modal-title">مرحبا بيك!</h3>
+          <p>كتب اسمك كيف ما تحب — بلا إيميل وبلا تسجيل.</p>
+        </div>
+      </div>
+      <form id="name-form" novalidate>
+        <label class="field">
+          <span>سميتك</span>
+          <input name="user_name" maxlength="60" required placeholder="مثال: يوسف">
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">دخل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة الشكوى -->
+  <div class="modal" id="complaint-modal" role="dialog" aria-modal="true" aria-labelledby="complaint-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">⚠️</span>
+        <div>
+          <h3 id="complaint-modal-title">شكوى على حرفي</h3>
+          <p id="complaint-about">وصف لينا واش وقع.</p>
+        </div>
+      </div>
+      <form id="complaint-form" novalidate>
+        <input type="hidden" name="artisan_id">
+        <input type="hidden" name="artisan_name">
+        <div class="form-grid">
+          <label class="field">
+            <span>سميتك <em>*</em></span>
+            <input name="client_name" maxlength="80" required placeholder="مثال: يوسف">
+          </label>
+          <label class="field">
+            <span>التيليفون <em>*</em></span>
+            <input name="client_phone" inputmode="tel" maxlength="24" required placeholder="06 00 00 00 00">
+          </label>
+          <label class="field field-full">
+            <span>الشكوى <em>*</em></span>
+            <textarea name="message" rows="4" maxlength="1000" required placeholder="وصف واش وقع بالتفصيل..."></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="complaint-submit">ابعث الشكوى</button>
           <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
         </div>
       </form>

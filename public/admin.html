@@ -84,6 +84,11 @@
           الطلبات
           <span class="nav-badge hidden" id="nav-badge-requests"></span>
         </button>
+        <button type="button" data-view="complaints">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          الشكاوي
+          <span class="nav-badge hidden" id="nav-badge-complaints"></span>
+        </button>
         <button type="button" data-view="settings">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           الإعدادات
@@ -200,6 +205,16 @@
           </div>
         </section>
 
+        <!-- ============ الشكاوي ============ -->
+        <section class="view hidden" id="view-complaints">
+          <div class="chips-row" id="complaint-chips"></div>
+          <div class="requests-list" id="complaints-list"></div>
+          <div class="table-empty glass hidden" id="complaints-empty">
+            <span>🛡️</span>
+            <p>ما كاين حتى شكوى.</p>
+          </div>
+        </section>
+
         <!-- ============ الإعدادات ============ -->
         <section class="view hidden" id="view-settings">
           <div class="grid-2">
@@ -257,6 +272,20 @@
                   <li><span>النسخة</span><b>1.0.0</b></li>
                   <li><span>التخزين</span><b>SQLite محلي</b></li>
                 </ul>
+              </div>
+              <div class="settings-block">
+                <h3>المطور</h3>
+                <div class="dev-card">
+                  <span class="dev-avatar" aria-hidden="true">حش</span>
+                  <div class="dev-info">
+                    <strong>حمادوش شيخ</strong>
+                    <span>مطوّر التطبيق</span>
+                  </div>
+                  <div class="dev-links">
+                    <a href="tel:0665003037">📞 0665003037</a>
+                    <a href="https://www.facebook.com/hma.chikh14" target="_blank" rel="noopener">فيسبوك</a>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

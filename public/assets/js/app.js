@@ -18,6 +18,8 @@ const OUTBOX_KEY = 'bricol_outbox_v1';
 const LAST_SEEN_KEY = 'bricol_last_seen';
 const LAST_SYNC_KEY = 'bricol_last_sync_at';
 const AUTO_SYNC_MS = 30000;
+const USER_NAME_KEY = 'bricol_user_name';
+const DEVICE_KEY = 'bricol_device_id';
 const PUBLIC_DATA_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/data.json';
 const PUBLIC_DATA_API = 'https://api.github.com/repos/hmachikh16-boop/brikol-takhmarat/contents/public/downloads/data.json';
 
@@ -298,6 +300,34 @@ function palette(name) {
   return 'pal-' + (h % 8);
 }
 
+// الاسم اللي كيختار المستخدم (بلا إيميل) + معرّف الهاتف (ما كيبانش)
+function userName() {
+  try { return localStorage.getItem(USER_NAME_KEY) || ''; } catch { return ''; }
+}
+
+function setUserName(name) {
+  try { localStorage.setItem(USER_NAME_KEY, name); } catch { /* ignore */ }
+}
+
+function deviceId() {
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.getDeviceId) {
+      const native = window.AndroidBridge.getDeviceId();
+      if (native) return 'android-' + native;
+    }
+  } catch { /* ignore */ }
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = 'web-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'web-unknown';
+  }
+}
+
 function starsHtml(rating) {
   const pct = Math.max(0, Math.min(100, (Number(rating) || 0) / 5 * 100));
   return `<span class="stars" style="--pct:${pct}%" role="img" aria-label="${esc(rating)} من 5"><i></i></span>`;
@@ -502,6 +532,20 @@ function openArtisan(id) {
     <button class="btn btn-primary btn-block" type="button" id="profile-request-btn" data-id="${esc(a.id)}" data-specialty="${esc(a.specialty)}" style="margin-top:10px">
       📩 ابعث طلب خدمة
     </button>
+
+    <div class="rate-box">
+      <h4>قيّم هاد الحرفي</h4>
+      <div class="rate-stars" id="rate-stars" role="radiogroup" aria-label="التقييم من 5">
+        ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="rate-star" data-star="${n}" role="radio" aria-checked="false" aria-label="${n} من 5">★</button>`).join('')}
+      </div>
+      <textarea id="rate-comment" rows="2" maxlength="400" placeholder="تعليق قصير (اختياري)"></textarea>
+      <button class="btn btn-primary btn-block" type="button" id="rate-submit" disabled>ابعث التقييم</button>
+    </div>
+
+    <button class="link-btn" type="button" id="profile-complaint-btn" data-id="${esc(a.id)}" data-name="${esc(a.name)}">
+      ⚠️ عندك شكوى على هاد الحرفي؟
+    </button>
+
     <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
 
@@ -509,6 +553,110 @@ function openArtisan(id) {
     closeModal($('#artisan-modal'));
     openRequest(e.currentTarget.dataset.specialty || '');
   });
+
+  let selectedRating = 0;
+  $$('#rate-stars .rate-star').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedRating = Number(btn.dataset.star);
+      $$('#rate-stars .rate-star').forEach((b) => {
+        const on = Number(b.dataset.star) <= selectedRating;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', String(Number(b.dataset.star) === selectedRating));
+      });
+      $('#rate-submit').disabled = false;
+    });
+  });
+  $('#rate-submit').addEventListener('click', () => submitRating(a.id, selectedRating));
+  $('#profile-complaint-btn').addEventListener('click', (e) => {
+    closeModal($('#artisan-modal'));
+    openComplaint(e.currentTarget.dataset.id, e.currentTarget.dataset.name);
+  });
+}
+
+async function submitRating(artisanId, rating) {
+  if (!userName()) {
+    openNamePrompt();
+    return;
+  }
+  const btn = $('#rate-submit');
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
+  try {
+    const result = await api('/api/ratings', {
+      method: 'POST',
+      body: JSON.stringify({
+        artisan_id: artisanId,
+        rating,
+        comment: ($('#rate-comment').value || '').trim(),
+        user_name: userName(),
+        device_id: deviceId(),
+      }),
+    });
+    const i = state.artisans.findIndex((x) => x.id === artisanId);
+    if (i > -1 && result.artisan) state.artisans[i] = result.artisan;
+    renderArtisans();
+    closeModal($('#artisan-modal'));
+    toast('شكراً على التقييم 🌟', 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+function openComplaint(artisanId, artisanName) {
+  const form = $('#complaint-form');
+  form.reset();
+  form.elements.artisan_id.value = artisanId || '';
+  form.elements.artisan_name.value = artisanName || '';
+  form.elements.client_name.value = userName();
+  $('#complaint-about').textContent = artisanName ? `بخصوص: ${artisanName}` : 'وصف لينا واش وقع.';
+  openModal('complaint-modal');
+}
+
+async function submitComplaint(e) {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+  const data = {
+    artisan_id: String(fd.get('artisan_id') || ''),
+    artisan_name: String(fd.get('artisan_name') || ''),
+    client_name: String(fd.get('client_name') || '').trim(),
+    client_phone: String(fd.get('client_phone') || '').trim(),
+    message: String(fd.get('message') || '').trim(),
+    device_id: deviceId(),
+  };
+
+  const nameEl = form.elements.client_name;
+  const phoneEl = form.elements.client_phone;
+  const msgEl = form.elements.message;
+  [nameEl, phoneEl, msgEl].forEach((el) => el.classList.remove('invalid'));
+  if (data.client_name.length < 2) { nameEl.classList.add('invalid'); return toast('كتب سميتك', 'error'); }
+  if (!PHONE_RE.test(data.client_phone)) { phoneEl.classList.add('invalid'); return toast('رقم التيليفون ماشي صحيح', 'error'); }
+  if (data.message.length < 10) { msgEl.classList.add('invalid'); return toast('وصف الشكوى ديالك', 'error'); }
+
+  const btn = $('#complaint-submit');
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
+  try {
+    await api('/api/complaints', { method: 'POST', body: JSON.stringify(data) });
+    form.reset();
+    closeModal($('#complaint-modal'));
+    toast('توصلنا بالشكوى ديالك، راح نراجعوها', 'success', 4200);
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+function openNamePrompt() {
+  openModal('name-modal');
+  setTimeout(() => $('#name-form [name=user_name]')?.focus(), 120);
 }
 
 // ---------------------------------------------------------------------------
@@ -632,6 +780,22 @@ function bindEvents() {
 
   $('#request-form').addEventListener('submit', submitRequest);
 
+  $('#name-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = e.currentTarget.elements.user_name;
+    const value = input.value.trim();
+    if (value.length < 2) {
+      input.classList.add('invalid');
+      return;
+    }
+    input.classList.remove('invalid');
+    setUserName(value);
+    closeModal($('#name-modal'));
+    toast('مرحبا ' + value + ' 👋', 'success');
+  });
+
+  $('#complaint-form').addEventListener('submit', submitComplaint);
+
   // ملي يرجع المستخدم للتطبيق: جيب آخر داتا منشورة من لوحة التحكم
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || state.live) return;
@@ -698,6 +862,8 @@ async function init() {
     syncPublishedData(fallback);
     console.error(err);
   }
+
+  if (!userName()) openNamePrompt();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {

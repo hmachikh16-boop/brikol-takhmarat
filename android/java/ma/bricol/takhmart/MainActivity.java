@@ -194,6 +194,18 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** معرّف مجهول ديال الهاتف (ما كيبانش للمستخدم، بلا إذنات). */
+        @JavascriptInterface
+        public String getDeviceId() {
+            try {
+                String id = android.provider.Settings.Secure.getString(
+                        getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+                return id == null ? "" : id;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void openUrl(String url) {
             openExternally(Uri.parse(url));

@@ -38,6 +38,7 @@ const { SPECIALTIES, CITIES } = require('./shared/catalog');
 const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
 const STATUSES = new Set(['available', 'busy', 'hidden']);
 const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
+const COMPLAINT_STATUSES = new Set(['new', 'reviewing', 'resolved']);
 
 const APP_VERSION = (() => {
   try {
@@ -94,6 +95,31 @@ db.exec(`
     token_hash TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS ratings (
+    id         TEXT PRIMARY KEY,
+    artisan_id TEXT NOT NULL,
+    device_id  TEXT NOT NULL,
+    user_name  TEXT NOT NULL,
+    rating     INTEGER NOT NULL,
+    comment    TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (artisan_id, device_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS complaints (
+    id           TEXT PRIMARY KEY,
+    artisan_id   TEXT,
+    artisan_name TEXT NOT NULL DEFAULT '',
+    client_name  TEXT NOT NULL,
+    client_phone TEXT NOT NULL,
+    message      TEXT NOT NULL,
+    device_id    TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'new',
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
   );
 `);
 
@@ -471,6 +497,72 @@ route('POST', /^\/api\/requests$/, async (req, res) => {
   sendJson(res, 201, { ok: true, id });
 });
 
+// ---- تقييمات الحرفيين (بلا إيميل: اسم مختار + معرّف الهاتف) ----
+route('POST', /^\/api\/ratings$/, async (req, res) => {
+  if (!rateLimit('rating:' + clientIp(req), 20, 10 * 60 * 1000)) {
+    return sendError(res, 429, 'بزاف من التقييمات. عاود من بعد شوية.');
+  }
+  const body = await readJson(req);
+  const artisanId = str(body.artisan_id, 64);
+  const artisan = stmt.artisanById.get(artisanId);
+  if (!artisan || artisan.status === 'hidden') return sendError(res, 404, 'الحرفي ما لقيناهش');
+
+  const rating = Math.round(Number(body.rating));
+  if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+    return sendError(res, 422, 'التقييم لازم يكون من 1 حتى 5 نجوم');
+  }
+  const deviceId = str(body.device_id, 64) || 'unknown';
+  const userName = str(body.user_name, 60) || 'مستخدم';
+  const comment = str(body.comment, 400);
+  const now = nowIso();
+
+  db.prepare(`
+    INSERT INTO ratings (id, artisan_id, device_id, user_name, rating, comment, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(artisan_id, device_id) DO UPDATE SET
+      rating = excluded.rating, comment = excluded.comment,
+      user_name = excluded.user_name, updated_at = excluded.updated_at
+  `).run(crypto.randomUUID(), artisanId, deviceId, userName, rating, comment, now, now);
+
+  const stats = db.prepare('SELECT AVG(rating) AS avg, COUNT(*) AS n FROM ratings WHERE artisan_id = ?').get(artisanId);
+  db.prepare('UPDATE artisans SET reputation = ?, reviews = ?, updated_at = ? WHERE id = ?')
+    .run(Math.round(stats.avg * 10) / 10, stats.n, now, artisanId);
+  scheduleAutoPublish();
+
+  sendJson(res, 201, { ok: true, artisan: stmt.artisanById.get(artisanId) });
+});
+
+// ---- شكاوي على الحرفيين (كتوصل للوحة) ----
+route('POST', /^\/api\/complaints$/, async (req, res) => {
+  if (!rateLimit('complaint:' + clientIp(req), 6, 10 * 60 * 1000)) {
+    return sendError(res, 429, 'بزاف من الشكاوي. عاود من بعد شوية.');
+  }
+  const body = await readJson(req);
+  const clientName = str(body.client_name, 80);
+  const clientPhone = str(body.client_phone, 24);
+  const message = str(body.message, 1000);
+  const errors = [];
+  if (clientName.length < 2) errors.push('كتب سميتك');
+  if (!/^\+?[0-9][0-9\s\-()]{5,19}$/.test(clientPhone)) errors.push('رقم التيليفون ماشي صحيح');
+  if (message.length < 10) errors.push('وصف الشكوى ديالك (10 حروف على الأقل)');
+  if (errors.length) return sendError(res, 422, errors[0], { errors });
+
+  const artisanId = str(body.artisan_id, 64);
+  const artisan = artisanId ? stmt.artisanById.get(artisanId) : null;
+  const id = crypto.randomUUID();
+  const now = nowIso();
+  db.prepare(`
+    INSERT INTO complaints (id, artisan_id, artisan_name, client_name, client_phone, message, device_id, status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)
+  `).run(
+    id,
+    artisan ? artisan.id : null,
+    artisan ? artisan.name : str(body.artisan_name, 80),
+    clientName, clientPhone, message, str(body.device_id, 64), now, now
+  );
+  sendJson(res, 201, { ok: true, id });
+});
+
 // ---- الدخول ----
 route('POST', /^\/api\/login$/, async (req, res) => {
   const ip = clientIp(req);
@@ -504,6 +596,7 @@ route('GET', /^\/api\/me$/, async (req, res) => {
 route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
   const artisans = stmt.allArtisans.all();
   const requests = stmt.requests.all();
+  const complaints = db.prepare('SELECT status FROM complaints').all();
   const visible = artisans.filter((a) => a.status !== 'hidden');
   const bySpecialty = {};
   artisans.forEach((a) => { bySpecialty[a.specialty] = (bySpecialty[a.specialty] || 0) + 1; });
@@ -524,6 +617,12 @@ route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
       new: requests.filter((r) => r.status === 'new').length,
       inProgress: requests.filter((r) => r.status === 'in_progress').length,
       done: requests.filter((r) => r.status === 'done').length,
+    },
+    complaints: {
+      total: complaints.length,
+      new: complaints.filter((c) => c.status === 'new').length,
+      reviewing: complaints.filter((c) => c.status === 'reviewing').length,
+      resolved: complaints.filter((c) => c.status === 'resolved').length,
     },
     bySpecialty: Object.entries(bySpecialty)
       .map(([specialty, count]) => ({ specialty, count }))
@@ -608,6 +707,27 @@ route('PATCH', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, res
 
 route('DELETE', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
   stmt.deleteRequest.run(params[0]);
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+// ---- الشكاوي ----
+route('GET', /^\/api\/admin\/complaints$/, async (req, res) => {
+  const complaints = db.prepare('SELECT * FROM complaints ORDER BY created_at DESC').all();
+  sendJson(res, 200, { complaints });
+}, { auth: true });
+
+route('PATCH', /^\/api\/admin\/complaints\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = db.prepare('SELECT * FROM complaints WHERE id = ?').get(params[0]);
+  if (!existing) return sendError(res, 404, 'الشكوى ما موجوداش');
+  const body = await readJson(req);
+  const status = String(body.status || '');
+  if (!COMPLAINT_STATUSES.has(status)) return sendError(res, 422, 'حالة الشكوى ماشي صحيحة');
+  db.prepare('UPDATE complaints SET status = ?, updated_at = ? WHERE id = ?').run(status, nowIso(), existing.id);
+  sendJson(res, 200, { complaint: db.prepare('SELECT * FROM complaints WHERE id = ?').get(existing.id) });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/complaints\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  db.prepare('DELETE FROM complaints WHERE id = ?').run(params[0]);
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 

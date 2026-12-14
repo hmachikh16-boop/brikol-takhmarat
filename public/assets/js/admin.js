@@ -23,6 +23,8 @@ const state = {
   specialties: [],
   artisans: [],
   requests: [],
+  complaints: [],
+  complaintFilter: 'all',
   stats: null,
   filters: { q: '', specialty: '', status: '' },
   requestFilter: 'all',
@@ -31,6 +33,7 @@ const state = {
 
 const STATUS_LABELS = { available: 'متاح', busy: 'مشغول', hidden: 'مخفي' };
 const REQ_STATUS = { new: 'جديدة', in_progress: 'قيد المعالجة', done: 'منجزة', cancelled: 'ملغاة' };
+const COMPLAINT_STATUS = { new: 'جديدة', reviewing: 'قيد المراجعة', resolved: 'محلولة' };
 
 // ---------------------------------------------------------------------------
 // أدوات
@@ -224,15 +227,17 @@ async function onLogout() {
 // ---------------------------------------------------------------------------
 async function loadData() {
   try {
-    const [stats, artisans, requests] = await Promise.all([
+    const [stats, artisans, requests, complaints] = await Promise.all([
       api('/api/admin/stats'),
       api('/api/admin/artisans'),
       api('/api/admin/requests'),
+      api('/api/admin/complaints'),
     ]);
     state.stats = stats;
     state.artisans = artisans.artisans || [];
     state.specialties = artisans.specialties || state.specialties;
     state.requests = requests.requests || [];
+    state.complaints = complaints.complaints || [];
     renderAll();
   } catch (err) {
     handleApiError(err);
@@ -254,6 +259,7 @@ function renderAll() {
   renderArtisanFilters();
   renderArtisans();
   renderRequests();
+  renderComplaints();
   updateSidebarCounts();
   renderAppLinks();
 }
@@ -264,6 +270,13 @@ function updateSidebarCounts() {
   const badge = $('#nav-badge-requests');
   badge.textContent = newCount;
   badge.classList.toggle('hidden', newCount === 0);
+
+  const newComplaints = state.complaints.filter((c) => c.status === 'new').length;
+  const cBadge = $('#nav-badge-complaints');
+  if (cBadge) {
+    cBadge.textContent = newComplaints;
+    cBadge.classList.toggle('hidden', newComplaints === 0);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -274,6 +287,7 @@ const ICONS = {
   check: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
   msg: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   star: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
 };
 
 function renderOverview() {
@@ -300,6 +314,11 @@ function renderOverview() {
       icon: ICONS.star, value: Number(s.artisans.avgReputation).toFixed(1), label: 'متوسط السمعة',
       hint: `متوسط الكفاءة ${s.artisans.avgCompetence}/5`,
       tint: 'rgba(168,85,247,.3)', solid: '#c084fc',
+    },
+    {
+      icon: ICONS.shield, value: s.complaints.new, label: 'شكوى جديدة',
+      hint: `${s.complaints.total} شكوى فالمجموع`,
+      tint: 'rgba(251,113,133,.28)', solid: '#fb7185',
     },
   ];
 
@@ -480,6 +499,79 @@ async function deleteArtisan(a) {
     renderArtisans();
     refreshStats();
     toast('تحذف الحرفي');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// الشكاوي
+// ---------------------------------------------------------------------------
+function renderComplaints() {
+  const counts = { all: state.complaints.length, new: 0, reviewing: 0, resolved: 0 };
+  state.complaints.forEach((c) => { counts[c.status] = (counts[c.status] || 0) + 1; });
+
+  const chips = [['all', 'الكل'], ['new', 'جديدة'], ['reviewing', 'قيد المراجعة'], ['resolved', 'محلولة']];
+  $('#complaint-chips').innerHTML = chips.map(([key, label]) => `
+    <button type="button" class="chip-btn ${state.complaintFilter === key ? 'active' : ''}" data-filter="${key}">
+      ${label} <span class="n">${counts[key] || 0}</span>
+    </button>`).join('');
+
+  const rows = state.complaintFilter === 'all'
+    ? state.complaints
+    : state.complaints.filter((c) => c.status === state.complaintFilter);
+
+  $('#complaints-empty').classList.toggle('hidden', rows.length > 0);
+  $('#complaints-list').innerHTML = rows.map((c) => `
+    <article class="request-card glass" data-id="${esc(c.id)}">
+      <div class="request-head">
+        <div>
+          <div class="request-client">${esc(c.client_name)}</div>
+          <a class="request-phone" href="tel:${esc(String(c.client_phone).replace(/[^\d+]/g, ''))}">${esc(c.client_phone)}</a>
+        </div>
+        <span class="request-date">${relTime(c.created_at)}</span>
+      </div>
+      ${c.artisan_name ? `<div class="request-meta"><span class="pill">🧰 بخصوص: ${esc(c.artisan_name)}</span></div>` : ''}
+      <p class="request-msg">${esc(c.message)}</p>
+      <div class="request-actions">
+        <select class="status-select rq-${c.status}" data-action="complaint-status" aria-label="حالة الشكوى">
+          ${Object.entries(COMPLAINT_STATUS).map(([v, l]) => `<option value="${v}" ${c.status === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <a class="btn-glass" href="tel:${esc(String(c.client_phone).replace(/[^\d+]/g, ''))}" style="padding:6px 12px;font-size:.78rem">📞 عيّط</a>
+        <button class="icon-btn danger" type="button" data-action="complaint-delete" title="حذف الشكوى" style="margin-inline-start:auto">${trashSvg}</button>
+      </div>
+    </article>`).join('');
+}
+
+async function patchComplaint(id, status) {
+  try {
+    const { complaint } = await api(`/api/admin/complaints/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    const i = state.complaints.findIndex((x) => x.id === id);
+    if (i > -1) state.complaints[i] = complaint;
+    renderComplaints();
+    updateSidebarCounts();
+    refreshStats();
+    toast('تبدلت حالة الشكوى');
+  } catch (err) {
+    handleApiError(err);
+    renderComplaints();
+  }
+}
+
+async function deleteComplaint(c) {
+  const ok = await confirmDialog({
+    title: 'حذف الشكوى',
+    message: `واش متأكد تحب تحذف شكوى «${c.client_name}»؟`,
+    confirmLabel: 'حذف',
+  });
+  if (!ok) return;
+  try {
+    await api(`/api/admin/complaints/${c.id}`, { method: 'DELETE' });
+    state.complaints = state.complaints.filter((x) => x.id !== c.id);
+    renderComplaints();
+    updateSidebarCounts();
+    refreshStats();
+    toast('تحذف الشكوى');
   } catch (err) {
     handleApiError(err);
   }
@@ -800,6 +892,7 @@ const VIEW_META = {
   overview: ['نظرة عامة', 'كلشي على بريكول تخمارت في صفحة وحدة'],
   artisans: ['الحرفيون', 'زيد، بدل، وتحكم في الحرفيين'],
   requests: ['الطلبات', 'طلبات الناس اللي يبغاو خدمة'],
+  complaints: ['الشكاوي', 'شكاوي الناس على الحرفيين'],
   settings: ['الإعدادات', 'كلمة السر، الروابط، والنسخ الاحتياطي'],
 };
 
@@ -913,6 +1006,29 @@ function bindEvents() {
     if (!btn || !holder) return;
     const r = state.requests.find((x) => x.id === holder.dataset.id);
     if (r) deleteRequest(r);
+  });
+
+  // الشكاوي
+  $('#complaint-chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-filter]');
+    if (!chip) return;
+    state.complaintFilter = chip.dataset.filter;
+    renderComplaints();
+  });
+
+  $('#complaints-list').addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-action="complaint-status"]');
+    const holder = e.target.closest('[data-id]');
+    if (!sel || !holder) return;
+    patchComplaint(holder.dataset.id, sel.value);
+  });
+
+  $('#complaints-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action="complaint-delete"]');
+    const holder = e.target.closest('[data-id]');
+    if (!btn || !holder) return;
+    const c = state.complaints.find((x) => x.id === holder.dataset.id);
+    if (c) deleteComplaint(c);
   });
 
   $('#password-form').addEventListener('submit', onChangePassword);
