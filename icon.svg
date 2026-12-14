@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="بريكول تخمارت">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="32" x2="460" y2="496" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34d399"/>
+      <stop offset="0.55" stop-color="#10b981"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
+  <circle cx="136" cy="116" r="116" fill="#ffffff" opacity="0.08"/>
+  <path d="M186 214v-34a70 70 0 0 1 140 0v34" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round"/>
+  <rect x="150" y="210" width="212" height="196" rx="44" fill="#ffffff" opacity="0.97"/>
+  <path d="M256 258c6 24 20 38 44 44-24 6-38 20-44 44-6-24-20-38-44-44 24-6 38-20 44-44z" fill="#0f766e"/>
+</svg>
