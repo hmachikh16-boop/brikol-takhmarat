@@ -1017,8 +1017,23 @@ function applyData(meta, artisans, cities, source) {
   if (notice) notice.classList.toggle('hidden', source === 'live' || source === 'synced');
 }
 
+function renderSkeletons() {
+  const list = $('#artisan-list');
+  if (!list) return;
+  list.innerHTML = Array.from({ length: 3 }, () => `
+    <div class="skeleton-card" aria-hidden="true">
+      <div class="sk-top">
+        <span class="sk-avatar"></span>
+        <span class="sk-lines"><i></i><i></i></span>
+      </div>
+      <div class="sk-row"></div>
+      <div class="sk-row short"></div>
+    </div>`).join('');
+}
+
 async function init() {
   $('#year').textContent = new Date().getFullYear();
+  renderSkeletons();
   bindEvents();
 
   const settingsLink = $('#app-settings-link');

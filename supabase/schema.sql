@@ -98,6 +98,11 @@ drop policy if exists "public insert requests" on public.requests;
 create policy "public insert requests" on public.requests
   for insert with check (length(client_name) >= 2 and length(message) >= 5);
 
+-- صلاحيات لوحة التحكم (المفتاح السري)
+grant usage on schema public to service_role;
+grant all on public.artisans to service_role;
+grant all on public.ratings to service_role;
+grant all on public.complaints to service_role;
 grant all on public.requests to service_role;
 
 -- ============================================================================
