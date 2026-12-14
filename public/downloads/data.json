@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T20:44:34.848Z",
+  "generatedAt": "2026-12-14T20:53:09.920Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -71,7 +71,25 @@
       }
     ]
   },
-  "artisans": [],
+  "artisans": [
+    {
+      "id": "e07a46c9-8c7c-4285-89b9-8dcae6b3d08e",
+      "name": "سفيان بولنوار",
+      "phone": "0665003037",
+      "specialty": "الصباغة",
+      "city": "تخمارت",
+      "neighborhood": "فيلاج النيلو",
+      "experience": 3,
+      "competence": 3,
+      "reputation": 5,
+      "reviews": 5,
+      "status": "available",
+      "verified": 1,
+      "bio": "سباغة بيوت",
+      "created_at": "2026-12-14T20:53:05.880Z",
+      "updated_at": "2026-12-14T20:53:05.880Z"
+    }
+  ],
   "cities": [
     "تخمارت",
     "البوازيد",
