@@ -12,6 +12,10 @@ const esc = (value) =>
 
 const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 
+const EMBEDDED = window.BRICOL_EMBEDDED || null;
+const CACHE_KEY = 'bricol_cache_v1';
+const OUTBOX_KEY = 'bricol_outbox_v1';
+
 const state = {
   artisans: [],
   cities: [],
@@ -26,15 +30,106 @@ const state = {
 // ---------------------------------------------------------------------------
 // أدوات
 // ---------------------------------------------------------------------------
+function isNativeApp() {
+  return location.protocol === 'file:' && !!window.AndroidBridge;
+}
+
+function serverBase() {
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.getServerUrl) {
+      return String(window.AndroidBridge.getServerUrl() || '').replace(/\/+$/, '');
+    }
+  } catch { /* ignore */ }
+  return '';
+}
+
 async function api(path, options = {}) {
-  const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  const method = options.method || 'GET';
+  const body = options.body || '';
+  let res;
+  try {
+    res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+  } catch {
+    // بلا شبكة/فالتطبيق: جرّب عبر جسر أندرويد مع السيرفر المضبوط
+    return apiViaBridge(path, method, body);
+  }
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok) throw new Error((data && data.error) || 'وقع مشكل، عاود المحاولة');
   return data;
+}
+
+function apiViaBridge(path, method, body) {
+  const base = serverBase();
+  if (!base || !window.AndroidBridge || !window.AndroidBridge.httpRequest) {
+    const err = new Error('ما قدرناش نوصلو بالسيرفر');
+    err.offline = true;
+    throw err;
+  }
+  let raw = null;
+  try { raw = window.AndroidBridge.httpRequest(base + path, method, body || ''); } catch { raw = null; }
+  let parsed = null;
+  try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
+  if (!parsed || !parsed.status) {
+    const err = new Error('ما قدرناش نوصلو بالسيرفر');
+    err.offline = true;
+    throw err;
+  }
+  let data = null;
+  try { data = JSON.parse(parsed.body || 'null'); } catch { /* ignore */ }
+  if (parsed.status >= 200 && parsed.status < 300) return data;
+  throw new Error((data && data.error) || 'وقع مشكل فالسيرفر');
+}
+
+// ---------------------------------------------------------------------------
+// الكاش المحلي والطلبات المعلقة (باش التطبيق يخدم بلا اتصال)
+// ---------------------------------------------------------------------------
+function readCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(meta, artisans, cities) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ meta, artisans, cities, savedAt: new Date().toISOString() }));
+  } catch { /* التخزين عامر */ }
+}
+
+function offlineData() {
+  const candidates = [EMBEDDED, readCache()].filter(Boolean);
+  candidates.sort((a, b) =>
+    new Date(b.savedAt || b.generatedAt || 0) - new Date(a.savedAt || a.generatedAt || 0));
+  return candidates[0] || null;
+}
+
+function readOutbox() {
+  try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; }
+}
+
+function writeOutbox(items) {
+  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(items)); } catch { /* ignore */ }
+}
+
+async function flushOutbox() {
+  const items = readOutbox();
+  if (!items.length) return;
+  const rest = [];
+  for (const item of items) {
+    try {
+      await api('/api/requests', { method: 'POST', body: JSON.stringify(item) });
+    } catch {
+      rest.push(item);
+    }
+  }
+  writeOutbox(rest);
+  if (rest.length < items.length) toast('تصيفطات الطلبات اللي كانت معلقة', 'success');
 }
 
 function toast(message, type = 'success', ms = 3400) {
@@ -326,7 +421,16 @@ async function submitRequest(e) {
     closeModal($('#request-modal'));
     toast('توصلنا بالطلب ديالك! غادي نتواصلوا معاك قريب.', 'success', 4200);
   } catch (err) {
-    toast(err.message, 'error');
+    if (err.offline) {
+      const pending = readOutbox();
+      pending.push(data);
+      writeOutbox(pending);
+      form.reset();
+      closeModal($('#request-modal'));
+      toast('ما كاين حتى اتصال دابا — تسجل الطلب فالتليفون وغادي يتصيفط ملي يلاقي السيرفر', 'error', 5200);
+    } else {
+      toast(err.message, 'error');
+    }
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -405,26 +509,43 @@ function bindEvents() {
 // ---------------------------------------------------------------------------
 // الإقلاع
 // ---------------------------------------------------------------------------
+function applyData(meta, artisans, cities, source) {
+  state.meta = meta;
+  state.specialties = (meta && meta.specialties) || [];
+  state.artisans = artisans || [];
+  state.cities = cities || [];
+  if (meta && meta.about) $('#about-text').textContent = meta.about;
+  renderAll();
+  const notice = $('#offline-notice');
+  if (notice) notice.classList.toggle('hidden', source === 'live');
+}
+
 async function init() {
   $('#year').textContent = new Date().getFullYear();
   bindEvents();
 
+  const settingsLink = $('#app-settings-link');
+  if (settingsLink) settingsLink.classList.toggle('hidden', !isNativeApp());
+
   try {
     const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);
-    state.meta = meta;
-    state.specialties = meta.specialties || [];
-    state.artisans = data.artisans || [];
-    state.cities = data.cities || [];
-    if (meta.about) $('#about-text').textContent = meta.about;
-    renderAll();
+    applyData(meta, data.artisans, data.cities, 'live');
+    writeCache(meta, data.artisans, data.cities);
+    flushOutbox();
   } catch (err) {
-    toast('ما قدرناش نجيبو البيانات. واش السيرفر شغال؟', 'error', 5000);
+    const fallback = offlineData();
+    if (fallback) {
+      applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline');
+      toast('بلا اتصال بالسيرفر — كتشوف البيانات المحلية', 'error', 4200);
+    } else {
+      toast('ما قدرناش نجيبو البيانات. واش السيرفر شغال؟', 'error', 5000);
+    }
     console.error(err);
   }
 
-  if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => { /* غير متاح على HTTP عبر الشبكة */ });
+      navigator.serviceWorker.register('/sw.js').catch(() => { /* ignore */ });
     });
   }
 }

@@ -53,6 +53,9 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+                if (scheme.equals("file")) {
+                    return false; // الملفات المحلية ديال التطبيق (assets)
+                }
                 if (scheme.equals("http") || scheme.equals("https")) {
                     String server = getServerUrl();
                     if (server != null && uri.toString().startsWith(server)) {
@@ -81,6 +84,16 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "ما لقيناش تطبيق يفتح هاد الرابط", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        if (in == null) return "";
+        BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = reader.readLine()) != null) sb.append(line).append('\n');
+        reader.close();
+        return sb.toString();
     }
 
     @Override
@@ -118,6 +131,51 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openUrl(String url) {
             openExternally(Uri.parse(url));
+        }
+
+        /** كيحل التطبيق المضمّن فالـ APK (بلا سيرفر). */
+        @JavascriptInterface
+        public void openLocalApp() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    webView.loadUrl("file:///android_asset/web/index.html");
+                }
+            });
+        }
+
+        /**
+         * طلب HTTP عام من داخل الواجهة (GET/POST/PATCH/DELETE).
+         * كيرجع JSON: {"status": 200, "body": "..."} أو null إلا فشل الاتصال.
+         */
+        @JavascriptInterface
+        public String httpRequest(String urlStr, String method, String body) {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(6000);
+                conn.setRequestMethod(method == null || method.isEmpty() ? "GET" : method);
+                if (body != null && body.length() > 0 && !"GET".equalsIgnoreCase(method)) {
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    byte[] out = body.getBytes("UTF-8");
+                    conn.setFixedLengthStreamingMode(out.length);
+                    conn.getOutputStream().write(out);
+                }
+                int code = conn.getResponseCode();
+                InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                String text = readAll(in);
+                org.json.JSONObject obj = new org.json.JSONObject();
+                obj.put("status", code);
+                obj.put("body", text);
+                return obj.toString();
+            } catch (Exception e) {
+                return null;
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
         }
 
         /** كيرجع JSON ديال /api/version ولا null. */

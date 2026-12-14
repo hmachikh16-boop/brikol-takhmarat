@@ -40,40 +40,9 @@
   }
   h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -.3px; }
   .sub { color: #5f6b7d; font-size: .85rem; margin: 0 0 22px; }
-  .field {
-    text-align: start;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: .82rem;
-    font-weight: 700;
-    color: #475569;
-  }
-  .input-wrap { position: relative; display: flex; align-items: center; }
-  .input-wrap svg { position: absolute; left: 14px; color: #64748b; pointer-events: none; }
-  input[type=url] {
-    width: 100%;
-    padding: 13px 14px 13px 42px;
-    border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, .5);
-    background: rgba(255, 255, 255, .6);
-    font: inherit;
-    font-size: .95rem;
-    color: #1f2937;
-    outline: none;
-    direction: ltr;
-    text-align: left;
-    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
-  }
-  input[type=url]::placeholder { color: #94a3b8; }
-  input[type=url]:focus {
-    border-color: rgba(51, 65, 85, .6);
-    box-shadow: 0 0 0 4px rgba(51, 65, 85, .1);
-    background: #fff;
-  }
   .btn {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 12px;
     padding: 14px;
     border: none;
     border-radius: 14px;
@@ -87,6 +56,63 @@
   }
   .btn:active { transform: scale(.98); }
   .btn:disabled { opacity: .65; }
+  .btn-soft {
+    background: rgba(255, 255, 255, .5);
+    color: #1f2937;
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+    font-size: .88rem;
+    padding: 11px;
+    margin-top: 8px;
+  }
+  details.settings {
+    margin-top: 14px;
+    text-align: start;
+    border: 1px solid rgba(255, 255, 255, .7);
+    background: rgba(255, 255, 255, .28);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  details.settings summary {
+    cursor: pointer;
+    font-size: .8rem;
+    font-weight: 700;
+    color: #475569;
+    list-style: none;
+  }
+  details.settings summary::-webkit-details-marker { display: none; }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: #475569;
+    margin-top: 12px;
+  }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap svg { position: absolute; left: 14px; color: #64748b; pointer-events: none; }
+  input[type=url] {
+    width: 100%;
+    padding: 12px 14px 12px 42px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, .5);
+    background: rgba(255, 255, 255, .6);
+    font: inherit;
+    font-size: .92rem;
+    color: #1f2937;
+    outline: none;
+    direction: ltr;
+    text-align: left;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  input[type=url]::placeholder { color: #94a3b8; }
+  input[type=url]:focus {
+    border-color: rgba(51, 65, 85, .6);
+    box-shadow: 0 0 0 4px rgba(51, 65, 85, .1);
+    background: #fff;
+  }
+  .hint { color: #64748b; font-size: .7rem; line-height: 1.6; margin: 8px 0 2px; font-weight: 600; }
   .status {
     min-height: 1.3em;
     font-size: .8rem;
@@ -110,17 +136,6 @@
   .update h2 { margin: 0 0 4px; font-size: .95rem; }
   .update p { margin: 0 0 10px; color: #7a5b18; font-size: .8rem; line-height: 1.6; }
   .update .btn { margin-top: 0; padding: 11px; font-size: .9rem; }
-  .skip {
-    width: 100%;
-    margin-top: 8px;
-    background: none;
-    border: none;
-    color: #5f6b7d;
-    font: inherit;
-    font-size: .8rem;
-    font-weight: 700;
-    padding: 8px;
-  }
   .footer {
     margin-top: 20px;
     color: #8a94a3;
@@ -151,7 +166,10 @@
     <h1>بريكول تخمارت</h1>
     <p class="sub">الحرفي اللي قريب منك</p>
 
-    <form id="form" novalidate>
+    <button class="btn" type="button" id="enter-btn">دخل للتطبيق</button>
+
+    <details class="settings" id="settings">
+      <summary>⚙ إعدادات السيرفر (اختياري)</summary>
       <label class="field">
         عنوان السيرفر
         <span class="input-wrap">
@@ -161,8 +179,12 @@
           <input id="server" type="url" inputmode="url" dir="ltr" placeholder="192.168.1.10:3456" autocomplete="off" autocapitalize="off" spellcheck="false">
         </span>
       </label>
-      <button class="btn" type="submit" id="connect-btn">دخل للتطبيق</button>
-    </form>
+      <button class="btn btn-soft" type="button" id="save-server">حفظ العنوان</button>
+      <p class="hint">
+        إلا حطيتي عنوان السيرفر، التطبيق كيجيب آخر البيانات ويصيفط الطلبات مباشرة.
+        بلا عنوان كيخدم بالبيانات المضمّنة فالتطبيق.
+      </p>
+    </details>
 
     <p class="status" id="status" role="status"></p>
 
@@ -170,11 +192,10 @@
       <h2 id="update-title">تحديث متوفر</h2>
       <p id="update-notes"></p>
       <button class="btn" type="button" id="download-btn">حمّل التحديث</button>
-      <button class="skip" type="button" id="skip-btn">من بعد</button>
     </div>
 
     <div class="footer">
-      <span id="version">v1.0.0</span>
+      <span id="version">v1.0.1</span>
       <span class="dotsep"></span>
       <span>تطبيق الهاتف</span>
     </div>
@@ -187,13 +208,14 @@
   var input = document.getElementById('server');
   var statusEl = document.getElementById('status');
   var updateBox = document.getElementById('update');
-  var connectBtn = document.getElementById('connect-btn');
+  var updateInfo = null;
 
-  var appVersion = bridge ? bridge.getAppVersion() : '1.0.0';
+  var appVersion = bridge ? bridge.getAppVersion() : '1.0.1';
   document.getElementById('version').textContent = 'v' + appVersion;
+  input.value = bridge ? bridge.getServerUrl() : '';
 
-  var pendingUrl = '';
-  var pendingApk = '';
+  var PUBLIC_VERSION_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/version.json';
+  var PUBLIC_BASE = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public';
 
   function setStatus(text, kind) {
     statusEl.textContent = text;
@@ -217,20 +239,6 @@
     }
   }
 
-  function fetchVersion(base) {
-    if (bridge) {
-      try {
-        var raw = bridge.checkServer(base);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-    return fetch(base + '/api/version', { cache: 'no-store' })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .catch(function () { return null; });
-  }
-
   function cmpVersion(a, b) {
     var pa = String(a || '0').split('.').map(function (n) { return parseInt(n, 10) || 0; });
     var pb = String(b || '0').split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -243,58 +251,85 @@
     return 0;
   }
 
-  function connect(raw) {
-    var base = normalize(raw);
+  function resolveApkUrl(apkUrl) {
+    if (!apkUrl) return '';
+    if (/^https?:\/\//i.test(apkUrl)) return apkUrl;
+    return PUBLIC_BASE + apkUrl;
+  }
+
+  function fetchJson(url, timeoutMs) {
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 2500) : null;
+    return fetch(url, { cache: 'no-store', signal: controller ? controller.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (data) { if (timer) clearTimeout(timer); return data; });
+  }
+
+  function serverCheck(base) {
+    if (!bridge) return fetchJson(base + '/api/version');
+    try {
+      var raw = bridge.checkServer(base);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function checkUpdates() {
+    var base = normalize(input.value);
+    var tasks = [fetchJson(PUBLIC_VERSION_URL)];
+    if (base) tasks.push(Promise.resolve(serverCheck(base)));
+    return Promise.all(tasks).then(function (results) {
+      var best = null;
+      results.filter(Boolean).forEach(function (info) {
+        if (!best || cmpVersion(info.apkVersion || info.version, best.apkVersion || best.version) > 0) best = info;
+      });
+      if (best && cmpVersion(best.apkVersion || best.version, appVersion) > 0) {
+        updateInfo = best;
+        document.getElementById('update-title').textContent =
+          'تحديث جديد متوفر: v' + (best.apkVersion || best.version);
+        document.getElementById('update-notes').textContent = best.notes || '';
+        updateBox.classList.add('show');
+        setStatus('التطبيق ديالك قديم شوية — حدّثو باش تخدم أحسن.', 'ok');
+        return true;
+      }
+      return false;
+    });
+  }
+
+  function goApp() {
+    if (bridge && bridge.openLocalApp) bridge.openLocalApp();
+    else window.location.href = 'web/index.html';
+  }
+
+  document.getElementById('enter-btn').addEventListener('click', goApp);
+
+  document.getElementById('download-btn').addEventListener('click', function () {
+    var url = resolveApkUrl(updateInfo && updateInfo.apkUrl);
+    if (!url) return;
+    if (bridge && bridge.openUrl) bridge.openUrl(url);
+    else window.open(url, '_blank');
+  });
+
+  document.getElementById('save-server').addEventListener('click', function () {
+    var base = normalize(input.value);
     if (!base) {
       setStatus('كتب عنوان صحيح، مثلا: 192.168.1.10:3456', 'error');
       return;
     }
-    setStatus('كنحاولو نتصلو بالسيرفر...', '');
-    connectBtn.disabled = true;
-    Promise.resolve(fetchVersion(base)).then(function (info) {
-      connectBtn.disabled = false;
-      if (!info) {
-        setStatus('ما قدرناش نوصلو للسيرفر. تأكد باللي السيرفر شغال والتيليفون فنفس شبكة الواي فاي.', 'error');
-        return;
-      }
-      if (bridge) bridge.setServerUrl(base);
-      input.value = base;
-
-      var latest = info.apkVersion || info.version || '0';
-      if (cmpVersion(latest, appVersion) > 0) {
-        pendingUrl = base;
-        pendingApk = base + (info.apkUrl || '/downloads/bricol-takhmart.apk');
-        document.getElementById('update-title').textContent = 'تحديث جديد متوفر: v' + latest;
-        document.getElementById('update-notes').textContent = info.notes || 'نسخة جديدة فيها تحسينات وإصلاحات.';
-        updateBox.classList.add('show');
-        setStatus('التطبيق ديالك قديم شوية — حدّثو باش تخدم أحسن.', 'ok');
-        return;
-      }
-      setStatus('مرحبا! كندخلو...', 'ok');
-      window.location.href = base;
+    input.value = base;
+    if (bridge && bridge.setServerUrl) bridge.setServerUrl(base);
+    setStatus('تحفظ العنوان، كنعاودو نتحققو...', '');
+    checkUpdates().then(function (hasUpdate) {
+      if (!hasUpdate) setStatus('السيرفر متاح ✅', 'ok');
     });
-  }
-
-  document.getElementById('form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    connect(input.value);
   });
 
-  document.getElementById('download-btn').addEventListener('click', function () {
-    if (bridge) bridge.openUrl(pendingApk);
-    else window.open(pendingApk, '_blank');
+  // الإقلاع: تحقق سريع من التحديثات ومن بعد دخل للتطبيق
+  checkUpdates().then(function (hasUpdate) {
+    if (!hasUpdate) setTimeout(goApp, 450);
   });
-
-  document.getElementById('skip-btn').addEventListener('click', function () {
-    if (pendingUrl) window.location.href = pendingUrl;
-  });
-
-  // محاولة الدخول التلقائي إلا كان السيرفر محفوظ
-  var saved = bridge ? bridge.getServerUrl() : '';
-  if (saved) {
-    input.value = saved;
-    setTimeout(function () { connect(saved); }, 350);
-  }
 })();
 </script>
 </body>

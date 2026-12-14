@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة التحكم — بريكول تخمارت</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#05070f">
+  <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body class="admin-body">
+  <div class="aurora" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <span class="blob b4"></span>
+  </div>
+
+  <!-- ================= شاشة الدخول ================= -->
+  <section class="login-screen" id="login-screen">
+    <form class="login-card glass" id="login-form" novalidate>
+      <div class="login-logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="56" height="56">
+          <defs>
+            <linearGradient id="login-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#34d399"/>
+              <stop offset="1" stop-color="#fbbf24"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="17" fill="url(#login-grad)"/>
+          <path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+          <path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1>لوحة <span class="grad-text">بريكول تخمارت</span></h1>
+      <p class="login-sub">فضاء المسؤولين — دخول آمن</p>
+
+      <label class="glass-field">
+        <span>كلمة السر</span>
+        <div class="input-with-icon">
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" required>
+          <button type="button" class="eye" id="toggle-password" aria-label="وري كلمة السر">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </label>
+
+      <p class="login-error" id="login-error" role="alert"></p>
+      <button class="btn-glow btn-block" type="submit" id="login-btn">دخول للوحة</button>
+      <p class="login-hint hidden" id="login-hint">
+        أول مرة؟ كلمة السر الافتراضية: <b>199500</b> — بدلها من الإعدادات من بعد.
+      </p>
+      <a class="back-link" href="/">← رجوع للتطبيق</a>
+    </form>
+  </section>
+
+  <!-- ================= التطبيق ================= -->
+  <div class="shell hidden" id="shell">
+    <aside class="sidebar glass" id="sidebar">
+      <div class="side-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="34" height="34"><rect width="64" height="64" rx="16" fill="#0e7a5f"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
+        </span>
+        <span class="side-brand-text"><strong>بريكول تخمارت</strong><small>لوحة التحكم</small></span>
+        <button class="icon-btn side-close" id="side-close" type="button" aria-label="سد القائمة">✕</button>
+      </div>
+
+      <nav class="side-nav" aria-label="أقسام اللوحة">
+        <button type="button" data-view="overview" class="active">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          نظرة عامة
+        </button>
+        <button type="button" data-view="artisans">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          الحرفيون
+          <span class="nav-count" id="nav-count-artisans"></span>
+        </button>
+        <button type="button" data-view="requests">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          الطلبات
+          <span class="nav-badge hidden" id="nav-badge-requests"></span>
+        </button>
+        <button type="button" data-view="settings">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          الإعدادات
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <a class="side-link" href="/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          فتح التطبيق العام
+        </a>
+        <button class="side-link danger" id="logout-btn" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          تسجيل الخروج
+        </button>
+      </div>
+    </aside>
+    <div class="side-backdrop" id="side-backdrop"></div>
+
+    <div class="main">
+      <header class="topbar glass">
+        <button class="icon-btn" id="menu-btn" type="button" aria-label="فتح القائمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1 id="view-title">نظرة عامة</h1>
+          <span id="view-sub">كلشي على بريكول تخمارت فصفحة وحدة</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="live-dot" title="السيرفر شغال"></span>
+          <span class="topbar-date" id="topbar-date"></span>
+          <span class="avatar sm pal-0 admin-avatar" aria-hidden="true">ت</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ============ نظرة عامة ============ -->
+        <section class="view" id="view-overview">
+          <div class="stats-grid" id="stats-grid"></div>
+          <div class="grid-2">
+            <div class="panel glass">
+              <div class="panel-head">
+                <div><h2>التخصصات</h2><p>توزيع الحرفيين على الخدمات</p></div>
+              </div>
+              <div class="bars" id="specialty-bars"></div>
+            </div>
+            <div class="panel glass">
+              <div class="panel-head">
+                <div><h2>أحدث الحرفيين</h2><p>آخر اللي تسجلو فالمنصة</p></div>
+                <button class="text-btn" type="button" data-goto="artisans">شوف الكل ←</button>
+              </div>
+              <div class="mini-list" id="recent-artisans"></div>
+            </div>
+          </div>
+          <div class="panel glass">
+            <div class="panel-head">
+              <div><h2>آخر الطلبات</h2><p>الناس اللي باغيين خدمة</p></div>
+              <button class="text-btn" type="button" data-goto="requests">شوف الكل ←</button>
+            </div>
+            <div class="mini-list" id="latest-requests"></div>
+          </div>
+        </section>
+
+        <!-- ============ الحرفيون ============ -->
+        <section class="view hidden" id="view-artisans">
+          <div class="toolbar glass">
+            <div class="toolbar-search">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="artisan-search" placeholder="قلب بالاسم، الرقم، المدينة...">
+            </div>
+            <select id="artisan-specialty-filter" aria-label="تصفية حسب التخصص"><option value="">كل التخصصات</option></select>
+            <select id="artisan-status-filter" aria-label="تصفية حسب الحالة">
+              <option value="">كل الحالات</option>
+              <option value="available">متاح</option>
+              <option value="busy">مشغول</option>
+              <option value="hidden">مخفي</option>
+            </select>
+            <button class="btn-glow" id="add-artisan-btn" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              حرفي جديد
+            </button>
+          </div>
+
+          <div class="table-wrap glass">
+            <table class="artisan-table">
+              <thead>
+                <tr>
+                  <th>الحرفي</th>
+                  <th>التخصص</th>
+                  <th>المدينة</th>
+                  <th>الكفاءة</th>
+                  <th>السمعة</th>
+                  <th>الحالة</th>
+                  <th>التحكم</th>
+                </tr>
+              </thead>
+              <tbody id="artisan-rows"></tbody>
+            </table>
+            <div class="table-empty hidden" id="artisans-empty">
+              <span>🔎</span>
+              <p>ما كاين حتى حرفي بهاد المواصفات.</p>
+            </div>
+          </div>
+          <div class="mobile-cards" id="artisan-cards"></div>
+        </section>
+
+        <!-- ============ الطلبات ============ -->
+        <section class="view hidden" id="view-requests">
+          <div class="chips-row" id="request-chips"></div>
+          <div class="requests-list" id="requests-list"></div>
+          <div class="table-empty glass hidden" id="requests-empty">
+            <span>📭</span>
+            <p>ما كاين حتى طلب فهاد القسم.</p>
+          </div>
+        </section>
+
+        <!-- ============ الإعدادات ============ -->
+        <section class="view hidden" id="view-settings">
+          <div class="grid-2">
+            <div class="panel glass">
+              <div class="panel-head">
+                <div><h2>كلمة السر</h2><p>بدّل كلمة سر لوحة التحكم</p></div>
+              </div>
+              <form id="password-form" class="stack-form" novalidate>
+                <label class="glass-field">
+                  <span>كلمة السر الحالية</span>
+                  <input type="password" name="current" autocomplete="current-password" required>
+                </label>
+                <label class="glass-field">
+                  <span>كلمة السر الجديدة</span>
+                  <input type="password" name="next" autocomplete="new-password" minlength="6" required>
+                </label>
+                <label class="glass-field">
+                  <span>تأكيد الجديدة</span>
+                  <input type="password" name="confirm" autocomplete="new-password" required>
+                </label>
+                <button class="btn-glow" type="submit">حفظ كلمة السر</button>
+              </form>
+            </div>
+
+            <div class="panel glass">
+              <div class="panel-head">
+                <div><h2>التطبيق والوصول</h2><p>روابط وشبكة</p></div>
+              </div>
+              <div class="settings-block">
+                <h3>روابط التطبيق</h3>
+                <p class="settings-hint">من التيليفون: خاصك التيليفون والحاسوب يكونو فنفس شبكة الواي فاي، واستعمل رابط الشبكة.</p>
+                <div class="link-list" id="app-links"></div>
+              </div>
+              <div class="settings-block">
+                <h3>النسخ الاحتياطي</h3>
+                <p class="settings-hint">نزّل نسخة من الحرفيين والطلبات بصيغة JSON.</p>
+                <a class="btn-glass" href="/api/admin/export" download>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                  تحميل النسخة الاحتياطية
+                </a>
+              </div>
+              <div class="settings-block">
+                <h3>معلومات</h3>
+                <ul class="info-list">
+                  <li><span>الاسم</span><b>بريكول تخمارت</b></li>
+                  <li><span>النسخة</span><b>1.0.0</b></li>
+                  <li><span>التخزين</span><b>SQLite محلي</b></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= نافذة الحرفي ================= -->
+  <div class="modal admin-modal" id="artisan-form-modal" role="dialog" aria-modal="true" aria-labelledby="artisan-form-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass-dark">
+      <div class="modal-head-row">
+        <div>
+          <h2 id="artisan-form-title">حرفي جديد</h2>
+          <p id="artisan-form-sub">عمر المعلومات وخليها واضحة للناس.</p>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="سد">✕</button>
+      </div>
+      <form id="artisan-form" novalidate>
+        <div class="form-grid" id="artisan-form-body"></div>
+        <div class="form-actions">
+          <button class="btn-glow" type="submit" id="artisan-form-submit">حفظ</button>
+          <button class="btn-glass" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= نافذة التأكيد ================= -->
+  <div class="modal admin-modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass-dark confirm-card">
+      <div class="confirm-icon" id="confirm-icon">🗑️</div>
+      <h2 id="confirm-title">واش عندك متأكد؟</h2>
+      <p id="confirm-message">هاد العملية ما يمكنش ترجع.</p>
+      <div class="form-actions">
+        <button class="btn-danger-solid" id="confirm-ok" type="button">حذف</button>
+        <button class="btn-glass" id="confirm-cancel" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+  <script src="/assets/js/admin.js"></script>
+</body>
+</html>

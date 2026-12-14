@@ -29,11 +29,15 @@ New-Item -ItemType Directory -Force (Join-Path $PRJ 'res\drawable') | Out-Null
 # App icon comes from the web assets (single source of truth)
 Copy-Item (Join-Path $PRJ '..\public\assets\icons\icon-192.png') (Join-Path $PRJ 'res\drawable\icon.png') -Force
 
-Write-Host '== 1/8 compile resources =='
+Write-Host '== 1/9 prepare bundled web app =='
+& node (Join-Path $PRJ 'prepare-assets.js')
+if ($LASTEXITCODE -ne 0) { throw 'prepare-assets failed' }
+
+Write-Host '== 2/9 compile resources =='
 & "$BT\aapt2.exe" compile --dir (Join-Path $PRJ 'res') -o (Join-Path $BUILD 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
-Write-Host '== 2/8 link resources + assets =='
+Write-Host '== 3/9 link resources + assets =='
 & "$BT\aapt2.exe" link -o (Join-Path $BUILD 'base.apk') -I $AJAR `
   --manifest (Join-Path $PRJ 'AndroidManifest.xml') `
   -R (Join-Path $BUILD 'res.zip') `

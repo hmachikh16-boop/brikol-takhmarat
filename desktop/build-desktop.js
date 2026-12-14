@@ -113,6 +113,7 @@ function main() {
   fs.mkdirSync(appDir, { recursive: true });
 
   copyFile(path.join(ROOT, 'server.js'), path.join(appDir, 'server.js'));
+  copyFile(path.join(ROOT, 'shared', 'catalog.js'), path.join(appDir, 'shared', 'catalog.js'));
   fs.cpSync(path.join(ROOT, 'public'), path.join(appDir, 'public'), { recursive: true });
   copyFile(path.join(__dirname, 'main.js'), path.join(appDir, 'desktop', 'main.js'));
 

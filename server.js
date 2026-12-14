@@ -25,30 +25,15 @@ const HOST = process.env.HOST || '0.0.0.0';
 const DEFAULT_PASSWORD = process.env.ADMIN_PASSWORD || '199500';
 const COOKIE_NAME = 'bricol_session';
 const SESSION_DAYS = 7;
+// لوحة التحكم متاحة غير من هاد الحاسوب إلا إلا حطيت ADMIN_ALLOW_LAN=1
+const ADMIN_ALLOW_LAN = process.env.ADMIN_ALLOW_LAN === '1';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // ---------------------------------------------------------------------------
 // قائمة التخصصات
 // ---------------------------------------------------------------------------
-const SPECIALTIES = [
-  { label: 'البناء', emoji: '🧱' },
-  { label: 'الكهرباء', emoji: '⚡' },
-  { label: 'السباكة', emoji: '🔧' },
-  { label: 'الصباغة', emoji: '🎨' },
-  { label: 'النجارة', emoji: '🪚' },
-  { label: 'البلاط والزليج', emoji: '🟦' },
-  { label: 'الجبص والديكور', emoji: '🏛️' },
-  { label: 'الحدادة', emoji: '⚒️' },
-  { label: 'الألمنيوم والزجاج', emoji: '🪟' },
-  { label: 'التكييف والتبريد', emoji: '❄️' },
-  { label: 'السقف والطين', emoji: '🏠' },
-  { label: 'البستنة', emoji: '🌿' },
-  { label: 'التنظيف', emoji: '🧹' },
-  { label: 'النقل والمناولة', emoji: '🚚' },
-  { label: 'حفر الآبار', emoji: '⛏️' },
-  { label: 'التصليح العام', emoji: '🛠️' },
-];
+const { SPECIALTIES } = require('./shared/catalog');
 const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
 const STATUSES = new Set(['available', 'busy', 'hidden']);
 const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
@@ -307,6 +292,11 @@ function clientIp(req) {
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
+function isLocalRequest(req) {
+  const addr = (req.socket && req.socket.remoteAddress) || '';
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
 // ---------------------------------------------------------------------------
 // التحقق من المدخلات
 // ---------------------------------------------------------------------------
@@ -483,7 +473,7 @@ route('POST', /^\/api\/requests$/, async (req, res) => {
 // ---- الدخول ----
 route('POST', /^\/api\/login$/, async (req, res) => {
   const ip = clientIp(req);
-  if (!rateLimit('login:' + ip, 10, 10 * 60 * 1000)) {
+  if (!rateLimit('login:' + ip, 10, 10 * 60 * 1000) || !rateLimit('login:global', 30, 10 * 60 * 1000)) {
     return sendError(res, 429, 'محاولات كثيرة. تسنى 10 دقايق وعاود.');
   }
   const body = await readJson(req);
@@ -711,6 +701,9 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'",
 };
@@ -721,6 +714,14 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     const pathname = url.pathname;
+
+    // حماية لوحة التحكم: متاحة غير من هاد الحاسوب (إلا إلا حطيت ADMIN_ALLOW_LAN=1)
+    const isAdminArea =
+      /^\/api\/(admin|login|logout|me)(\/|$)/.test(pathname) ||
+      pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html';
+    if (!ADMIN_ALLOW_LAN && isAdminArea && !isLocalRequest(req)) {
+      return sendError(res, 403, 'لوحة التحكم متاحة غير من الحاسوب اللي فيه السيرفر');
+    }
 
     if (pathname.startsWith('/api/')) {
       // السماح للقراءة العامة من تطبيقات أخرى (APK، تضمين...) — للـ GET فقط

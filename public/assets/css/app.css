@@ -260,6 +260,33 @@ body::before {
   color: var(--muted);
 }
 
+/* ---------- شريط بلا اتصال ---------- */
+.offline-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 18px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.offline-settings {
+  margin-inline-start: auto;
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 /* ---------- أقسام ---------- */
 .section { padding-block: 42px; }
 
