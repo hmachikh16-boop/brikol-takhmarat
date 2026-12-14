@@ -713,6 +713,7 @@ route('PATCH', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, res
 
 route('DELETE', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
   stmt.deleteRequest.run(params[0]);
+  cloudDelete('requests', params[0]);
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
@@ -999,8 +1000,17 @@ async function cloudPullFeedback() {
   if (!cloudConfig() || cloudState.pulling) return;
   cloudState.pulling = true;
   try {
-    const ratings = (await cloudFetch('ratings?select=*&order=created_at.asc')) || [];
-    const complaints = (await cloudFetch('complaints?select=*&order=created_at.asc')) || [];
+    async function get(path) {
+      try {
+        return (await cloudFetch(path)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    const ratings = await get('ratings?select=*&order=created_at.asc');
+    const complaints = await get('complaints?select=*&order=created_at.asc');
+    const requests = await get('requests?select=*&order=created_at.asc');
 
     const insertRating = db.prepare(`
       INSERT OR IGNORE INTO ratings (id, artisan_id, device_id, user_name, rating, comment, created_at, updated_at)
@@ -1023,6 +1033,14 @@ async function cloudPullFeedback() {
     `);
     for (const c of complaints) {
       insertComplaint.run(c.id, c.artisan_id || null, c.artisan_name || '', c.client_name || '', c.client_phone || '', c.message || '', c.device_id || '', c.status || 'new', c.created_at || nowIso(), c.updated_at || nowIso());
+    }
+
+    const insertRequest = db.prepare(`
+      INSERT OR IGNORE INTO requests (id, client_name, client_phone, specialty, city, message, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const r of requests) {
+      insertRequest.run(r.id, r.client_name || '', r.client_phone || '', r.specialty || '', r.city || '', r.message || '', r.status || 'new', r.created_at || nowIso(), r.updated_at || nowIso());
     }
 
     if (touched.size) scheduleAutoPublish();

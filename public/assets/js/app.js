@@ -14,6 +14,18 @@ const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 
 const EMBEDDED = window.BRICOL_EMBEDDED || null;
 const CLOUD = window.BRICOL_CLOUD || null;
+
+function cloudHeaders() {
+  return {
+    apikey: CLOUD.key,
+    Authorization: 'Bearer ' + CLOUD.key,
+    'Content-Type': 'application/json',
+  };
+}
+
+function cloudUrl(path) {
+  return CLOUD.url.replace(/\/+$/, '') + '/rest/v1/' + path;
+}
 const CACHE_KEY = 'bricol_cache_v1';
 const OUTBOX_KEY = 'bricol_outbox_v1';
 const LAST_SEEN_KEY = 'bricol_last_seen';
@@ -99,18 +111,38 @@ function apiViaBridge(path, method, body) {
 // الكتابة فالسحابة مباشرة (ملي السيرفر المحلي ما كاينش)
 async function cloudPost(table, payload) {
   if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('السحابة ما مضبوطاش');
-  const res = await fetch(CLOUD.url.replace(/\/+$/, '') + '/rest/v1/' + table, {
+  const res = await fetch(cloudUrl(table), {
     method: 'POST',
-    headers: {
-      apikey: CLOUD.key,
-      Authorization: 'Bearer ' + CLOUD.key,
-      'Content-Type': 'application/json',
-      Prefer: 'return=minimal',
-    },
+    headers: { ...cloudHeaders(), Prefer: 'return=minimal' },
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('سحابة ' + res.status);
   return true;
+}
+
+function artisansSignature(rows) {
+  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews]));
+}
+
+// جلب الحرفيين من القاعدة المشتركة فالسحابة (هي نفسها اللي كتكتب فيها اللوحة)
+async function syncFromCloud(current) {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) return false;
+  try {
+    const res = await fetch(cloudUrl('artisans?select=*&order=reputation.desc,reviews.desc'), {
+      headers: cloudHeaders(),
+      cache: 'no-store',
+    });
+    if (!res.ok) return false;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return false;
+    if (artisansSignature(rows) === artisansSignature(state.artisans)) return false;
+    const meta = (current && current.meta) || state.meta || { specialties: [] };
+    applyData(meta, rows, state.cities, 'synced');
+    writeCache(meta, rows, state.cities);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -174,11 +206,12 @@ async function flushOutbox() {
       if (!endpoint) throw new Error('unknown type');
       await api(endpoint, { method: 'POST', body: JSON.stringify(item.payload) });
     } catch {
-      // إلا ما وصلناش للسيرفر المحلي، جرب السحابة (تقييم/شكوى)
+      // إلا ما وصلناش للسيرفر المحلي، جرب السحابة (تقييم/شكوى/طلب)
       let sent = false;
-      if (item.type === 'rating' || item.type === 'complaint') {
+      const cloudTable = { rating: 'ratings', complaint: 'complaints', request: 'requests' }[item.type];
+      if (cloudTable) {
         try {
-          await cloudPost(item.type === 'rating' ? 'ratings' : 'complaints', item.payload);
+          await cloudPost(cloudTable, item.payload);
           sent = true;
         } catch { /* ما مشاش */ }
       }
@@ -793,6 +826,7 @@ async function submitRequest(e) {
     specialty: String(fd.get('specialty') || ''),
     city: String(fd.get('city') || '').trim(),
     message: String(fd.get('message') || '').trim(),
+    device_id: deviceId(),
   };
 
   const errors = [];
@@ -819,10 +853,19 @@ async function submitRequest(e) {
     toast('وصلنا الطلب ديالك! راح نتواصلو معاك قريب.', 'success', 4200);
   } catch (err) {
     if (err.offline) {
-      queueOffline('request', data);
+      let sent = false;
+      try {
+        await cloudPost('requests', data);
+        sent = true;
+      } catch { /* نسجلوه محلياً */ }
+      if (!sent) queueOffline('request', data);
       form.reset();
       closeModal($('#request-modal'));
-      toast('ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث كي يلقى السيرفر', 'error', 5200);
+      toast(
+        sent ? 'تبعثت طلبك للسحابة' : 'ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث كي يلقى السيرفر',
+        sent ? 'success' : 'error',
+        5200
+      );
     } else {
       toast(err.message, 'error');
     }
@@ -997,7 +1040,7 @@ async function init() {
     } else {
       toast('ما قدرناش نجيبو الداتا. واش السيرفر شغال؟', 'error', 5000);
     }
-    syncPublishedData(fallback);
+    syncPublishedData(fallback).then(() => syncFromCloud(offlineData()));
     console.error(err);
   }
 

@@ -49,6 +49,20 @@ create table if not exists public.complaints (
   updated_at   timestamptz not null default now()
 );
 
+-- طلبات الخدمة (من التطبيق)
+create table if not exists public.requests (
+  id           uuid primary key default gen_random_uuid(),
+  client_name  text not null,
+  client_phone text not null,
+  specialty    text not null default '',
+  city         text not null default '',
+  message      text not null,
+  device_id    text not null default '',
+  status       text not null default 'new',
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
 -- ============================================================================
 -- الأمان (RLS)
 -- التطبيق فالتليفون كيدخل بـ anon key: يقرا غير الحرفيين، ويكتب غير تقييم/شكوى.
@@ -57,6 +71,7 @@ create table if not exists public.complaints (
 alter table public.artisans enable row level security;
 alter table public.ratings enable row level security;
 alter table public.complaints enable row level security;
+alter table public.requests enable row level security;
 
 drop policy if exists "public read artisans" on public.artisans;
 create policy "public read artisans" on public.artisans
@@ -77,6 +92,13 @@ grant usage on schema public to anon, authenticated;
 grant select on public.artisans to anon;
 grant insert on public.ratings to anon;
 grant insert on public.complaints to anon;
+grant insert on public.requests to anon;
+
+drop policy if exists "public insert requests" on public.requests;
+create policy "public insert requests" on public.requests
+  for insert with check (length(client_name) >= 2 and length(message) >= 5);
+
+grant all on public.requests to service_role;
 
 -- ============================================================================
 -- تم! من بعد:
