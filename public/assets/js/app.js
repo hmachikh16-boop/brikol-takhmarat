@@ -15,7 +15,9 @@ const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 const EMBEDDED = window.BRICOL_EMBEDDED || null;
 const CACHE_KEY = 'bricol_cache_v1';
 const OUTBOX_KEY = 'bricol_outbox_v1';
+const LAST_SEEN_KEY = 'bricol_last_seen';
 const PUBLIC_DATA_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/data.json';
+const PUBLIC_DATA_API = 'https://api.github.com/repos/hmachikh16-boop/brikol-takhmarat/contents/public/downloads/data.json';
 
 const state = {
   artisans: [],
@@ -135,25 +137,69 @@ async function flushOutbox() {
 }
 
 // مزامنة مع الداتا اللي تنشرت من لوحة التحكم (كتخدم حتى بلا سيرفر)
+function decodeGithubContent(json) {
+  try {
+    const bin = atob(String(json.content || '').replace(/\n/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPublishedData() {
+  // 1) raw: سريع، ولكن GitHub كيخلي كاش
+  let raw = null;
+  try {
+    const res = await fetch(PUBLIC_DATA_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) raw = await res.json();
+  } catch { /* بلا إنترنت */ }
+
+  // 2) إلا الـ raw ما جابش جديد (نفس آخر نسخة)، جرب API بلا كاش
+  let lastSeen = '';
+  try { lastSeen = localStorage.getItem(LAST_SEEN_KEY) || ''; } catch { /* ignore */ }
+  if (raw && raw.generatedAt && raw.generatedAt !== lastSeen) return raw;
+
+  try {
+    const res = await fetch(PUBLIC_DATA_API, { cache: 'no-store' });
+    if (res.ok) {
+      const api = decodeGithubContent(await res.json());
+      if (api && (!raw || new Date(api.generatedAt) >= new Date(raw.generatedAt))) return api;
+    }
+  } catch { /* rate limit ولا بلا إنترنت */ }
+
+  return raw;
+}
+
+function markSynced(ok) {
+  const notice = $('#offline-notice');
+  if (notice) notice.classList.toggle('hidden', ok);
+}
+
 async function syncPublishedData(current) {
   try {
-    const controller = window.AbortController ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
-    const res = await fetch(PUBLIC_DATA_URL + '?t=' + Date.now(), {
-      cache: 'no-store',
-      signal: controller ? controller.signal : undefined,
-    });
-    if (timer) clearTimeout(timer);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (!data || !Array.isArray(data.artisans)) return;
+    const data = await fetchPublishedData();
+    if (!data || !Array.isArray(data.artisans)) {
+      markSynced(false);
+      return false;
+    }
     const currentTime = new Date((current && (current.savedAt || current.generatedAt)) || 0).getTime();
     const newTime = new Date(data.generatedAt || 0).getTime();
-    if (!(newTime > currentTime)) return;
-    applyData(data.meta, data.artisans, data.cities, 'offline');
+    if (!(newTime > currentTime)) {
+      markSynced(true);
+      return false;
+    }
+    applyData(data.meta, data.artisans, data.cities, 'synced');
     writeCache(data.meta, data.artisans, data.cities);
+    try { localStorage.setItem(LAST_SEEN_KEY, data.generatedAt); } catch { /* ignore */ }
+    markSynced(true);
     toast('تحدّثت الداتا ديال التطبيق', 'success');
-  } catch { /* بلا إنترنت */ }
+    return true;
+  } catch {
+    markSynced(false);
+    return false;
+  }
 }
 
 function toast(message, type = 'success', ms = 3400) {
@@ -531,6 +577,20 @@ function bindEvents() {
     syncPublishedData(offlineData());
   });
 
+  // تحديث أوتوماتيكي كل دقيقتين
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && !state.live) syncPublishedData(offlineData());
+  }, 120000);
+
+  const refreshBtn = $('#offline-refresh-btn');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', async () => {
+      refreshBtn.disabled = true;
+      await syncPublishedData(offlineData());
+      refreshBtn.disabled = false;
+    });
+  }
+
   // تحديث الشيبس النشطة عند التمرير لأسفل الصفحة
   $$('.bottom-nav a').forEach((link) => {
     link.addEventListener('click', () => {
@@ -551,7 +611,7 @@ function applyData(meta, artisans, cities, source) {
   if (meta && meta.about) $('#about-text').textContent = meta.about;
   renderAll();
   const notice = $('#offline-notice');
-  if (notice) notice.classList.toggle('hidden', source === 'live');
+  if (notice) notice.classList.toggle('hidden', source === 'live' || source === 'synced');
 }
 
 async function init() {

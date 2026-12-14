@@ -354,6 +354,19 @@ function renderOverview() {
         <div class="mini-sub">${REQ_STATUS[r.status] || r.status}</div>
       </div>
     </div>`).join('') : '<p class="mini-empty">ما كاين حتى طلب.</p>';
+
+  renderSyncStatus();
+}
+
+function renderSyncStatus() {
+  const el = $('#publish-data-status');
+  if (!el) return;
+  const sync = state.stats && state.stats.sync;
+  if (!sync || !sync.at) {
+    el.textContent = 'مازال ما تنشرات حتى مرة من هاد الجهاز.';
+    return;
+  }
+  el.textContent = 'آخر مزامنة: ' + relTime(sync.at) + (sync.ok === '1' ? ' ✅' : ' ⚠️ فشلت');
 }
 
 // ---------------------------------------------------------------------------
@@ -771,6 +784,7 @@ async function onPublishData() {
     const result = await api('/api/admin/publish-data', { method: 'POST', body: '{}' });
     status.textContent = result.message || 'تنشرت';
     toast(result.message || 'تنشرت الداتا', result.ok === false ? 'error' : 'success');
+    refreshStats();
   } catch (err) {
     status.textContent = err.message;
     handleApiError(err);

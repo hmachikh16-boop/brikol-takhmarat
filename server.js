@@ -529,6 +529,7 @@ route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
       .map(([specialty, count]) => ({ specialty, count }))
       .sort((a, b) => b.count - a.count),
     recentArtisans: stmt.allArtisans.all().slice(0, 5),
+    sync: { at: getSetting('last_sync_at'), ok: getSetting('last_sync_ok') },
   });
 }, { auth: true });
 
@@ -673,6 +674,13 @@ async function publishDataNow() {
     return { ok: true, uploaded: false, message: 'تكتبت الداتا محلياً (سكريبت النشر ما موجودش)' };
   }
 
+  // ما ننشروش إلا تبدلات الداتا
+  if (await publicDataUnchanged(payload)) {
+    setSetting('last_sync_at', nowIso());
+    setSetting('last_sync_ok', '1');
+    return { ok: true, uploaded: false, message: 'الداتا ما تبدلاتش — مازال آخر نسخة' };
+  }
+
   const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { cwd: ROOT });
   let output = '';
   child.stdout.on('data', (d) => { output += d; });
@@ -682,6 +690,9 @@ async function publishDataNow() {
     child.on('close', (c) => { clearTimeout(timer); resolve(c); });
     child.on('error', () => { clearTimeout(timer); resolve(-1); });
   });
+
+  setSetting('last_sync_at', nowIso());
+  setSetting('last_sync_ok', code === 0 ? '1' : '0');
 
   if (code !== 0) {
     return {
@@ -697,6 +708,22 @@ async function publishDataNow() {
     message: 'تنشرت الداتا — التطبيق غادي يشوفها أوتوماتيكياً',
     details: output.trim().slice(-400),
   };
+}
+
+async function publicDataUnchanged(payload) {
+  try {
+    const res = await fetch(
+      'https://api.github.com/repos/hmachikh16-boop/brikol-takhmarat/contents/public/downloads/data.json',
+      { headers: { 'User-Agent': 'bricol-takhmart', Accept: 'application/vnd.github+json' } }
+    );
+    if (!res.ok) return false;
+    const json = await res.json();
+    const remote = JSON.parse(Buffer.from(String(json.content || '').replace(/\n/g, ''), 'base64').toString('utf8'));
+    const strip = (d) => JSON.stringify({ meta: d.meta, artisans: d.artisans });
+    return strip(remote) === strip(payload);
+  } catch {
+    return false;
+  }
 }
 
 // نشر أوتوماتيكي من بعد أي تبديل فالحرفيين (مع تأخير صغير باش ما يتنشرش كل حرف بوحدو)
