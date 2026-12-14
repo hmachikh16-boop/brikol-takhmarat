@@ -324,6 +324,34 @@ body::before {
   padding-bottom: 4px;
 }
 
+.section-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--stroke);
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.8rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.btn-refresh:hover { background: rgba(255, 255, 255, 0.85); }
+.btn-refresh:active { transform: scale(0.97); }
+.btn-refresh:disabled { opacity: 0.65; cursor: wait; }
+.btn-refresh.spinning svg { animation: spin 0.9s linear infinite; }
+.btn-refresh svg { flex: none; }
+
 /* ---------- شبكة الخدمات ---------- */
 .specialty-grid {
   display: grid;

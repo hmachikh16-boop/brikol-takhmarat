@@ -90,19 +90,7 @@ public class MainActivity extends Activity {
     }
 
     /** كيحمّل الـ APK الجديد وكيفتح المثبّت ديال أندرويد مباشرة (بلا متصفح). */
-    private void downloadAndInstall(String apkUrl) {
-        final ProgressDialog progress = new ProgressDialog(this);
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                progress.setMessage("راه يحمّل التحديث...");
-                progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-                progress.setMax(100);
-                progress.setCancelable(false);
-                progress.show();
-            }
-        });
-
+    private void downloadAndInstall(final String apkUrl, final ProgressDialog progress) {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(apkUrl);
@@ -214,12 +202,24 @@ public class MainActivity extends Activity {
         /** كيحمّل التحديث ويثبّتو من داخل التطبيق. */
         @JavascriptInterface
         public void installUpdate(final String apkUrl) {
-            new Thread(new Runnable() {
+            // الانتظار والواجهة كيتصنعو غير فالـ UI thread
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    downloadAndInstall(apkUrl);
+                    final ProgressDialog progress = new ProgressDialog(MainActivity.this);
+                    progress.setMessage("راه يحمّل التحديث...");
+                    progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+                    progress.setMax(100);
+                    progress.setCancelable(false);
+                    progress.show();
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            downloadAndInstall(apkUrl, progress);
+                        }
+                    }).start();
                 }
-            }).start();
+            });
         }
 
         /** كيحل التطبيق المضمّن فالـ APK (بلا سيرفر). */

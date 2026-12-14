@@ -148,7 +148,7 @@ function decodeGithubContent(json) {
   }
 }
 
-async function fetchPublishedData() {
+async function fetchPublishedData(preferApi) {
   // 1) raw: سريع، ولكن GitHub كيخلي كاش
   let raw = null;
   try {
@@ -156,10 +156,11 @@ async function fetchPublishedData() {
     if (res.ok) raw = await res.json();
   } catch { /* بلا إنترنت */ }
 
-  // 2) إلا الـ raw ما جابش جديد (نفس آخر نسخة)، جرب API بلا كاش
+  // 2) API بلا كاش: دايماً فالتحديث اليدوي، ولا إلا الـ raw بان قديم
   let lastSeen = '';
   try { lastSeen = localStorage.getItem(LAST_SEEN_KEY) || ''; } catch { /* ignore */ }
-  if (raw && raw.generatedAt && raw.generatedAt !== lastSeen) return raw;
+  const needApi = preferApi || !raw || (raw.generatedAt && raw.generatedAt === lastSeen);
+  if (!needApi) return raw;
 
   try {
     const res = await fetch(PUBLIC_DATA_API, { cache: 'no-store' });
@@ -177,28 +178,65 @@ function markSynced(ok) {
   if (notice) notice.classList.toggle('hidden', ok);
 }
 
-async function syncPublishedData(current) {
+async function syncPublishedData(current, options) {
+  const force = !!(options && options.force);
   try {
-    const data = await fetchPublishedData();
+    const data = await fetchPublishedData(force);
     if (!data || !Array.isArray(data.artisans)) {
       markSynced(false);
-      return false;
+      return 'failed';
     }
     const currentTime = new Date((current && (current.savedAt || current.generatedAt)) || 0).getTime();
     const newTime = new Date(data.generatedAt || 0).getTime();
-    if (!(newTime > currentTime)) {
+    // فالتحديث اليدوي: نقبلو حتى نفس النسخة، ولكن ماشي نسخة أقدم (كاش)
+    const shouldApply = force ? newTime >= currentTime : newTime > currentTime;
+    if (!shouldApply) {
       markSynced(true);
-      return false;
+      return 'same';
     }
+    const before = JSON.stringify(state.artisans);
     applyData(data.meta, data.artisans, data.cities, 'synced');
     writeCache(data.meta, data.artisans, data.cities);
     try { localStorage.setItem(LAST_SEEN_KEY, data.generatedAt); } catch { /* ignore */ }
     markSynced(true);
-    toast('تحدّثت الداتا ديال التطبيق', 'success');
-    return true;
+    const changed = JSON.stringify(data.artisans) !== before;
+    if (changed) toast('تحدّثو الحرفيين', 'success');
+    return changed ? 'changed' : 'same';
   } catch {
     markSynced(false);
-    return false;
+    return 'failed';
+  }
+}
+
+// زر التحديث: يجيب الحرفيين الجدد ويحيد اللي تمسحو
+async function refreshArtisans(btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('spinning');
+  }
+  try {
+    // 1) إلا كان السيرفر الحي متاح (نفس الشبكة)
+    try {
+      const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);
+      state.live = true;
+      const before = JSON.stringify(state.artisans);
+      applyData(meta, data.artisans, data.cities, 'live');
+      writeCache(meta, data.artisans, data.cities);
+      flushOutbox();
+      if (JSON.stringify(data.artisans) !== before) toast('تحدّثو الحرفيين', 'success');
+      else toast('عندك آخر نسخة', 'success');
+      return;
+    } catch { /* ماشي متاح — نكملو بالداتا المنشورة */ }
+
+    // 2) الداتا اللي تنشرت من لوحة التحكم
+    const result = await syncPublishedData(null, { force: true });
+    if (result === 'same') toast('عندك آخر نسخة', 'success');
+    else if (result === 'failed') toast('ما قدرناش نجيبو التحديث. تحقق من الإنترنت.', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('spinning');
+    }
   }
 }
 
@@ -582,14 +620,11 @@ function bindEvents() {
     if (document.visibilityState === 'visible' && !state.live) syncPublishedData(offlineData());
   }, 120000);
 
-  const refreshBtn = $('#offline-refresh-btn');
-  if (refreshBtn) {
-    refreshBtn.addEventListener('click', async () => {
-      refreshBtn.disabled = true;
-      await syncPublishedData(offlineData());
-      refreshBtn.disabled = false;
-    });
-  }
+  const refreshBtns = ['#refresh-btn', '#offline-refresh-btn'];
+  refreshBtns.forEach((sel) => {
+    const el = $(sel);
+    if (el) el.addEventListener('click', () => refreshArtisans(el));
+  });
 
   // تحديث الشيبس النشطة عند التمرير لأسفل الصفحة
   $$('.bottom-nav a').forEach((link) => {
