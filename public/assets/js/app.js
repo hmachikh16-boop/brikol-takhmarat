@@ -569,6 +569,7 @@ function openArtisan(id) {
       </div>
       <textarea id="rate-comment" rows="2" maxlength="400" placeholder="تعليق قصير (اختياري)"></textarea>
       <button class="btn btn-primary btn-block" type="button" id="rate-submit" disabled>ابعث التقييم</button>
+      <button class="wa-rate" type="button" id="rate-wa">📲 ولا صيفطو فواتساب مباشرة</button>
     </div>
 
     <button class="link-btn" type="button" id="profile-complaint-btn" data-id="${esc(a.id)}" data-name="${esc(a.name)}">
@@ -596,6 +597,17 @@ function openArtisan(id) {
     });
   });
   $('#rate-submit').addEventListener('click', () => submitRating(a.id, selectedRating));
+  $('#rate-wa').addEventListener('click', () => {
+    const comment = ($('#rate-comment').value || '').trim();
+    const text = [
+      '⭐ تقييم جديد من بريكول تخمارت',
+      'الحرفي: ' + a.name,
+      'النجوم: ' + (selectedRating ? selectedRating + '/5' : 'بلا نجوم'),
+      'التعليق: ' + (comment || 'بلا تعليق'),
+      'الاسم: ' + (userName() || 'مستخدم'),
+    ].join('\n');
+    window.open('https://wa.me/213665003037?text=' + encodeURIComponent(text), '_blank');
+  });
   $('#profile-complaint-btn').addEventListener('click', (e) => {
     closeModal($('#artisan-modal'));
     openComplaint(e.currentTarget.dataset.id, e.currentTarget.dataset.name);

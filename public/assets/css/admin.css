@@ -970,6 +970,49 @@ input[type="range"] {
 
 .dev-links a:hover { background: rgba(255, 255, 255, 0.14); }
 
+/* تقييمات المستخدمين فبروفيل الحرفي */
+.ratings-box {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 12px;
+}
+
+.ratings-box h4 {
+  font-size: 0.85rem;
+  margin: 0 0 8px;
+}
+
+.rating-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rating-row:last-child { border-bottom: none; }
+
+.rating-stars {
+  color: var(--amber);
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  flex: none;
+  padding-top: 1px;
+}
+
+.rating-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.rating-body span { color: var(--muted); }
+.rating-body small { color: var(--muted-2); font-size: 0.7rem; }
+
 .row-actions {
   display: flex;
   gap: 2px;

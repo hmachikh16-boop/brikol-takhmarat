@@ -716,6 +716,27 @@ route('GET', /^\/api\/admin\/complaints$/, async (req, res) => {
   sendJson(res, 200, { complaints });
 }, { auth: true });
 
+// ---- تقييمات المستخدمين ----
+route('GET', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})\/ratings$/, async (req, res, url, params) => {
+  const ratings = db.prepare('SELECT * FROM ratings WHERE artisan_id = ? ORDER BY created_at DESC').all(params[0]);
+  sendJson(res, 200, { ratings });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/ratings\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const row = db.prepare('SELECT * FROM ratings WHERE id = ?').get(params[0]);
+  if (!row) return sendError(res, 404, 'التقييم ما موجودش');
+  db.prepare('DELETE FROM ratings WHERE id = ?').run(row.id);
+  const stats = db.prepare('SELECT AVG(rating) AS avg, COUNT(*) AS n FROM ratings WHERE artisan_id = ?').get(row.artisan_id);
+  if (stats.n > 0) {
+    db.prepare('UPDATE artisans SET reputation = ?, reviews = ?, updated_at = ? WHERE id = ?')
+      .run(Math.round(stats.avg * 10) / 10, stats.n, nowIso(), row.artisan_id);
+  } else {
+    db.prepare('UPDATE artisans SET reputation = 0, reviews = 0, updated_at = ? WHERE id = ?').run(nowIso(), row.artisan_id);
+  }
+  scheduleAutoPublish();
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
 route('PATCH', /^\/api\/admin\/complaints\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
   const existing = db.prepare('SELECT * FROM complaints WHERE id = ?').get(params[0]);
   if (!existing) return sendError(res, 404, 'الشكوى ما موجوداش');

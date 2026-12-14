@@ -670,7 +670,31 @@ function openArtisanForm(a = null) {
 
   bindRange('competence');
   bindRange('reputation');
+  if (a) loadArtisanRatings(a.id);
   openModal('artisan-form-modal');
+}
+
+async function loadArtisanRatings(artisanId) {
+  const body = $('#artisan-form-body');
+  if (!body) return;
+  const old = body.querySelector('.ratings-box');
+  if (old) old.remove();
+  try {
+    const { ratings } = await api(`/api/admin/artisans/${artisanId}/ratings`);
+    const box = document.createElement('div');
+    box.className = 'ratings-box';
+    box.innerHTML = `<h4>تقييمات المستخدمين (${ratings.length})</h4>` + (ratings.length ? ratings.map((r) => `
+      <div class="rating-row" data-rating-id="${esc(r.id)}">
+        <span class="rating-stars" dir="ltr">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+        <div class="rating-body">
+          <strong>${esc(r.user_name)}</strong>
+          ${r.comment ? `<span>${esc(r.comment)}</span>` : ''}
+          <small>${relTime(r.created_at)}</small>
+        </div>
+        <button class="icon-btn danger" type="button" data-action="rating-delete" title="حذف التقييم">${trashSvg}</button>
+      </div>`).join('') : '<p class="mini-empty">ما كاين حتى تقييم من المستخدمين.</p>');
+    body.appendChild(box);
+  } catch { /* ignore */ }
 }
 
 function bindRange(name) {
@@ -1039,12 +1063,40 @@ function bindEvents() {
 
   $('#password-form').addEventListener('submit', onChangePassword);
 
+  $('#artisan-form-body').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action="rating-delete"]');
+    if (!btn) return;
+    const row = btn.closest('[data-rating-id]');
+    if (!row) return;
+    const ok = await confirmDialog({
+      title: 'حذف التقييم',
+      message: 'واش متأكد تحب تحذف هاد التقييم؟ غادي تتحسب السمعة من جديد.',
+      confirmLabel: 'حذف',
+    });
+    if (!ok) return;
+    try {
+      await api('/api/admin/ratings/' + row.dataset.ratingId, { method: 'DELETE' });
+      row.remove();
+      toast('تحذف التقييم');
+      refreshStats();
+    } catch (err) {
+      handleApiError(err);
+    }
+  });
+
   $('#publish-data-btn')?.addEventListener('click', onPublishData);
 
   window.addEventListener('hashchange', () => {
     const view = location.hash.slice(1);
     if (VIEW_META[view] && view !== state.view) setView(view, false);
   });
+
+  // تحديث أوتوماتيكي للبيانات كل 15 ثانية (ملي ما كاين حتى نافذة مفتوحة)
+  setInterval(() => {
+    if (document.hidden) return;
+    if (document.querySelector('.modal.open')) return;
+    loadData();
+  }, 15000);
 }
 
 // ---------------------------------------------------------------------------

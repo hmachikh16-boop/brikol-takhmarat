@@ -1115,6 +1115,19 @@ body::before {
 
 .rate-box textarea:focus { border-color: rgba(71, 85, 105, 0.75); background: #fff; }
 
+.wa-rate {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1f2937;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
 .link-btn {
   display: block;
   width: 100%;
