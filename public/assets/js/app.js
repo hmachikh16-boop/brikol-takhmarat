@@ -47,6 +47,7 @@ const state = {
   meta: null,
   live: false,
   screen: 'home',
+  reviews: [],
 };
 
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
@@ -160,10 +161,26 @@ function readCache() {
   }
 }
 
-function writeCache(meta, artisans, cities) {
+function writeCache(meta, artisans, cities, reviews) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ meta, artisans, cities, savedAt: new Date().toISOString() }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      meta, artisans, cities, savedAt: new Date().toISOString(),
+      reviews: reviews || state.reviews,
+    }));
   } catch { /* التخزين عامر */ }
+}
+
+function relTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const min = Math.round((Date.now() - d.getTime()) / 60000);
+  if (min < 1) return 'دروك';
+  if (min < 60) return `قبل ${min} دقيقة`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `قبل ${h} ساعة`;
+  const days = Math.round(h / 24);
+  if (days < 30) return `قبل ${days} يوم`;
+  return d.toLocaleDateString('ar-DZ');
 }
 
 function offlineData() {
@@ -303,6 +320,7 @@ async function syncPublishedData(current, options) {
       return 'same';
     }
     const before = JSON.stringify(state.artisans);
+    state.reviews = data.reviews || state.reviews;
     applyData(data.meta, data.artisans, data.cities, 'synced');
     writeCache(data.meta, data.artisans, data.cities);
     try { localStorage.setItem(LAST_SEEN_KEY, data.generatedAt); } catch { /* ignore */ }
@@ -329,6 +347,7 @@ async function refreshArtisans(btn) {
       const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);
       state.live = true;
       const before = JSON.stringify(state.artisans);
+      state.reviews = data.reviews || state.reviews;
       applyData(meta, data.artisans, data.cities, 'live');
       writeCache(meta, data.artisans, data.cities);
       markSyncTime();
@@ -416,6 +435,34 @@ function deviceId() {
 function starsHtml(rating) {
   const pct = Math.max(0, Math.min(100, (Number(rating) || 0) / 5 * 100));
   return `<span class="stars" style="--pct:${pct}%" role="img" aria-label="${esc(rating)} من 5"><i></i></span>`;
+}
+
+// تقييمات المستخدمين فبروفيل الحرفي (بحال Google Play)
+function reviewsHtml(a) {
+  const list = (state.reviews || []).filter((r) => r.artisan_id === a.id).slice(0, 6);
+  const header = `<div class="reviews-summary">
+      <strong>${Number(a.reputation).toFixed(1)}</strong>
+      ${starsHtml(a.reputation)}
+      <span>(${a.reviews} تقييم)</span>
+    </div>`;
+  if (!list.length) {
+    return `<div class="reviews-box">${header}<p class="reviews-empty">ما كاين حتى تقييم بعد.</p></div>`;
+  }
+  return `<div class="reviews-box">
+    ${header}
+    ${list.map((r) => `
+      <div class="review-row">
+        <span class="review-avatar" aria-hidden="true">${esc(initials(r.user_name || '؟'))}</span>
+        <div class="review-body">
+          <div class="review-head">
+            <strong>${esc(r.user_name || 'مستخدم')}</strong>
+            <small>${relTime(r.created_at)}</small>
+          </div>
+          <span class="stars-row">${starsHtml(r.rating)}</span>
+          ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+        </div>
+      </div>`).join('')}
+  </div>`;
 }
 
 function emojiFor(label) {
@@ -697,6 +744,8 @@ function openArtisan(id) {
     <button class="btn btn-primary btn-block" type="button" id="profile-request-btn" data-id="${esc(a.id)}" data-specialty="${esc(a.specialty)}" style="margin-top:10px">
       📩 ابعث طلب خدمة
     </button>
+
+    ${reviewsHtml(a)}
 
     <div class="rate-box">
       <h4>قيّم هاد الحرفي</h4>
@@ -1152,6 +1201,7 @@ async function init() {
   try {
     const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);
     state.live = true;
+    state.reviews = data.reviews || [];
     applyData(meta, data.artisans, data.cities, 'live');
     writeCache(meta, data.artisans, data.cities);
     flushOutbox();
@@ -1159,6 +1209,7 @@ async function init() {
     state.live = false;
     const fallback = offlineData();
     if (fallback) {
+      state.reviews = fallback.reviews || state.reviews;
       applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline');
       toast('بلا اتصال بالسيرفر — راك تشوف الداتا المحلية', 'error', 4200);
     } else {

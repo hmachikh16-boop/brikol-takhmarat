@@ -475,7 +475,16 @@ route('GET', /^\/api\/artisans$/, async (req, res, url) => {
   else if (sort === 'newest') rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
   else rows.sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews);
 
-  sendJson(res, 200, { artisans: rows, cities: CITIES });
+  sendJson(res, 200, {
+    artisans: rows,
+    cities: CITIES,
+    reviews: db.prepare(`
+      SELECT artisan_id, user_name, rating, comment, created_at
+      FROM ratings
+      ORDER BY created_at DESC
+      LIMIT 200
+    `).all(),
+  });
 });
 
 route('GET', /^\/api\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
@@ -817,6 +826,12 @@ function buildPublicData() {
     },
     artisans: stmt.publicArtisans.all(),
     cities: CITIES,
+    reviews: db.prepare(`
+      SELECT artisan_id, user_name, rating, comment, created_at
+      FROM ratings
+      ORDER BY created_at DESC
+      LIMIT 200
+    `).all(),
   };
 }
 

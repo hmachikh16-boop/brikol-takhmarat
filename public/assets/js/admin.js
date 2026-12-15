@@ -686,7 +686,10 @@ async function loadArtisanRatings(artisanId) {
     const { ratings } = await api(`/api/admin/artisans/${artisanId}/ratings`);
     const box = document.createElement('div');
     box.className = 'ratings-box';
-    box.innerHTML = `<h4>تقييمات المستخدمين (${ratings.length})</h4>` + (ratings.length ? ratings.map((r) => `
+    const avg = ratings.length
+      ? (ratings.reduce((sum, r) => sum + Number(r.rating), 0) / ratings.length).toFixed(1)
+      : '0.0';
+    box.innerHTML = `<h4>تقييمات المستخدمين (${ratings.length}) · متوسط ${avg} ★</h4>` + (ratings.length ? ratings.map((r) => `
       <div class="rating-row" data-rating-id="${esc(r.id)}">
         <span class="rating-stars" dir="ltr">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
         <div class="rating-body">
