@@ -1175,12 +1175,33 @@ function renderJoin() {
     </span>`;
 
   if (approved) {
+    const myReviews = (state.reviews || []).filter((r) => r.artisan_id === app.artisan_id);
+    const avg = myReviews.length
+      ? (myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length).toFixed(1)
+      : null;
     area.innerHTML = `
       <div class="join-success">
         <span class="join-icon">✅</span>
         <h3>تم قبول طلبك!</h3>
         <p>وليت حرفي فبريكول تخمارت. بروفيلك ظاهر للناس فقائمة الحرفيين.</p>
         ${app.artisan_id ? '<button class="btn btn-primary" type="button" id="join-view-profile">شوف بروفيلك</button>' : ''}
+      </div>
+      <div class="my-ratings">
+        <h4>تقييماتك ${avg ? `<span class="rating-num">${avg} ★</span>` : ''}</h4>
+        ${myReviews.length
+          ? myReviews.slice(0, 5).map((r) => `
+            <div class="review-row">
+              <span class="review-avatar" aria-hidden="true">${esc(initials(r.user_name || '؟'))}</span>
+              <div class="review-body">
+                <div class="review-head">
+                  <strong>${esc(r.user_name || 'مستخدم')}</strong>
+                  <small>${relTime(r.created_at)}</small>
+                </div>
+                <span class="stars-row">${starsHtml(r.rating)}</span>
+                ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+              </div>
+            </div>`).join('')
+          : '<p class="reviews-empty">ما كاين حتى تقييم بعد.</p>'}
       </div>`;
     $('#join-view-profile')?.addEventListener('click', () => openArtisan(app.artisan_id));
     return;

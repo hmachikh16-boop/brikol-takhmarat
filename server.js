@@ -751,6 +751,16 @@ route('DELETE', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, re
   const existing = stmt.artisanById.get(params[0]);
   if (!existing) return sendError(res, 404, 'الحرفي ما موجودش');
   stmt.deleteArtisan.run(existing.id);
+  cloudDelete('artisans', existing.id);
+
+  // إلا كان الحرفي جا من طلب تسجيل: نرجعو الطلب مرفوض (كيختفي شعار «حرفي» من التطبيق)
+  const linked = db.prepare('SELECT * FROM applications WHERE artisan_id = ?').all(existing.id);
+  for (const app of linked) {
+    const now = nowIso();
+    db.prepare("UPDATE applications SET status = 'rejected', artisan_id = NULL, updated_at = ? WHERE id = ?").run(now, app.id);
+    pushApplicationToCloud({ ...app, status: 'rejected', artisan_id: null, updated_at: now });
+  }
+
   scheduleAutoPublish();
   sendJson(res, 200, { ok: true });
 }, { auth: true });
