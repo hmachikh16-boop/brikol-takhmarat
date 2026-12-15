@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عينة الأيقونات — بروفايل الحرفي</title>
+<style>
+  :root {
+    --ink: #1f2937;
+    --muted: #5f6b7d;
+    --stroke: rgba(255, 255, 255, .72);
+    --accent: #334155;
+    --accent-2: #0f172a;
+    --emerald: #0e7a5f;
+    --emerald-soft: rgba(14, 122, 95, .1);
+    --amber: #d99227;
+  }
+  * { box-sizing: border-box; }
+  button { font: inherit; cursor: pointer; background: none; border: none; padding: 0; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 640px at 88% -12%, rgba(255, 255, 255, .95), transparent 62%),
+      radial-gradient(760px 520px at -12% 18%, rgba(148, 163, 184, .38), transparent 66%),
+      radial-gradient(860px 620px at 50% 118%, rgba(203, 213, 225, .6), transparent 72%),
+      linear-gradient(160deg, #eef1f4, #e2e6eb 52%, #d6dbe2);
+    background-attachment: fixed;
+    padding: 28px 16px 64px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .head h1 { margin: 0 0 6px; font-size: 1.25rem; }
+  .head p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.7; max-width: 62ch; }
+  .card {
+    background: rgba(255, 255, 255, .42);
+    border: 1px solid var(--stroke);
+    border-radius: 22px;
+    padding: 18px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 12px 32px rgba(51, 65, 85, .12);
+  }
+  .card h2 { margin: 0 0 12px; font-size: .92rem; display: flex; align-items: center; gap: 8px; }
+  .card h2 small { color: var(--muted); font-weight: 600; font-size: .72rem; }
+
+  /* شبكة الأيقونات */
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 10px; }
+  .ico {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 8px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .5);
+    border: 1px solid var(--stroke);
+  }
+  .ico svg { color: var(--accent); }
+  .ico figcaption { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .ico strong { font-size: .78rem; }
+  .ico span { font-size: .64rem; color: var(--muted); direction: ltr; }
+
+  /* في السياق */
+  .mock { display: flex; flex-direction: column; gap: 14px; max-width: 430px; }
+  .mock-label { font-size: .68rem; font-weight: 800; color: var(--muted); letter-spacing: .02em; }
+
+  .artisan-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--muted); }
+  .artisan-meta span { display: inline-flex; align-items: center; gap: 4px; }
+
+  .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .profile-stat {
+    background: rgba(255, 255, 255, .5);
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+  }
+  .profile-stat strong { display: block; font-size: 1.05rem; color: var(--accent-2); }
+  .profile-stat span { font-size: .72rem; color: var(--muted); }
+  .profile-stat .pstat-ic {
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 6px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--accent);
+    background: rgba(255, 255, 255, .55);
+    border: 1px solid var(--stroke);
+  }
+  .profile-stat .pstat-ic.tone-emerald { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(14, 122, 95, .18); }
+  .profile-stat .pstat-ic.tone-amber { color: var(--amber); background: rgba(217, 146, 39, .1); border-color: rgba(217, 146, 39, .22); }
+
+  .profile-actions { display: flex; gap: 8px; }
+  .btn-call {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #475569, #1e293b);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: 700;
+    font-size: .92rem;
+    box-shadow: 0 6px 14px rgba(30, 41, 59, .22);
+  }
+  .btn-wa {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid rgba(51, 65, 85, .28);
+    background: rgba(255, 255, 255, .4);
+    color: #1f2937;
+    border-radius: 12px;
+    padding: 12px;
+    font-weight: 700;
+    font-size: .92rem;
+  }
+
+  .works-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, .5);
+    border: 1px solid var(--stroke);
+    color: #334155;
+    align-self: flex-start;
+  }
+  .works-count { background: #334155; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: .66rem; }
+
+  .wa-rate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px;
+    border-radius: 10px;
+    font-size: .78rem;
+    font-weight: 700;
+    color: #1f2937;
+    background: rgba(255, 255, 255, .5);
+    border: 1px solid rgba(255, 255, 255, .8);
+  }
+
+  .rate-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: .72rem;
+    line-height: 1.6;
+    color: #92600f;
+    background: rgba(217, 146, 39, .1);
+    border: 1px dashed rgba(217, 146, 39, .3);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-weight: 600;
+  }
+  .rate-warning svg { flex: none; margin-top: 2px; }
+
+  .link-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px;
+    font-size: .78rem;
+    font-weight: 700;
+    color: #92600f;
+    background: rgba(217, 146, 39, .1);
+    border: 1px solid rgba(217, 146, 39, .25);
+    border-radius: 10px;
+  }
+  .link-btn.danger { color: #b42318; background: rgba(217, 83, 79, .1); border-color: rgba(217, 83, 79, .25); }
+
+  .sizes { display: flex; align-items: center; gap: 14px; color: var(--accent); }
+  .sizes span { font-size: .68rem; color: var(--muted); direction: ltr; }
+
+  footer.note { text-align: center; font-size: .78rem; color: var(--muted); }
+  footer.note strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>عينة الأيقونات — بروفايل الحرفي</h1>
+    <p>مجموعة موحدة على نفس لغة الواجهة: خط 24×24، سماكة 2، أطراف مدورة، وكتاخد اللون من العنصر اللي فيها (currentColor) باش تمشي مع الزجاج الرمادي، الأخضر، والعنبري.</p>
+  </header>
+
+  <section class="card">
+    <h2>المجموعة <small>10 أيقونات</small></h2>
+    <div class="icons">
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <figcaption><strong>الموقع</strong><span>pin</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>
+        <figcaption><strong>الخبرة</strong><span>briefcase</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a9 9 0 1 1 15 0"/><path d="m12 13.5 4-4"/><circle cx="12" cy="14" r="1.5"/></svg>
+        <figcaption><strong>الكفاءة</strong><span>gauge</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+        <figcaption><strong>السمعة</strong><span>star</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <figcaption><strong>تنبيه / شكوى</strong><span>alert</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        <figcaption><strong>بعث</strong><span>send</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <figcaption><strong>حذف</strong><span>trash</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+        <figcaption><strong>اتصال</strong><span>phone</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        <figcaption><strong>الأعمال</strong><span>image</span></figcaption>
+      </figure>
+      <figure class="ico">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
+        <figcaption><strong>واتساب</strong><span>whatsapp</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>في السياق <small>كيفاش غادي يبانو في البروفيل</small></h2>
+    <div class="mock">
+      <div class="artisan-meta">
+        <span>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          تلمسان — حي المنصورة
+        </span>
+      </div>
+
+      <div class="profile-stats">
+        <div class="profile-stat">
+          <span class="pstat-ic tone-emerald">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>
+          </span>
+          <strong>12</strong><span>عام خبرة</span>
+        </div>
+        <div class="profile-stat">
+          <span class="pstat-ic">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a9 9 0 1 1 15 0"/><path d="m12 13.5 4-4"/><circle cx="12" cy="14" r="1.5"/></svg>
+          </span>
+          <strong>4/5</strong><span>الكفاءة</span>
+        </div>
+        <div class="profile-stat">
+          <span class="pstat-ic tone-amber">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+          </span>
+          <strong>4.8</strong><span>السمعة</span>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button class="btn-call" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+          عيّط دروك
+        </button>
+        <button class="btn-wa" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
+          واتساب
+        </button>
+      </div>
+
+      <button class="works-btn" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        أعمالي <span class="works-count">4</span>
+      </button>
+
+      <button class="wa-rate" type="button">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        ولا بعثو فواتساب مباشرة
+      </button>
+
+      <p class="rate-warning">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <span>لا تفترِ ولا تكذب على حرفي — هاذي خبزة أولاده، والله سبحانه كيعاقب اللي كيكذب عليه.</span>
+      </p>
+
+      <button class="link-btn" type="button">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        عندك شكوى على هاد الحرفي؟
+      </button>
+
+      <button class="link-btn danger" type="button">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        حذف التقييم
+      </button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>المقاسات <small>نفس الأيقونة كتخدم من 13 حتى 26 بكسل</small></h2>
+    <div class="sizes">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>13</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>15</span>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>16</span>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>17</span>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>26</span>
+    </div>
+  </section>
+
+  <footer class="note">
+    <strong>قول لي:</strong> نركّبهم كيما هوما في بروفايل الحرفي، ولا نبدّلو شي حاجة (شكل، سماكة، لون، ولا نزيدو أيقونة)؟
+  </footer>
+</main>
+</body>
+</html>

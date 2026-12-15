@@ -550,6 +550,35 @@ function statusHtml(status) {
   return '<span class="status available"><span class="dot"></span> متاح دروك</span>';
 }
 
+// ---------------------------------------------------------------------------
+// أيقونات الواجهة — مجموعة موحدة: خط 24×24، سماكة 2، أطراف مدورة
+// ---------------------------------------------------------------------------
+const STROKE_ICONS = {
+  pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>',
+  gauge: '<path d="M4.5 17a9 9 0 1 1 15 0"/><path d="m12 13.5 4-4"/><circle cx="12" cy="14" r="1.5"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+};
+
+const FILL_ICONS = {
+  whatsapp: '<path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/>',
+};
+
+function uiIcon(name, size = 16, extraClass = '') {
+  const filled = FILL_ICONS[name];
+  const body = filled || STROKE_ICONS[name];
+  if (!body) return '';
+  const attrs = filled
+    ? 'fill="currentColor"'
+    : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  return `<svg class="ui-ic${extraClass ? ' ' + extraClass : ''}" viewBox="0 0 24 24" width="${size}" height="${size}" ${attrs} aria-hidden="true">${body}</svg>`;
+}
+
 const verifiedSvg = `<svg class="verified-badge" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" role="img" aria-label="موثق"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // ---------------------------------------------------------------------------
@@ -830,7 +859,7 @@ function openArtisan(id) {
         <h3 id="artisan-modal-title">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</h3>
         <div class="artisan-meta">
           <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
-          ${a.city ? `<span>📍 ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
+          ${a.city ? `<span>${uiIcon('pin', 13)} ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
         </div>
         <div class="stars-row" style="margin-top:6px">
           ${starsHtml(a.reputation)}
@@ -840,9 +869,9 @@ function openArtisan(id) {
       </div>
     </div>
     <div class="profile-stats">
-      <div class="profile-stat"><strong>${a.experience}</strong><span>عام خبرة</span></div>
-      <div class="profile-stat"><strong>${a.competence}/5</strong><span>الكفاءة</span></div>
-      <div class="profile-stat"><strong>${Number(a.reputation).toFixed(1)}</strong><span>السمعة</span></div>
+      <div class="profile-stat"><span class="pstat-ic tone-emerald">${uiIcon('briefcase', 15)}</span><strong>${a.experience}</strong><span>عام خبرة</span></div>
+      <div class="profile-stat"><span class="pstat-ic tone-slate">${uiIcon('gauge', 15)}</span><strong>${a.competence}/5</strong><span>الكفاءة</span></div>
+      <div class="profile-stat"><span class="pstat-ic tone-amber">${uiIcon('star', 15)}</span><strong>${Number(a.reputation).toFixed(1)}</strong><span>السمعة</span></div>
     </div>
     <p class="profile-bio">${esc(a.bio || 'هاد الحرفي مسجل في بريكول تخمارت. عيّط عليه باش تعرف أكثر على الخدمات اللي يقدم.')}</p>
 
@@ -850,7 +879,7 @@ function openArtisan(id) {
       const works = (state.works || []).filter((w) => w.artisan_id === a.id);
       return works.length
         ? `<button class="works-btn" type="button" id="profile-works-btn" data-id="${esc(a.id)}" data-name="${esc(a.name)}">
-             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+             ${uiIcon('image', 15)}
              أعمالي
              <span class="works-count">${works.length}</span>
            </button>`
@@ -858,11 +887,11 @@ function openArtisan(id) {
     })()}
     <div class="profile-actions">
       <a class="btn-call" href="${esc(telHref(a.phone))}">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+        ${uiIcon('phone', 16)}
         عيّط دروك
       </a>
       <a class="btn-wa" href="${esc(waHref(a.phone))}" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
+        ${uiIcon('whatsapp', 17)}
         واتساب
       </a>
     </div>
@@ -875,15 +904,15 @@ function openArtisan(id) {
       </div>
       <textarea id="rate-comment" rows="2" maxlength="400" placeholder="تعليق قصير (اختياري)"></textarea>
       <button class="btn btn-primary btn-block" type="button" id="rate-submit" disabled>ابعث التقييم</button>
-      <button class="wa-rate" type="button" id="rate-wa">📲 ولا بعثو فواتساب مباشرة</button>
-      <p class="rate-warning">⚠️ لا تفترِ ولا تكذب على حرفي — هاذي خبزة أولاده، والله سبحانه كيعاقب اللي كيكذب عليه.</p>
+      <button class="wa-rate" type="button" id="rate-wa">${uiIcon('send', 13)} ولا بعثو فواتساب مباشرة</button>
+      <p class="rate-warning">${uiIcon('alert', 14)} <span>لا تفترِ ولا تكذب على حرفي — هاذي خبزة أولاده، والله سبحانه كيعاقب اللي كيكذب عليه.</span></p>
       <p class="rate-note">يمكنك تغيير التعليق لمدة 5 دقائق فقط.</p>
     </div>
 
     ${myRatingHtml(a)}
 
     <button class="link-btn" type="button" id="profile-complaint-btn" data-id="${esc(a.id)}" data-name="${esc(a.name)}">
-      ⚠️ عندك شكوى على هاد الحرفي؟
+      ${uiIcon('alert', 14)} عندك شكوى على هاد الحرفي؟
     </button>
 
     <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
@@ -1003,7 +1032,7 @@ function myRatingHtml(a) {
     </div>
     ${mine.comment ? `<p>${esc(mine.comment)}</p>` : ''}
     ${canDelete
-      ? `<button class="link-btn danger" type="button" id="delete-my-rating">🗑 حذف التقييم</button>
+      ? `<button class="link-btn danger" type="button" id="delete-my-rating">${uiIcon('trash', 13)} حذف التقييم</button>
          <small>يمكنك تغيير التعليق لمدة 5 دقائق فقط.</small>`
       : '<small>ما تقدرش تبدل التقييم من بعد 5 دقايق.</small>'}
   </div>`;

@@ -3,22 +3,22 @@
 /* لائحة التخصصات الحرفية والمدن — مشتركة بين السيرفر وسكريبت تضمين البيانات */
 
 const SPECIALTIES = [
-  { label: 'البناء', emoji: '🧱', icon: 'assets/icons/categories/construction.jpg' },
-  { label: 'الكهرباء', emoji: '⚡', icon: 'assets/icons/categories/electricity.jpg' },
-  { label: 'السباكة', emoji: '🔧', icon: 'assets/icons/categories/plumbing.jpg' },
-  { label: 'الصباغة', emoji: '🎨', icon: 'assets/icons/categories/painting.jpg' },
-  { label: 'النجارة', emoji: '🪚', icon: 'assets/icons/categories/carpentry.jpg' },
-  { label: 'البلاط والزليج', emoji: '🟦', icon: 'assets/icons/categories/tiles.jpg' },
-  { label: 'الجبص والديكور', emoji: '🏛️', icon: 'assets/icons/categories/plaster.jpg' },
-  { label: 'الحدادة', emoji: '⚒️', icon: 'assets/icons/categories/blacksmith.jpg' },
-  { label: 'الألمنيوم والزجاج', emoji: '🪟', icon: 'assets/icons/categories/aluminum.jpg' },
-  { label: 'التكييف والتبريد', emoji: '❄️', icon: 'assets/icons/categories/cooling.jpg' },
-  { label: 'السقف والطين', emoji: '🏠', icon: 'assets/icons/categories/roofing.jpg' },
-  { label: 'البستنة', emoji: '🌿', icon: 'assets/icons/categories/gardening.jpg' },
-  { label: 'التنظيف', emoji: '🧹', icon: 'assets/icons/categories/cleaning.jpg' },
-  { label: 'النقل والمناولة', emoji: '🚚', icon: 'assets/icons/categories/transport.jpg' },
-  { label: 'حفر الآبار', emoji: '⛏️', icon: 'assets/icons/categories/wells.jpg' },
-  { label: 'التصليح العام', emoji: '🛠️', icon: 'assets/icons/categories/general.jpg' },
+  { label: 'البناء', emoji: '🧱', icon: 'assets/icons/categories/construction.svg' },
+  { label: 'الكهرباء', emoji: '⚡', icon: 'assets/icons/categories/electricity.svg' },
+  { label: 'السباكة', emoji: '🔧', icon: 'assets/icons/categories/plumbing.svg' },
+  { label: 'الصباغة', emoji: '🎨', icon: 'assets/icons/categories/painting.svg' },
+  { label: 'النجارة', emoji: '🪚', icon: 'assets/icons/categories/carpentry.svg' },
+  { label: 'البلاط والزليج', emoji: '🟦', icon: 'assets/icons/categories/tiles.svg' },
+  { label: 'الجبص والديكور', emoji: '🏛️', icon: 'assets/icons/categories/plaster.svg' },
+  { label: 'الحدادة', emoji: '⚒️', icon: 'assets/icons/categories/blacksmith.svg' },
+  { label: 'الألمنيوم والزجاج', emoji: '🪟', icon: 'assets/icons/categories/aluminum.svg' },
+  { label: 'التكييف والتبريد', emoji: '❄️', icon: 'assets/icons/categories/cooling.svg' },
+  { label: 'السقف والطين', emoji: '🏠', icon: 'assets/icons/categories/roofing.svg' },
+  { label: 'البستنة', emoji: '🌿', icon: 'assets/icons/categories/gardening.svg' },
+  { label: 'التنظيف', emoji: '🧹', icon: 'assets/icons/categories/cleaning.svg' },
+  { label: 'النقل والمناولة', emoji: '🚚', icon: 'assets/icons/categories/transport.svg' },
+  { label: 'حفر الآبار', emoji: '⛏️', icon: 'assets/icons/categories/wells.svg' },
+  { label: 'التصليح العام', emoji: '🛠️', icon: 'assets/icons/categories/general.svg' },
 ];
 
 const CITIES = [
