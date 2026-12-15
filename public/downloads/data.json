@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T21:07:44.643Z",
+  "generatedAt": "2026-12-15T21:08:27.236Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -144,25 +144,6 @@
       "bio": "سباغة المنازل",
       "created_at": "2026-12-14T21:09:12.902Z",
       "updated_at": "2026-12-15T13:54:42.454Z"
-    },
-    {
-      "id": "4afc04ea-3e48-4b33-ad76-215f102ff89c",
-      "name": "حمادوش شيخ",
-      "phone": "0665003037",
-      "specialty": "الكهرباء",
-      "city": "تخمارت",
-      "neighborhood": "العقبة",
-      "experience": 4,
-      "competence": 4,
-      "reputation": 4.1,
-      "reviews": 20,
-      "status": "available",
-      "verified": 1,
-      "featured": 1,
-      "badges": "",
-      "bio": "",
-      "created_at": "2026-12-15T13:16:36.695Z",
-      "updated_at": "2026-12-15T13:54:42.429Z"
     },
     {
       "id": "46bea1b8-51b4-4639-8192-6459677f7128",
