@@ -562,12 +562,13 @@ document.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------------------
 function setScreen(name) {
   state.screen = name;
-  document.body.dataset.screen = name;
+  document.body.dataset.view = name;
   $$('[data-screen]').forEach((el) => el.classList.toggle('screen-active', el.dataset.screen === name));
   $$('.bottom-nav [data-tab]').forEach((el) => el.classList.toggle('active', el.dataset.tab === name));
   try { history.replaceState(null, '', '#' + name); } catch { /* ignore */ }
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'request') renderPending();
+  if (name === 'home') startSpotlight();
 }
 
 function renderPending() {
@@ -722,7 +723,7 @@ function renderHome() {
       featured.innerHTML = '';
       featured.classList.add('hidden');
       if (head) head.classList.add('hidden');
-      clearInterval(spotlightTimer);
+      if (spotlightRAF) clearInterval(spotlightRAF);
       return;
     }
     featured.classList.remove('hidden');
@@ -735,41 +736,46 @@ function renderHome() {
         <strong>${esc(a.name)}</strong>
         <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
         <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
+        <span class="spot-more">شوف البروفيل ←</span>
       </button>`).join('');
+    // نسخة ثانية باش الدورة تكمل بلا ما ترجع للور
+    if (rows.length > 1) featured.innerHTML += featured.innerHTML;
     startSpotlight();
   }
 }
 
 // عرض شرائح دوّار للحرفيين المميزين
-let spotlightTimer = null;
-let spotlightResume = null;
+let spotlightRAF = null;
 
 function startSpotlight() {
   const track = $('#featured-artisans');
   if (!track) return;
-  clearInterval(spotlightTimer);
-  clearTimeout(spotlightResume);
+  if (spotlightRAF) clearInterval(spotlightRAF);
   const cards = [...track.querySelectorAll('.spot-card')];
-  if (cards.length < 2) return;
+  if (cards.length < 4) return; // خاص جوج نسخ على الأقل
+  const loopWidth = track.scrollWidth / 2;
+  if (!loopWidth) return;
 
-  let index = 0;
-  spotlightTimer = setInterval(() => {
-    if (document.hidden) return;
-    index = (index + 1) % cards.length;
-    const card = cards[index];
-    if (card && card.scrollIntoView) {
-      card.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
-    }
-  }, 4000);
+  const SPEED = 32; // بكسل فالثانية (بطيء)
+  const TICK = 40; // مللي ثانية
+  let paused = false;
 
   if (!track.dataset.spotBound) {
     track.dataset.spotBound = '1';
-    track.addEventListener('pointerdown', () => {
-      clearInterval(spotlightTimer);
-      clearTimeout(spotlightResume);
-      spotlightResume = setTimeout(startSpotlight, 10000);
-    }, { passive: true });
+    track.addEventListener('pointerdown', () => { paused = true; }, { passive: true });
+    window.addEventListener('pointerup', () => { paused = false; }, { passive: true });
+    track.addEventListener('touchstart', () => { paused = true; }, { passive: true });
+    track.addEventListener('touchend', () => { paused = false; }, { passive: true });
   }
+
+  spotlightRAF = setInterval(() => {
+    if (paused || document.hidden) return;
+    track.scrollLeft -= SPEED * (TICK / 1000);
+    // كمّلنا لفة كاملة؟ نرجعو بنفس الشكل بلا ما يبان
+    if (Math.abs(track.scrollLeft) >= loopWidth) {
+      track.scrollLeft += track.scrollLeft < 0 ? loopWidth : -loopWidth;
+    }
+  }, TICK);
 }
 
 // ---------------------------------------------------------------------------
@@ -1308,6 +1314,7 @@ function bindEvents() {
 
   // ملي يرجع المستخدم للتطبيق: جيب آخر الداتا والتعليقات
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') startSpotlight();
     if (document.visibilityState !== 'visible' || state.live) return;
     syncFromCloud(offlineData());
     syncPublishedData(offlineData());
