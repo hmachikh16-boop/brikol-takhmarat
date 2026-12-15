@@ -1219,7 +1219,7 @@ function renderJoin() {
 
 async function submitJoin(e) {
   e.preventDefault();
-  const form = e.currentTarget;
+  const form = e.target;
   const fd = new FormData(form);
   const data = {
     id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'app-' + Date.now() + '-' + Math.random().toString(16).slice(2),
