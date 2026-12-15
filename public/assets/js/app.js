@@ -1787,8 +1787,9 @@ function bindEvents() {
 // الإقلاع
 // ---------------------------------------------------------------------------
 function applyData(meta, artisans, cities, source) {
-  state.meta = meta;
-  state.specialties = (meta && meta.specialties) || [];
+  // دمج ماشي استبدال: باش ما نضيعوش معلومات (بحال الامتيازات) من النسخة المضمّنة
+  state.meta = Object.assign({}, state.meta || {}, meta || {});
+  state.specialties = state.meta.specialties || [];
   state.artisans = artisans || [];
   state.cities = cities || [];
   if (meta && meta.about) $('#about-text').textContent = meta.about;

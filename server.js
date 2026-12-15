@@ -1057,6 +1057,7 @@ function buildPublicData() {
       tagline: 'الحرفي اللي قريب منك',
       about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
       specialties: SPECIALTIES,
+      badges: BADGES,
     },
     artisans: stmt.publicArtisans.all(),
     cities: CITIES,
