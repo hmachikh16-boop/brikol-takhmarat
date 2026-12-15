@@ -35,4 +35,14 @@ const CITIES = [
   'قرية دقداق',
 ];
 
-module.exports = { SPECIALTIES, CITIES };
+// الامتيازات اللي كيمنحها المسؤول من لوحة التحكم
+const BADGES = [
+  { key: 'trusted', label: 'معتمد', emoji: '🤝' },
+  { key: 'top_rated', label: 'الأعلى تقييماً', emoji: '🏆' },
+  { key: 'fast', label: 'سريع الاستجابة', emoji: '⚡' },
+  { key: 'professional', label: 'احترافي', emoji: '💼' },
+  { key: 'loyal', label: 'حرفي نشط', emoji: '🔥' },
+  { key: 'quality', label: 'جودة عالية', emoji: '💎' },
+];
+
+module.exports = { SPECIALTIES, CITIES, BADGES };

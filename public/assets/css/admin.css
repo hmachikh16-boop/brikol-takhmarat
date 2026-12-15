@@ -1007,6 +1007,29 @@ input[type="range"] {
   margin: 0 0 8px;
 }
 
+.badge-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.badge-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--stroke);
+  cursor: pointer;
+  color: #334155;
+}
+
+.badge-opt input { accent-color: #334155; }
+
 .rating-row {
   display: flex;
   gap: 10px;

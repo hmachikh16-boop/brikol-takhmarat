@@ -2256,6 +2256,102 @@ body {
   color: #475569;
 }
 
+/* ---------- بروفيل الحرفي الاحترافي ---------- */
+.artisan-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 16px 16px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(240, 253, 250, 0.55) 55%, rgba(253, 246, 233, 0.6));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 #fff, 0 16px 40px rgba(51, 65, 85, 0.16);
+  margin-bottom: 12px;
+}
+
+.ah-glow {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(14, 122, 95, 0.25), transparent 70%);
+  top: -80px;
+  inset-inline-start: -60px;
+  pointer-events: none;
+}
+
+.ah-head { display: flex; align-items: center; gap: 12px; position: relative; }
+.ah-head .avatar { width: 62px; height: 62px; border-radius: 18px; }
+.ah-id { min-width: 0; }
+.ah-id h3 { font-size: 1.15rem; font-weight: 800; }
+.ah-id small { color: var(--muted); font-size: 0.76rem; }
+
+.ah-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #0e7a5f;
+  background: rgba(14, 122, 95, 0.12);
+  border: 1px solid rgba(14, 122, 95, 0.3);
+  margin-bottom: 2px;
+}
+
+.ah-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.ah-rating strong { font-size: 1.5rem; line-height: 1; color: var(--ink); }
+
+.ah-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+.ah-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(217, 146, 39, 0.35);
+  color: #92600f;
+}
+
+.ah-btn {
+  margin-top: 14px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: #fff;
+  background: linear-gradient(135deg, #0e7a5f, #12916f);
+  box-shadow: 0 8px 18px rgba(14, 122, 95, 0.25);
+}
+
+.motivate-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.94), rgba(51, 65, 85, 0.92));
+  color: #f8fafc;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.28);
+}
+
+.motivate-icon { font-size: 1.5rem; line-height: 1; }
+.motivate-card strong { font-size: 0.9rem; display: block; margin-bottom: 2px; }
+.motivate-card p { font-size: 0.78rem; color: #cbd5e1; line-height: 1.6; }
+
 .btn-sm {
   padding: 8px 14px;
   font-size: 0.8rem;

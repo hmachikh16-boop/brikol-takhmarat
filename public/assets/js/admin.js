@@ -812,6 +812,16 @@ function openArtisanForm(a = null) {
       <span class="track"></span>
       ⭐ حرفي مميز (كيبان فالواجهة الرئيسية)
     </label>
+    <div class="glass-field field-full">
+      <span>الامتيازات</span>
+      <div class="badge-picker">
+        ${((state.meta && state.meta.badges) || []).map((b) => `
+          <label class="badge-opt">
+            <input type="checkbox" name="badges" value="${esc(b.key)}" ${String(v.badges || '').split(',').includes(b.key) ? 'checked' : ''}>
+            <span>${b.emoji} ${esc(b.label)}</span>
+          </label>`).join('')}
+      </div>
+    </div>
     <label class="glass-field field-full">
       <span>وصف قصير</span>
       <textarea name="bio" rows="3" maxlength="500" placeholder="واش يقدم هاد الحرفي، واش يعرف يدير...">${esc(v.bio)}</textarea>
@@ -948,6 +958,7 @@ async function onSubmitArtisan(e) {
     status: String(fd.get('status') || 'available'),
     verified: fd.get('verified') ? 1 : 0,
     featured: fd.get('featured') ? 1 : 0,
+    badges: fd.getAll('badges').join(','),
     bio: String(fd.get('bio') || '').trim(),
   };
 

@@ -13,7 +13,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { SPECIALTIES, CITIES } = require('../shared/catalog');
+const { SPECIALTIES, CITIES, BADGES } = require('../shared/catalog');
 
 const ANDROID = __dirname;
 const ROOT = path.join(ANDROID, '..');
@@ -57,6 +57,7 @@ const meta = {
   tagline: 'الحرفي اللي قريب منك',
   about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو وخبرتو، وعيّط عليه مباشرة.',
   specialties: SPECIALTIES,
+  badges: BADGES,
 };
 
 const payload = { meta, artisans, cities, generatedAt: new Date().toISOString() };

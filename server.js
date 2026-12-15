@@ -34,7 +34,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 // ---------------------------------------------------------------------------
 // قائمة التخصصات
 // ---------------------------------------------------------------------------
-const { SPECIALTIES, CITIES } = require('./shared/catalog');
+const { SPECIALTIES, CITIES, BADGES } = require('./shared/catalog');
 const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
 const STATUSES = new Set(['available', 'busy', 'hidden']);
 const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
@@ -158,6 +158,11 @@ try {
 // ترحيل: حرفي مميز (اللي كيدفع كيبان فالواجهة)
 try {
   db.exec('ALTER TABLE artisans ADD COLUMN featured INTEGER NOT NULL DEFAULT 0');
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: امتيازات الحرفي
+try {
+  db.exec("ALTER TABLE artisans ADD COLUMN badges TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
 
 function getSetting(key) {
@@ -371,13 +376,13 @@ function sanitizeArtisan(input) {
   const out = {};
 
   out.name = str(input.name, 80);
-  if (out.name.length < 2) errors.push('الاسم خاصو يكون 2 حروف على الأقل');
+  if (out.name.length < 2) errors.push('الاسم لازم يكون 2 حروف على الأقل');
 
   out.phone = str(input.phone, 24);
   if (!/^\+?[0-9][0-9\s\-()]{5,19}$/.test(out.phone)) errors.push('رقم الهاتف ماشي صحيح');
 
   out.specialty = str(input.specialty, 60);
-  if (!SPECIALTY_LABELS.has(out.specialty)) errors.push('اختر تخصص حرفي من اللائحة');
+  if (!SPECIALTY_LABELS.has(out.specialty)) errors.push('اختار حرفة من اللائحة');
 
   out.city = str(input.city, 60);
   out.neighborhood = str(input.neighborhood, 60);
@@ -389,12 +394,12 @@ function sanitizeArtisan(input) {
 
   out.competence = Math.round(Number(input.competence));
   if (!Number.isFinite(out.competence) || out.competence < 1 || out.competence > 5) {
-    errors.push('الكفاءة خاصها تكون من 1 حتى 5');
+    errors.push('الكفاءة لازم تكون من 1 حتى 5');
   }
 
   out.reputation = Math.round(Number(input.reputation) * 10) / 10;
   if (!Number.isFinite(out.reputation) || out.reputation < 0 || out.reputation > 5) {
-    errors.push('السمعة خاصها تكون من 0 حتى 5');
+    errors.push('السمعة لازم تكون من 0 حتى 5');
   }
 
   out.reviews = Math.round(Number(input.reviews));
@@ -405,6 +410,7 @@ function sanitizeArtisan(input) {
 
   out.verified = input.verified ? 1 : 0;
   out.featured = input.featured ? 1 : 0;
+  out.badges = str(input.badges, 300);
   out.bio = str(input.bio, 500);
 
   return { value: out, errors };
@@ -428,7 +434,7 @@ function sanitizeRequest(input) {
 // مسارات API
 // ---------------------------------------------------------------------------
 const artisanCols = `id, name, phone, specialty, city, neighborhood, experience, competence,
-  reputation, reviews, status, verified, featured, bio, created_at, updated_at`;
+  reputation, reviews, status, verified, featured, badges, bio, created_at, updated_at`;
 
 const stmt = {
   publicArtisans: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE status != 'hidden' ORDER BY reputation DESC, reviews DESC`),
@@ -436,13 +442,13 @@ const stmt = {
   artisanById: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE id = ?`),
   insertArtisan: db.prepare(`
     INSERT INTO artisans (id, name, phone, specialty, city, neighborhood, experience, competence,
-      reputation, reviews, status, verified, featured, bio, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      reputation, reviews, status, verified, featured, badges, bio, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   updateArtisan: db.prepare(`
     UPDATE artisans SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
       experience = ?, competence = ?, reputation = ?, reviews = ?, status = ?, verified = ?,
-      featured = ?, bio = ?, updated_at = ? WHERE id = ?
+      featured = ?, badges = ?, bio = ?, updated_at = ? WHERE id = ?
   `),
   deleteArtisan: db.prepare('DELETE FROM artisans WHERE id = ?'),
   patchArtisan: db.prepare('UPDATE artisans SET status = ?, updated_at = ? WHERE id = ?'),
@@ -469,6 +475,7 @@ route('GET', /^\/api\/meta$/, async (req, res) => {
     about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة: البناء، الكهرباء، السباكة، الصباغة، النجارة، البلاط، التكييف... كلشي اللي تحتاجو الدار والحي. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
     specialties: SPECIALTIES,
     cities: CITIES,
+    badges: BADGES,
     urls: [
       `http://localhost:${PORT}/`,
       ...lanAddresses().map((ip) => `http://${ip}:${PORT}/`),
@@ -706,7 +713,7 @@ route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
   stmt.insertArtisan.run(
     id, value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.featured, value.bio, now, now
+    value.status, value.verified, value.featured, value.badges, value.bio, now, now
   );
   scheduleAutoPublish();
   sendJson(res, 201, { artisan: stmt.artisanById.get(id) });
@@ -721,7 +728,7 @@ route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   stmt.updateArtisan.run(
     value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.featured, value.bio, nowIso(), existing.id
+    value.status, value.verified, value.featured, value.badges, value.bio, nowIso(), existing.id
   );
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
@@ -742,6 +749,9 @@ route('PATCH', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res
   }
   if ('featured' in body) {
     db.prepare('UPDATE artisans SET featured = ? WHERE id = ?').run(body.featured ? 1 : 0, existing.id);
+  }
+  if ('badges' in body) {
+    db.prepare('UPDATE artisans SET badges = ? WHERE id = ?').run(str(body.badges, 300), existing.id);
   }
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });

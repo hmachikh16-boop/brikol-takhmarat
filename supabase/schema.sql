@@ -18,13 +18,15 @@ create table if not exists public.artisans (
   status       text not null default 'available',
   verified     integer not null default 0,
   featured     integer not null default 0,
+  badges       text not null default '',
   bio          text not null default '',
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
 
--- إلا كان الجدول قديم: نزيدو عمود التميز
+-- إلا كان الجدول قديم: نزيدو عمود التميز والامتيازات
 alter table public.artisans add column if not exists featured integer not null default 0;
+alter table public.artisans add column if not exists badges text not null default '';
 -- التقييمات (من التطبيق)
 create table if not exists public.ratings (
   id         uuid primary key default gen_random_uuid(),

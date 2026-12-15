@@ -71,7 +71,7 @@ async function api(path, options = {}) {
   }
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
-  if (!res.ok) throw new Error((data && data.error) || 'وقع مشكل، عاود المحاولة');
+  if (!res.ok) throw new Error((data && data.error) || 'وقع مشكل، عاود');
   return data;
 }
 
@@ -863,10 +863,6 @@ function openArtisan(id) {
         واتساب
       </a>
     </div>
-    <button class="btn btn-primary btn-block" type="button" id="profile-request-btn" data-id="${esc(a.id)}" data-specialty="${esc(a.specialty)}" style="margin-top:10px">
-      📩 ابعث طلب خدمة
-    </button>
-
     ${reviewsHtml(a)}
 
     <div class="rate-box">
@@ -889,11 +885,6 @@ function openArtisan(id) {
 
     <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
-
-  $('#profile-request-btn')?.addEventListener('click', (e) => {
-    closeModal($('#artisan-modal'));
-    openRequest(e.currentTarget.dataset.specialty || '');
-  });
 
   let selectedRating = 0;
   $$('#rate-stars .rate-star').forEach((btn) => {
@@ -962,7 +953,7 @@ async function submitRating(artisanId, rating) {
     addLocalReview(artisanId, rating, comment);
     renderArtisans();
     closeModal($('#artisan-modal'));
-    toast('شكراً على التقييم 🌟', 'success');
+    toast('يعطيك الصحة على التقييم 🌟', 'success');
   } catch (err) {
     if (err.offline) {
       let sent = false;
@@ -1211,19 +1202,53 @@ function renderJoin() {
     </span>`;
 
   if (approved) {
+    const artisan = state.artisans.find((x) => x.id === app.artisan_id) || null;
     const myReviews = (state.reviews || []).filter((r) => r.artisan_id === app.artisan_id);
-    const avg = myReviews.length
-      ? (myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length).toFixed(1)
-      : null;
+    const avgNum = myReviews.length
+      ? myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length
+      : Number(artisan ? artisan.reputation : 0) || 0;
+    const avg = avgNum.toFixed(1);
+    const allBadges = (state.meta && state.meta.badges) || [];
+    const badges = String((artisan && artisan.badges) || '')
+      .split(',')
+      .filter(Boolean)
+      .map((key) => allBadges.find((b) => b.key === key))
+      .filter(Boolean);
+    const motivate = motivateFor(avgNum, myReviews.length);
+
     area.innerHTML = `
-      <div class="join-success">
-        <span class="join-icon">✅</span>
-        <h3>تم قبول طلبك!</h3>
-        <p>وليت حرفي فبريكول تخمارت. بروفيلك ظاهر للناس فقائمة الحرفيين.</p>
-        ${app.artisan_id ? '<button class="btn btn-primary" type="button" id="join-view-profile">شوف بروفيلك</button>' : ''}
+      <div class="artisan-hero">
+        <div class="ah-glow" aria-hidden="true"></div>
+        <div class="ah-head">
+          ${artisan ? artisanAvatar(artisan) : ''}
+          <div class="ah-id">
+            <h3>${esc((artisan && artisan.name) || userName() || 'حرفي')}</h3>
+            <span class="ah-role">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
+              حرفي
+            </span>
+            <small>${esc((artisan && artisan.specialty) || '')}${artisan && artisan.city ? ' · ' + esc(artisan.city) : ''}</small>
+          </div>
+        </div>
+        <div class="ah-rating">
+          <strong>${avg}</strong>
+          ${starsHtml(avgNum)}
+          <span>(${myReviews.length} تقييم)</span>
+        </div>
+        ${badges.length ? `<div class="ah-badges">${badges.map((b) => `<span class="ah-badge">${b.emoji} ${esc(b.label)}</span>`).join('')}</div>` : ''}
+        ${app.artisan_id ? '<button class="ah-btn" type="button" id="join-view-profile">شوف بروفيلك العام ←</button>' : ''}
       </div>
+
+      <div class="motivate-card">
+        <span class="motivate-icon" aria-hidden="true">${motivate.emoji}</span>
+        <div>
+          <strong>${motivate.title}</strong>
+          <p>${motivate.text}</p>
+        </div>
+      </div>
+
       <div class="my-ratings">
-        <h4>تقييماتك ${avg ? `<span class="rating-num">${avg} ★</span>` : ''}</h4>
+        <h4>تقييماتك</h4>
         ${myReviews.length
           ? myReviews.slice(0, 5).map((r) => `
             <div class="review-row">
@@ -1243,6 +1268,13 @@ function renderJoin() {
     return;
   }
 
+  function motivateFor(average, count) {
+    if (!count) return { emoji: '🌱', title: 'البداية تاعك', text: 'أول تقييم قريب! خدمتك مزيانة وسمعتك راح تكبر.' };
+    if (average >= 4.5) return { emoji: '🌟', title: 'سمعتك ممتازة', text: 'الناس راضيين على خدمتك — كمّل هكذا!' };
+    if (average >= 3) return { emoji: '💪', title: 'خدمة مزيانة', text: 'ردود الناس مزيانة. ردّ على الملاحظات باش توصل للأعلى.' };
+    return { emoji: '🎯', title: 'فرصة للتحسين', text: 'شوف التعليقات وحدّث خدمتك — السمية الحسنة خبزة أولادك.' };
+  }
+
   if (app && app.status === 'new') {
     area.innerHTML = `
       <div class="join-pending">
@@ -1255,7 +1287,7 @@ function renderJoin() {
 
   const rejected = !!(app && app.status === 'rejected');
   area.innerHTML = `
-    ${rejected ? '<div class="join-rejected"><strong>ما تقبلش الطلب.</strong> تقدر تعاود ترسلو بمعلومات أحسن.</div>' : ''}
+    ${rejected ? '<div class="join-rejected"><strong>ما تقبلش الطلب.</strong> تقدر تعاود تبعثو بمعلومات أحسن.</div>' : ''}
     <form id="join-form" class="join-form" novalidate>
       <h3>سجل كحرفي</h3>
       <p class="join-sub">عمّر معلوماتك وحنا نراجعو الطلب.</p>
