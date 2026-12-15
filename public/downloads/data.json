@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T13:32:21.994Z",
+  "generatedAt": "2026-12-15T13:33:12.853Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -141,6 +141,24 @@
       "bio": "",
       "created_at": "2026-12-15T13:32:20.758Z",
       "updated_at": "2026-12-15T13:32:20.758Z"
+    },
+    {
+      "id": "78991eed-2434-4af0-a909-62648d753b06",
+      "name": "عمار",
+      "phone": "065655454",
+      "specialty": "النجارة",
+      "city": "",
+      "neighborhood": "عقبة",
+      "experience": 5,
+      "competence": 3,
+      "reputation": 0,
+      "reviews": 0,
+      "status": "available",
+      "verified": 1,
+      "featured": 1,
+      "bio": "",
+      "created_at": "2026-12-15T13:33:11.606Z",
+      "updated_at": "2026-12-15T13:33:11.606Z"
     }
   ],
   "cities": [
