@@ -1149,6 +1149,35 @@ function myApplication() {
   try { return JSON.parse(localStorage.getItem(APPLICATION_KEY) || 'null'); } catch { return null; }
 }
 
+// الحرفي المرتبط بهاد الهاتف (من اللائحة ولا من السحابة مباشرة)
+let resolvedArtisan = null;
+
+function findMyArtisan(app) {
+  return state.artisans.find((x) => x.id === app.artisan_id)
+    || state.artisans.find((x) => x.name === userName())
+    || (resolvedArtisan && (resolvedArtisan.id === app.artisan_id || resolvedArtisan.name === userName()) ? resolvedArtisan : null)
+    || null;
+}
+
+async function resolveMyArtisanFromCloud(app) {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) return;
+  const urls = [];
+  if (app && app.artisan_id) urls.push('artisans?id=eq.' + encodeURIComponent(app.artisan_id) + '&select=*');
+  if (userName()) urls.push('artisans?name=eq.' + encodeURIComponent(userName()) + '&select=*');
+  for (const u of urls) {
+    try {
+      const res = await fetch(cloudUrl(u), { headers: cloudHeaders(), cache: 'no-store' });
+      if (!res.ok) continue;
+      const rows = await res.json();
+      if (rows && rows[0]) {
+        resolvedArtisan = rows[0];
+        if (state.screen === 'request') renderJoin();
+        return;
+      }
+    } catch { /* ignore */ }
+  }
+}
+
 function saveApplication(data) {
   try { localStorage.setItem(APPLICATION_KEY, JSON.stringify(data)); } catch { /* ignore */ }
 }
@@ -1222,8 +1251,7 @@ function renderJoin() {
     </span>`;
 
   if (approved) {
-    const myArtisan = state.artisans.find((x) => x.id === app.artisan_id)
-      || state.artisans.find((x) => x.name === userName());
+    const myArtisan = findMyArtisan(app);
     const artisanId = myArtisan ? myArtisan.id : app.artisan_id;
     $('#request')?.classList.add('approved-view');
     area.innerHTML = renderArtisanProfile(app);
@@ -1277,9 +1305,8 @@ function renderJoin() {
   }
 
   function renderArtisanProfile(app) {
-    const artisan = state.artisans.find((x) => x.id === app.artisan_id)
-      || state.artisans.find((x) => x.name === userName())
-      || null;
+    const artisan = findMyArtisan(app);
+    if (!artisan) resolveMyArtisanFromCloud(app);
     const artisanId = artisan ? artisan.id : app.artisan_id;
     const myReviews = (state.reviews || []).filter((r) => r.artisan_id === artisanId);
     const avgNum = myReviews.length
