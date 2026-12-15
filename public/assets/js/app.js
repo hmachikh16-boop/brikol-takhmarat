@@ -93,7 +93,7 @@ async function cloudPost(table, payload, options) {
 }
 
 function artisansSignature(rows) {
-  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews]));
+  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews, a.featured, a.status]));
 }
 
 // جلب الحرفيين والتعليقات من القاعدة المشتركة فالسحابة
@@ -723,7 +723,10 @@ function renderHome() {
       .sort((a, b) =>
         (b.featured ? 1 : 0) - (a.featured ? 1 : 0) ||
         b.reputation - a.reputation || b.reviews - a.reviews)
-      .slice(0, 6);
+      .slice(0, 50);
+    const hasFeatured = rows.some((a) => a.featured);
+    const title = $('#featured-title');
+    if (title) title.textContent = hasFeatured ? 'مميزين' : 'أحسن الحرفيين';
     featured.innerHTML = rows.map((a) => `
       <button type="button" class="spot-card ${a.featured ? 'is-featured' : ''}" data-id="${esc(a.id)}">
         ${a.featured ? '<span class="spot-badge">⭐ مميز</span>' : ''}
@@ -732,6 +735,39 @@ function renderHome() {
         <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
         <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
       </button>`).join('');
+    startSpotlight();
+  }
+}
+
+// عرض شرائح دوّار للحرفيين المميزين
+let spotlightTimer = null;
+let spotlightResume = null;
+
+function startSpotlight() {
+  const track = $('#featured-artisans');
+  if (!track) return;
+  clearInterval(spotlightTimer);
+  clearTimeout(spotlightResume);
+  const cards = [...track.querySelectorAll('.spot-card')];
+  if (cards.length < 2) return;
+
+  let index = 0;
+  spotlightTimer = setInterval(() => {
+    if (document.hidden) return;
+    index = (index + 1) % cards.length;
+    const card = cards[index];
+    if (card && card.scrollIntoView) {
+      card.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, 4000);
+
+  if (!track.dataset.spotBound) {
+    track.dataset.spotBound = '1';
+    track.addEventListener('pointerdown', () => {
+      clearInterval(spotlightTimer);
+      clearTimeout(spotlightResume);
+      spotlightResume = setTimeout(startSpotlight, 10000);
+    }, { passive: true });
   }
 }
 
