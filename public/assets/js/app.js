@@ -63,7 +63,7 @@ async function api(path, options = {}) {
       ...options,
     });
   } catch {
-    const err = new Error('ما قدرناش نوصلو بالسيرفر');
+    const err = new Error('ما قدرناش نوصلو دابا');
     err.offline = true;
     throw err;
   }
@@ -73,12 +73,17 @@ async function api(path, options = {}) {
   return data;
 }
 
-// الكتابة فالسحابة مباشرة (ملي السيرفر المحلي ما كاينش)
-async function cloudPost(table, payload) {
+// الكتابة فالسحابة مباشرة
+async function cloudPost(table, payload, options) {
   if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('السحابة ما مضبوطاش');
-  const res = await fetch(cloudUrl(table), {
+  const upsert = !!(options && options.upsert);
+  const query = options && options.onConflict ? '?on_conflict=' + encodeURIComponent(options.onConflict) : '';
+  const res = await fetch(cloudUrl(table) + query, {
     method: 'POST',
-    headers: { ...cloudHeaders(), Prefer: 'return=minimal' },
+    headers: {
+      ...cloudHeaders(),
+      Prefer: upsert ? 'resolution=merge-duplicates,return=minimal' : 'return=minimal',
+    },
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('سحابة ' + res.status);
@@ -527,7 +532,7 @@ function renderPending() {
     ? `<h3 class="pending-title">طلباتك المعلقة (${items.length})</h3>` + items.map((i) => `
       <div class="pending-item">
         <span>${esc(String(i.payload.message || '').slice(0, 70))}</span>
-        <small>راح يتبعث كي يلقى السيرفر</small>
+        <small>راح يتبعث ملي يرجع الإنترنت</small>
       </div>`).join('')
     : '<p class="pending-empty">ما عندك حتى طلب معلق.</p>';
 }
@@ -798,10 +803,18 @@ async function submitRating(artisanId, rating) {
   const old = btn.textContent;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
+  const ratedKey = 'bricol_rated_' + artisanId;
+  try {
+    if (localStorage.getItem(ratedKey)) {
+      toast('راك قيمت هاد الحرفي من قبل', 'error');
+      return;
+    }
+  } catch { /* ignore */ }
   try {
     const result = await api('/api/ratings', { method: 'POST', body: JSON.stringify(payload) });
     const i = state.artisans.findIndex((x) => x.id === artisanId);
     if (i > -1 && result.artisan) state.artisans[i] = result.artisan;
+    markRated(artisanId);
     addLocalReview(artisanId, rating, comment);
     renderArtisans();
     closeModal($('#artisan-modal'));
@@ -812,13 +825,23 @@ async function submitRating(artisanId, rating) {
       try {
         await cloudPost('ratings', payload);
         sent = true;
-      } catch { /* نسجلوها محلياً */ }
-      if (sent) addLocalReview(artisanId, rating, comment);
-      if (!sent) queueOffline('rating', payload);
+      } catch (cloudErr) {
+        if (String(cloudErr.message).includes('409')) {
+          markRated(artisanId);
+          toast('راك قيمت هاد الحرفي من قبل', 'error');
+          return;
+        }
+      }
+      if (sent) {
+        markRated(artisanId);
+        addLocalReview(artisanId, rating, comment);
+      } else {
+        queueOffline('rating', payload);
+      }
       applyLocalRating(artisanId, rating);
       closeModal($('#artisan-modal'));
       toast(
-        sent ? 'تسجل تقييمك وتصيفط للسحابة 🌟' : 'تسجل تقييمك فالتليفون — راح يتصيفط ملي يلقى السيرفر',
+        sent ? 'تسجل تقييمك وتصيفط للسحابة 🌟' : 'تسجل تقييمك فالتليفون — راح يتصيفط ملي يرجع الإنترنت',
         sent ? 'success' : 'error',
         5200
       );
@@ -829,6 +852,10 @@ async function submitRating(artisanId, rating) {
     btn.disabled = false;
     btn.textContent = old;
   }
+}
+
+function markRated(artisanId) {
+  try { localStorage.setItem('bricol_rated_' + artisanId, '1'); } catch { /* ignore */ }
 }
 
 function addLocalReview(artisanId, rating, comment) {
@@ -908,7 +935,7 @@ async function submitComplaint(e) {
       form.reset();
       closeModal($('#complaint-modal'));
       toast(
-        sent ? 'تبعثت الشكوى للسحابة' : 'تسجلت الشكوى فالتليفون — راح تتصيفط ملي يلقى السيرفر',
+        sent ? 'تبعثت الشكوى للسحابة' : 'تسجلت الشكوى فالتليفون — راح تتصيفط ملي يرجع الإنترنت',
         sent ? 'success' : 'error',
         5200
       );
@@ -983,7 +1010,7 @@ async function submitRequest(e) {
       form.reset();
       closeModal($('#request-modal'));
       toast(
-        sent ? 'تبعثت طلبك للسحابة' : 'ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث كي يلقى السيرفر',
+        sent ? 'تبعثت طلبك للسحابة' : 'ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث ملي يرجع الإنترنت',
         sent ? 'success' : 'error',
         5200
       );
@@ -1204,9 +1231,9 @@ async function init() {
     if (fallback) {
       state.reviews = fallback.reviews || state.reviews;
       applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline');
-      toast('بلا اتصال بالسيرفر — راك تشوف الداتا المحلية', 'error', 4200);
+      toast('بلا اتصال بالإنترنت — راك تشوف الداتا المحلية', 'error', 4200);
     } else {
-      toast('ما قدرناش نجيبو الداتا. واش السيرفر شغال؟', 'error', 5000);
+      toast('ما قدرناش نجيبو الداتا. واش الإنترنت شغال؟', 'error', 5000);
     }
     syncPublishedData(fallback).then(() => syncFromCloud(offlineData()));
     console.error(err);
