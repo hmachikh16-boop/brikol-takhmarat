@@ -18,7 +18,13 @@ const { SPECIALTIES, CITIES, BADGES } = require('../shared/catalog');
 const ANDROID = __dirname;
 const ROOT = path.join(ANDROID, '..');
 const WEB = path.join(ANDROID, 'assets', 'web');
-const DB = process.env.BRICOL_DB || path.join(ROOT, 'data', 'bricol.db');
+
+// قاعدة اللوحة الحقيقية (المثبتة) أولاً، ومن بعد قاعدة التطوير
+const DASHBOARD_DB = process.env.BRICOL_DASHBOARD_DB || (process.env.APPDATA
+  ? path.join(process.env.APPDATA, 'Bricol Takhmart', 'data', 'bricol.db')
+  : '');
+const DB = process.env.BRICOL_DB
+  || (DASHBOARD_DB && fs.existsSync(DASHBOARD_DB) ? DASHBOARD_DB : path.join(ROOT, 'data', 'bricol.db'));
 
 // 1) نسخ الواجهة
 fs.rmSync(WEB, { recursive: true, force: true });

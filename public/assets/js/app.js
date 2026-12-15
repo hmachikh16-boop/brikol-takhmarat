@@ -726,7 +726,7 @@ function renderArtisans() {
           <div class="artisan-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</div>
           <div class="artisan-meta">
             <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
-            ${a.city ? `<span>📍 ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
+            ${a.city ? `<span>${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
           </div>
         </div>
         ${statusHtml(a.status)}
@@ -737,8 +737,8 @@ function renderArtisans() {
         <span class="reviews-count">(${a.reviews} تقييم)</span>
       </div>
       <div class="artisan-tags">
-        <span class="tag">💪 كفاءة ${a.competence}/5</span>
-        <span class="tag grey">🕒 ${a.experience} عام خبرة</span>
+        <span class="tag">كفاءة ${a.competence}/5</span>
+        <span class="tag grey">${a.experience} عام خبرة</span>
       </div>
       <div class="artisan-actions">
         <a class="btn-call" href="${esc(telHref(a.phone))}" aria-label="اتصل ب ${esc(a.name)}">
@@ -799,12 +799,11 @@ function renderHome() {
 
     featured.innerHTML = rows.map((a) => `
       <button type="button" class="spot-card is-featured" data-id="${esc(a.id)}">
-        <span class="spot-badge">⭐ مميز</span>
+        <span class="spot-badge">مميز</span>
         <span class="spot-avatar">${artisanAvatar(a)}</span>
         <strong>${esc(a.name)}</strong>
         <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
         <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
-        <span class="spot-more">شوف البروفيل ←</span>
       </button>`).join('');
     // نسخة ثانية باش الدورة تكمل بلا ما ترجع للور
     if (rows.length > 1) featured.innerHTML += featured.innerHTML;

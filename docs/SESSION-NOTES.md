@@ -15,7 +15,7 @@
 - Electron من مشروع Souq POS عبر `desktop/build-desktop.js`.
 
 ## الإصدارات
-- آخر نسخة منشورة: **1.6.9** (check `public/downloads/version.json`).
+- آخر نسخة منشورة: **1.6.10** (check `public/downloads/version.json`).
 - المستودع: https://github.com/hmachikh16-boop/brikol-takhmarat
 - المتجر: https://hmachikh16-boop.github.io/
 
