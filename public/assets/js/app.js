@@ -1154,24 +1154,31 @@ function saveApplication(data) {
 }
 
 // إلا تمسحت داتا التطبيق: نلقاو الطلب من معرّف الهاتف
-async function restoreApplication() {
-  if (myApplication() || !CLOUD || !CLOUD.url || !CLOUD.key) return;
+async function findApplicationByDevice() {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) return null;
   const device = deviceId();
-  if (!device) return;
+  if (!device) return null;
   try {
     const res = await fetch(cloudUrl('rpc/my_application'), {
       method: 'POST',
       headers: cloudHeaders(),
       body: JSON.stringify({ p_device: device }),
     });
-    if (!res.ok) return;
+    if (!res.ok) return null;
     const data = await res.json();
     const row = Array.isArray(data) ? data[0] : data;
-    if (row && row.id) {
-      saveApplication({ id: row.id, at: Date.now(), status: row.status, artisan_id: row.artisan_id });
-      renderJoin();
-    }
-  } catch { /* ignore */ }
+    return row && row.id ? row : null;
+  } catch {
+    return null;
+  }
+}
+
+async function restoreApplication() {
+  if (myApplication()) return;
+  const row = await findApplicationByDevice();
+  if (!row) return;
+  saveApplication({ id: row.id, at: Date.now(), status: row.status, artisan_id: row.artisan_id });
+  renderJoin();
 }
 
 function renderJoin() {
@@ -1279,6 +1286,15 @@ async function submitJoin(e) {
   if (data.name.length < 2) return toast('كتب سميتك', 'error');
   if (!PHONE_RE.test(data.phone)) return toast('رقم التيليفون ماشي صحيح', 'error');
   if (!data.specialty) return toast('اختار الحرفة', 'error');
+
+  // ممنوع جوج طلبات من نفس الهاتف
+  const existingRow = await findApplicationByDevice();
+  if (existingRow) {
+    saveApplication({ id: existingRow.id, at: Date.now(), status: existingRow.status, artisan_id: existingRow.artisan_id });
+    renderJoin();
+    toast('عندك طلب من قبل من هاد الهاتف', 'error', 4500);
+    return;
+  }
 
   const btn = form.querySelector('button[type="submit"]');
   if (btn) { btn.disabled = true; btn.textContent = 'راه يبعث...'; }

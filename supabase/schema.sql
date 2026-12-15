@@ -167,6 +167,15 @@ $$;
 
 grant execute on function public.my_application(text) to anon;
 
+-- ممنوع جوج طلبات من نفس الهاتف (بعد ما تحيد التكرار)
+do $$
+begin
+  create unique index if not exists applications_device_unique
+    on public.applications (device_id) where device_id <> '';
+exception when others then
+  raise notice 'ما تصاوبش الفهرس الفريد (كاينين طلبات مكررة) - حيد التكرار وعاود شغل هاد الجزء';
+end $$;
+
 -- ============================================================================
 -- حذف التقييم ديالي (فـ 5 دقايق فقط)
 -- ============================================================================
