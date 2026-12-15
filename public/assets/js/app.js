@@ -139,7 +139,12 @@ async function syncFromCloud(current) {
       if (res.ok) {
         const rows = await res.json();
         const row = rows && rows[0];
-        if (row && (row.status !== myApp.status || row.artisan_id !== myApp.artisan_id)) {
+        if (!row) {
+          // الطلب تمسح من السحابة (مثلاً حُذف الحرفي من اللوحة): نعاودو من الصفر
+          try { localStorage.removeItem(APPLICATION_KEY); } catch { /* ignore */ }
+          resolvedArtisan = null;
+          if (state.screen === 'request') renderJoin();
+        } else if (row.status !== myApp.status || row.artisan_id !== myApp.artisan_id) {
           const becameApproved = row.status === 'approved' && myApp.status !== 'approved';
           saveApplication({ ...myApp, status: row.status, artisan_id: row.artisan_id });
           if (becameApproved) {

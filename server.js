@@ -763,12 +763,12 @@ route('DELETE', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, re
   stmt.deleteArtisan.run(existing.id);
   cloudDelete('artisans', existing.id);
 
-  // إلا كان الحرفي جا من طلب تسجيل: نرجعو الطلب مرفوض (كيختفي شعار «حرفي» من التطبيق)
-  const linked = db.prepare('SELECT * FROM applications WHERE artisan_id = ?').all(existing.id);
+  // الحذف نهائي: الطلبات المرتبطة كتتمسح من القاعدة المحلية والسحابة
+  // باش الاسم ما يبقاش معلّق فلوحة التحكم، ويقدر الحرفي يبعث طلب جديد من الصفر
+  const linked = db.prepare('SELECT id FROM applications WHERE artisan_id = ?').all(existing.id);
   for (const app of linked) {
-    const now = nowIso();
-    db.prepare("UPDATE applications SET status = 'rejected', artisan_id = NULL, updated_at = ? WHERE id = ?").run(now, app.id);
-    pushApplicationToCloud({ ...app, status: 'rejected', artisan_id: null, updated_at: now });
+    db.prepare('DELETE FROM applications WHERE id = ?').run(app.id);
+    cloudDelete('applications', app.id);
   }
 
   scheduleAutoPublish();
