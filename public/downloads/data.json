@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T16:53:36.169Z",
+  "generatedAt": "2026-12-15T16:53:42.586Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -163,25 +163,6 @@
       "bio": "",
       "created_at": "2026-12-15T13:33:11.606Z",
       "updated_at": "2026-12-15T13:54:42.381Z"
-    },
-    {
-      "id": "30ba97df-ecd9-406d-961d-f0f08dcd3066",
-      "name": "شيخ",
-      "phone": "0665003037",
-      "specialty": "البلاط والزليج",
-      "city": "تخمارت البالية",
-      "neighborhood": "النتل",
-      "experience": 10,
-      "competence": 3,
-      "reputation": 0,
-      "reviews": 0,
-      "status": "available",
-      "verified": 0,
-      "featured": 0,
-      "badges": "trusted,top_rated",
-      "bio": "تينيتاييا",
-      "created_at": "2026-12-15T16:18:49.900Z",
-      "updated_at": "2026-12-15T16:41:58.552Z"
     },
     {
       "id": "79c628f0-950d-4fcc-8f44-10d781599c0e",
