@@ -391,6 +391,29 @@ body::before {
   }
 
   #specialty-grid.marquee .specialty-card strong { font-size: 0.95rem; }
+
+  /* الخدمات فالتليفون: البطاقات كتملأ الشاشة */
+  body[data-view="services"] main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100dvh - 75px - 70px - env(safe-area-inset-bottom, 0px));
+  }
+
+  #specialty-grid.marquee { align-items: stretch; }
+
+  #specialty-grid.marquee .specialty-card {
+    width: 160px;
+    min-height: 190px;
+    justify-content: center;
+    padding: 24px 12px;
+  }
+
+  #specialty-grid.marquee .specialty-emoji {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+  }
 }
 
 .specialty-card {
@@ -1331,6 +1354,8 @@ body::before {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+    display: flex !important;
+    flex-direction: column;
     padding-top: 10px;
     padding-bottom: 0;
   }
@@ -1344,7 +1369,8 @@ body::before {
   body[data-view="home"] .quick-icon { width: 42px; height: 42px; border-radius: 12px; }
 
   body[data-view="home"] .home-featured-head { margin-top: 12px; }
-  body[data-view="home"] .spot-card { width: 220px; padding: 26px 16px 22px; gap: 10px; }
+  body[data-view="home"] .spot-scroll { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  body[data-view="home"] .spot-card { width: 220px; padding: 26px 16px 22px; gap: 10px; height: 100%; justify-content: center; }
   body[data-view="home"] .spot-avatar .avatar { width: 76px; height: 76px; }
   body[data-view="home"] .spot-card strong { font-size: 0.96rem; }
   body[data-view="home"] .spot-card small { font-size: 0.74rem; }
