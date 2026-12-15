@@ -454,8 +454,12 @@ body::before {
 .specialty-card.active small { color: rgba(255, 255, 255, 0.65); }
 
 .specialty-card.active .specialty-emoji {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(255, 255, 255, 0.55);
+  background: transparent;
+  border-color: transparent;
+}
+
+.specialty-card.active .specialty-emoji img {
+  filter: brightness(0) invert(1);
 }
 
 .specialty-emoji {
@@ -465,8 +469,8 @@ body::before {
   place-items: center;
   border-radius: 14px;
   font-size: 1.35rem;
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  border: 1px solid transparent;
   overflow: hidden;
 }
 
@@ -1905,8 +1909,8 @@ body {
   display: grid;
   place-items: center;
   font-size: 1.3rem;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: transparent;
+  border: 1px solid transparent;
 }
 
 .quick-icon img {
@@ -2044,8 +2048,12 @@ body {
 .avatar-cat {
   padding: 0;
   overflow: hidden;
-  background: #fff;
+  background: transparent;
 }
+
+/* فوق بطاقة العضوية (خلفية غامقة) نخليو الأيقونة بيضاء بلا خلفية */
+.mc-avatar .avatar-cat { background: transparent; }
+.mc-avatar .avatar-cat img { filter: brightness(0) invert(1); }
 
 .avatar-cat img {
   width: 100%;
@@ -2086,7 +2094,7 @@ body {
 }
 
 .quick-icon {
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35);
+  box-shadow: none;
 }
 
 .hero-badge {
