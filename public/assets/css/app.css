@@ -2805,7 +2805,7 @@ body {
 }
 
 @media (max-width: 760px) {
-  #request.approved-view {
+  body[data-view="request"] #request.approved-view {
     height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px));
     overflow: hidden;
     display: flex !important;

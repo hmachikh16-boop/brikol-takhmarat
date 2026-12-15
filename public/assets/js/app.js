@@ -93,7 +93,7 @@ async function cloudPost(table, payload, options) {
 }
 
 function artisansSignature(rows) {
-  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews, a.featured, a.status]));
+  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews, a.featured, a.status, a.badges, a.verified]));
 }
 
 // جلب الحرفيين والتعليقات من القاعدة المشتركة فالسحابة
@@ -728,6 +728,9 @@ function renderAll() {
   renderSpecialties();
   renderHome();
   renderArtisans();
+  // الحرفي المقبول: نعاودو نرسمو بروفيلو ملي تبدل الداتا (بلا ما نمسو الفورم)
+  const app = myApplication();
+  if (state.screen === 'request' && app && app.status === 'approved') renderJoin();
 }
 
 function renderHome() {
