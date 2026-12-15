@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T01:10:56.251Z",
+  "generatedAt": "2026-12-15T01:11:16.275Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -97,13 +97,13 @@
       "neighborhood": "فيلاج النيلو",
       "experience": 5,
       "competence": 3,
-      "reputation": 3,
-      "reviews": 1,
+      "reputation": 0,
+      "reviews": 0,
       "status": "available",
       "verified": 1,
       "bio": "سباغة المنازل",
       "created_at": "2026-12-14T21:09:12.902Z",
-      "updated_at": "2026-12-15T01:10:55.007Z"
+      "updated_at": "2026-12-15T01:11:15.047Z"
     }
   ],
   "cities": [
@@ -119,13 +119,5 @@
     "قرية بنيران",
     "قرية دقداق"
   ],
-  "reviews": [
-    {
-      "artisan_id": "592e6eb3-51d1-4708-9f28-a0a359331923",
-      "user_name": "شيخ",
-      "rating": 3,
-      "comment": "جميل",
-      "created_at": "2026-12-15T01:10:55.351248+00:00"
-    }
-  ]
+  "reviews": []
 }
