@@ -1222,17 +1222,18 @@ function renderJoin() {
     </span>`;
 
   if (approved) {
+    const myArtisan = state.artisans.find((x) => x.id === app.artisan_id)
+      || state.artisans.find((x) => x.name === userName());
+    const artisanId = myArtisan ? myArtisan.id : app.artisan_id;
     $('#request')?.classList.add('approved-view');
     area.innerHTML = renderArtisanProfile(app);
-    $('#join-view-profile')?.addEventListener('click', () => openArtisan(app.artisan_id));
+    $('#join-view-profile')?.addEventListener('click', () => openArtisan(artisanId));
     $('#artisan-share')?.addEventListener('click', () => {
-      const a = state.artisans.find((x) => x.id === app.artisan_id);
-      const text = `🔨 ${a ? a.name : (userName() || 'حرفي')}${a ? ' - ' + a.specialty : ''}${a && a.city ? ' - ' + a.city : ''}\nمن بريكول تخمارت`;
+      const text = `🔨 ${myArtisan ? myArtisan.name : (userName() || 'حرفي')}${myArtisan ? ' - ' + myArtisan.specialty : ''}${myArtisan && myArtisan.city ? ' - ' + myArtisan.city : ''}\nمن بريكول تخمارت`;
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
     });
     $('#artisan-works-btn')?.addEventListener('click', () => {
-      const a = state.artisans.find((x) => x.id === app.artisan_id);
-      if (a) openWorks(a.id, a.name);
+      if (myArtisan) openWorks(myArtisan.id, myArtisan.name);
     });
 
     $$('#join-area .at').forEach((btn) => {
@@ -1276,8 +1277,11 @@ function renderJoin() {
   }
 
   function renderArtisanProfile(app) {
-    const artisan = state.artisans.find((x) => x.id === app.artisan_id) || null;
-    const myReviews = (state.reviews || []).filter((r) => r.artisan_id === app.artisan_id);
+    const artisan = state.artisans.find((x) => x.id === app.artisan_id)
+      || state.artisans.find((x) => x.name === userName())
+      || null;
+    const artisanId = artisan ? artisan.id : app.artisan_id;
+    const myReviews = (state.reviews || []).filter((r) => r.artisan_id === artisanId);
     const avgNum = myReviews.length
       ? myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length
       : Number(artisan ? artisan.reputation : 0) || 0;
@@ -1297,7 +1301,7 @@ function renderJoin() {
       ? Math.round((myReviews.filter((r) => Number(r.rating) >= 4).length / myReviews.length) * 100)
       : 0;
 
-    const works = (state.works || []).filter((w) => w.artisan_id === app.artisan_id);
+    const works = (state.works || []).filter((w) => w.artisan_id === artisanId);
     const serial = artisan ? String(parseInt(artisan.id.replace(/-/g, '').slice(0, 4), 16) % 1000).padStart(3, '0') : '000';
     const quote = QUOTES[new Date().getDate() % QUOTES.length];
     const celebratedKey = 'bricol_celebrated_' + app.id;
