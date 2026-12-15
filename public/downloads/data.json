@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:08:46.165Z",
+  "generatedAt": "2026-12-15T19:16:23.412Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -8,82 +8,82 @@
       {
         "label": "البناء",
         "emoji": "🧱",
-        "icon": "assets/icons/categories/construction.jpg"
+        "icon": "assets/icons/categories/construction.svg"
       },
       {
         "label": "الكهرباء",
         "emoji": "⚡",
-        "icon": "assets/icons/categories/electricity.jpg"
+        "icon": "assets/icons/categories/electricity.svg"
       },
       {
         "label": "السباكة",
         "emoji": "🔧",
-        "icon": "assets/icons/categories/plumbing.jpg"
+        "icon": "assets/icons/categories/plumbing.svg"
       },
       {
         "label": "الصباغة",
         "emoji": "🎨",
-        "icon": "assets/icons/categories/painting.jpg"
+        "icon": "assets/icons/categories/painting.svg"
       },
       {
         "label": "النجارة",
         "emoji": "🪚",
-        "icon": "assets/icons/categories/carpentry.jpg"
+        "icon": "assets/icons/categories/carpentry.svg"
       },
       {
         "label": "البلاط والزليج",
         "emoji": "🟦",
-        "icon": "assets/icons/categories/tiles.jpg"
+        "icon": "assets/icons/categories/tiles.svg"
       },
       {
         "label": "الجبص والديكور",
         "emoji": "🏛️",
-        "icon": "assets/icons/categories/plaster.jpg"
+        "icon": "assets/icons/categories/plaster.svg"
       },
       {
         "label": "الحدادة",
         "emoji": "⚒️",
-        "icon": "assets/icons/categories/blacksmith.jpg"
+        "icon": "assets/icons/categories/blacksmith.svg"
       },
       {
         "label": "الألمنيوم والزجاج",
         "emoji": "🪟",
-        "icon": "assets/icons/categories/aluminum.jpg"
+        "icon": "assets/icons/categories/aluminum.svg"
       },
       {
         "label": "التكييف والتبريد",
         "emoji": "❄️",
-        "icon": "assets/icons/categories/cooling.jpg"
+        "icon": "assets/icons/categories/cooling.svg"
       },
       {
         "label": "السقف والطين",
         "emoji": "🏠",
-        "icon": "assets/icons/categories/roofing.jpg"
+        "icon": "assets/icons/categories/roofing.svg"
       },
       {
         "label": "البستنة",
         "emoji": "🌿",
-        "icon": "assets/icons/categories/gardening.jpg"
+        "icon": "assets/icons/categories/gardening.svg"
       },
       {
         "label": "التنظيف",
         "emoji": "🧹",
-        "icon": "assets/icons/categories/cleaning.jpg"
+        "icon": "assets/icons/categories/cleaning.svg"
       },
       {
         "label": "النقل والمناولة",
         "emoji": "🚚",
-        "icon": "assets/icons/categories/transport.jpg"
+        "icon": "assets/icons/categories/transport.svg"
       },
       {
         "label": "حفر الآبار",
         "emoji": "⛏️",
-        "icon": "assets/icons/categories/wells.jpg"
+        "icon": "assets/icons/categories/wells.svg"
       },
       {
         "label": "التصليح العام",
         "emoji": "🛠️",
-        "icon": "assets/icons/categories/general.jpg"
+        "icon": "assets/icons/categories/general.svg"
       }
     ],
     "badges": [
