@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T16:54:00.646Z",
+  "generatedAt": "2026-12-15T17:22:03.407Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -176,12 +176,12 @@
       "reputation": 0,
       "reviews": 0,
       "status": "available",
-      "verified": 1,
+      "verified": 0,
       "featured": 1,
       "badges": "",
       "bio": "تينيتاييا",
       "created_at": "2026-12-15T16:32:46.638Z",
-      "updated_at": "2026-12-15T16:53:59.398Z"
+      "updated_at": "2026-12-15T17:22:02.648Z"
     }
   ],
   "cities": [
