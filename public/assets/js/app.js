@@ -569,6 +569,7 @@ function setScreen(name) {
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'request') renderPending();
   if (name === 'home') startSpotlight();
+  if (name === 'services') startMarquee($('#specialty-grid'), 24);
 }
 
 function renderPending() {
@@ -600,6 +601,16 @@ function renderSpecialties() {
         <small>${count ? count + ' حرفي' : 'قريباً'}</small>
       </button>`;
   }).join('');
+
+  const grid = $('#specialty-grid');
+  if (isMobile()) {
+    // فالتليفون: بطاقات كبار كيدورو بحال الرئيسية
+    grid.classList.add('marquee');
+    grid.innerHTML += grid.innerHTML;
+    startMarquee(grid, 24);
+  } else {
+    grid.classList.remove('marquee');
+  }
 
   const chips = [`<button type="button" class="chip ${state.specialty ? '' : 'active'}" data-specialty="">الكل</button>`];
   state.specialties.forEach((s) => {
@@ -723,7 +734,7 @@ function renderHome() {
       featured.innerHTML = '';
       featured.classList.add('hidden');
       if (head) head.classList.add('hidden');
-      if (spotlightRAF) clearInterval(spotlightRAF);
+      if (featured._marquee) clearInterval(featured._marquee);
       return;
     }
     featured.classList.remove('hidden');
@@ -747,35 +758,34 @@ function renderHome() {
 // عرض شرائح دوّار للحرفيين المميزين
 let spotlightRAF = null;
 
-function startSpotlight() {
-  const track = $('#featured-artisans');
+// دوران متواصل بلا توقف (المحتوى خاصو يكون مكرر جوج مرات)
+function startMarquee(track, speed) {
   if (!track) return;
-  if (spotlightRAF) clearInterval(spotlightRAF);
-  const cards = [...track.querySelectorAll('.spot-card')];
-  if (cards.length < 4) return; // خاص جوج نسخ على الأقل
+  if (track._marquee) clearInterval(track._marquee);
   const loopWidth = track.scrollWidth / 2;
-  if (!loopWidth) return;
+  if (!loopWidth || track.children.length < 2) return;
 
-  const SPEED = 32; // بكسل فالثانية (بطيء)
-  const TICK = 40; // مللي ثانية
   let paused = false;
-
-  if (!track.dataset.spotBound) {
-    track.dataset.spotBound = '1';
+  if (!track.dataset.marqueeBound) {
+    track.dataset.marqueeBound = '1';
     track.addEventListener('pointerdown', () => { paused = true; }, { passive: true });
     window.addEventListener('pointerup', () => { paused = false; }, { passive: true });
     track.addEventListener('touchstart', () => { paused = true; }, { passive: true });
     track.addEventListener('touchend', () => { paused = false; }, { passive: true });
   }
 
-  spotlightRAF = setInterval(() => {
+  track._marquee = setInterval(() => {
     if (paused || document.hidden) return;
-    track.scrollLeft -= SPEED * (TICK / 1000);
+    track.scrollLeft -= speed * 0.04;
     // كمّلنا لفة كاملة؟ نرجعو بنفس الشكل بلا ما يبان
     if (Math.abs(track.scrollLeft) >= loopWidth) {
       track.scrollLeft += track.scrollLeft < 0 ? loopWidth : -loopWidth;
     }
-  }, TICK);
+  }, 40);
+}
+
+function startSpotlight() {
+  startMarquee($('#featured-artisans'), 32);
 }
 
 // ---------------------------------------------------------------------------

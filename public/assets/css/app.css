@@ -362,8 +362,35 @@ body::before {
 /* ---------- شبكة الخدمات ---------- */
 .specialty-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 12px;
+}
+
+@media (max-width: 760px) {
+  #specialty-grid.marquee {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 2px 10px;
+    scrollbar-width: none;
+  }
+
+  #specialty-grid.marquee::-webkit-scrollbar { display: none; }
+
+  #specialty-grid.marquee .specialty-card {
+    flex: none;
+    width: 150px;
+    padding: 20px 12px;
+    gap: 8px;
+  }
+
+  #specialty-grid.marquee .specialty-emoji {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+  }
+
+  #specialty-grid.marquee .specialty-card strong { font-size: 0.95rem; }
 }
 
 .specialty-card {
