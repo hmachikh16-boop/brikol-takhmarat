@@ -718,18 +718,26 @@ function renderHome() {
 
   const featured = $('#featured-artisans');
   if (featured) {
+    const head = document.querySelector('.home-featured-head');
     const rows = state.artisans
-      .slice()
-      .sort((a, b) =>
-        (b.featured ? 1 : 0) - (a.featured ? 1 : 0) ||
-        b.reputation - a.reputation || b.reviews - a.reviews)
+      .filter((a) => a.featured)
+      .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
       .slice(0, 50);
-    const hasFeatured = rows.some((a) => a.featured);
-    const title = $('#featured-title');
-    if (title) title.textContent = hasFeatured ? 'مميزين' : 'أحسن الحرفيين';
+
+    // ما كيبانش القسم كامل حتى نفعّلو «مميز» على شي حرفي
+    if (!rows.length) {
+      featured.innerHTML = '';
+      featured.classList.add('hidden');
+      if (head) head.classList.add('hidden');
+      clearInterval(spotlightTimer);
+      return;
+    }
+    featured.classList.remove('hidden');
+    if (head) head.classList.remove('hidden');
+
     featured.innerHTML = rows.map((a) => `
-      <button type="button" class="spot-card ${a.featured ? 'is-featured' : ''}" data-id="${esc(a.id)}">
-        ${a.featured ? '<span class="spot-badge">⭐ مميز</span>' : ''}
+      <button type="button" class="spot-card is-featured" data-id="${esc(a.id)}">
+        <span class="spot-badge">⭐ مميز</span>
         <span class="spot-avatar">${artisanAvatar(a)}</span>
         <strong>${esc(a.name)}</strong>
         <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
