@@ -115,6 +115,39 @@ create or replace view public.public_reviews as
 grant select on public.public_reviews to anon;
 
 -- ============================================================================
+-- حذف التقييم ديالي (فـ 5 دقايق فقط)
+-- ============================================================================
+create or replace function public.delete_my_rating(p_id uuid, p_device text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_artisan text;
+begin
+  select artisan_id into v_artisan
+  from public.ratings
+  where id = p_id
+    and device_id = p_device
+    and created_at > now() - interval '5 minutes';
+
+  if v_artisan is null then
+    return;
+  end if;
+
+  delete from public.ratings where id = p_id;
+
+  update public.artisans a
+  set reputation = coalesce((select round(avg(r.rating)::numeric, 1) from public.ratings r where r.artisan_id = a.id), 0),
+      reviews = (select count(*) from public.ratings r where r.artisan_id = a.id)
+  where a.id = v_artisan;
+end;
+$$;
+
+grant execute on function public.delete_my_rating(uuid, text) to anon;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).

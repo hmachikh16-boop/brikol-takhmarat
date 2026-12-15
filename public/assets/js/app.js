@@ -33,6 +33,7 @@ const LAST_SYNC_KEY = 'bricol_last_sync_at';
 const AUTO_SYNC_MS = 30000;
 const USER_NAME_KEY = 'bricol_user_name';
 const DEVICE_KEY = 'bricol_device_id';
+const MY_RATINGS_KEY = 'bricol_my_ratings';
 const PUBLIC_DATA_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/data.json';
 const PUBLIC_DATA_API = 'https://api.github.com/repos/hmachikh16-boop/brikol-takhmarat/contents/public/downloads/data.json';
 
@@ -418,6 +419,27 @@ function deviceId() {
   }
 }
 
+// تقييمي أنا: واحد لكل حرفي، قابل للحذف فـ 5 دقايق
+function myRatings() {
+  try { return JSON.parse(localStorage.getItem(MY_RATINGS_KEY) || '{}'); } catch { return {}; }
+}
+
+function myRatingFor(artisanId) {
+  return myRatings()[artisanId] || null;
+}
+
+function saveMyRating(artisanId, data) {
+  const all = myRatings();
+  all[artisanId] = data;
+  try { localStorage.setItem(MY_RATINGS_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+}
+
+function removeMyRating(artisanId) {
+  const all = myRatings();
+  delete all[artisanId];
+  try { localStorage.setItem(MY_RATINGS_KEY, JSON.stringify(all)); } catch { /* ignore */ }
+}
+
 function starsHtml(rating) {
   const pct = Math.max(0, Math.min(100, (Number(rating) || 0) / 5 * 100));
   return `<span class="stars" style="--pct:${pct}%" role="img" aria-label="${esc(rating)} من 5"><i></i></span>`;
@@ -742,7 +764,11 @@ function openArtisan(id) {
       <textarea id="rate-comment" rows="2" maxlength="400" placeholder="تعليق قصير (اختياري)"></textarea>
       <button class="btn btn-primary btn-block" type="button" id="rate-submit" disabled>ابعث التقييم</button>
       <button class="wa-rate" type="button" id="rate-wa">📲 ولا صيفطو فواتساب مباشرة</button>
+      <p class="rate-warning">⚠️ لا تفترِ ولا تكذب على حرفي — هاذي خبزة أولاده، والله سبحانه كيعاقب اللي كيكذب عليه.</p>
+      <p class="rate-note">يمكنك تغيير التعليق لمدة 5 دقائق فقط.</p>
     </div>
+
+    ${myRatingHtml(a)}
 
     <button class="link-btn" type="button" id="profile-complaint-btn" data-id="${esc(a.id)}" data-name="${esc(a.name)}">
       ⚠️ عندك شكوى على هاد الحرفي؟
@@ -769,6 +795,7 @@ function openArtisan(id) {
     });
   });
   $('#rate-submit').addEventListener('click', () => submitRating(a.id, selectedRating));
+  $('#delete-my-rating')?.addEventListener('click', () => deleteMyRating(a));
   $('#rate-wa').addEventListener('click', () => {
     const comment = ($('#rate-comment').value || '').trim();
     const text = [
@@ -791,8 +818,16 @@ async function submitRating(artisanId, rating) {
     openNamePrompt();
     return;
   }
+  if (myRatingFor(artisanId)) {
+    toast('راك قيمت هاد الحرفي — تقدر تحذف تقييمك من البروفيل', 'error');
+    return;
+  }
   const comment = ($('#rate-comment').value || '').trim();
+  const ratingId = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'r-' + Date.now() + '-' + Math.random().toString(16).slice(2);
   const payload = {
+    id: ratingId,
     artisan_id: artisanId,
     rating,
     comment,
@@ -803,18 +838,11 @@ async function submitRating(artisanId, rating) {
   const old = btn.textContent;
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
-  const ratedKey = 'bricol_rated_' + artisanId;
-  try {
-    if (localStorage.getItem(ratedKey)) {
-      toast('راك قيمت هاد الحرفي من قبل', 'error');
-      return;
-    }
-  } catch { /* ignore */ }
   try {
     const result = await api('/api/ratings', { method: 'POST', body: JSON.stringify(payload) });
     const i = state.artisans.findIndex((x) => x.id === artisanId);
     if (i > -1 && result.artisan) state.artisans[i] = result.artisan;
-    markRated(artisanId);
+    saveMyRating(artisanId, { id: null, at: Date.now(), rating, comment, cloud: false });
     addLocalReview(artisanId, rating, comment);
     renderArtisans();
     closeModal($('#artisan-modal'));
@@ -827,13 +855,12 @@ async function submitRating(artisanId, rating) {
         sent = true;
       } catch (cloudErr) {
         if (String(cloudErr.message).includes('409')) {
-          markRated(artisanId);
           toast('راك قيمت هاد الحرفي من قبل', 'error');
           return;
         }
       }
+      saveMyRating(artisanId, { id: ratingId, at: Date.now(), rating, comment, cloud: sent });
       if (sent) {
-        markRated(artisanId);
         addLocalReview(artisanId, rating, comment);
       } else {
         queueOffline('rating', payload);
@@ -854,8 +881,58 @@ async function submitRating(artisanId, rating) {
   }
 }
 
-function markRated(artisanId) {
-  try { localStorage.setItem('bricol_rated_' + artisanId, '1'); } catch { /* ignore */ }
+// تقييمي: كيبان مع إمكانية الحذف فـ 5 دقايق
+function myRatingHtml(a) {
+  const mine = myRatingFor(a.id);
+  if (!mine) return '';
+  const canDelete = (Date.now() - mine.at) < 5 * 60 * 1000;
+  return `<div class="my-rating">
+    <div class="my-rating-head">
+      <strong>تقييمك</strong>
+      <span class="stars-row">${starsHtml(mine.rating)}</span>
+    </div>
+    ${mine.comment ? `<p>${esc(mine.comment)}</p>` : ''}
+    ${canDelete
+      ? `<button class="link-btn danger" type="button" id="delete-my-rating">🗑 حذف التقييم</button>
+         <small>يمكنك تغيير التعليق لمدة 5 دقائق فقط.</small>`
+      : '<small>ما تقدرش تبدل التقييم من بعد 5 دقايق.</small>'}
+  </div>`;
+}
+
+async function deleteMyRating(artisan) {
+  const mine = myRatingFor(artisan.id);
+  if (!mine) return;
+  if ((Date.now() - mine.at) >= 5 * 60 * 1000) {
+    toast('ما تقدرش تحذف التقييم من بعد 5 دقايق', 'error');
+    return;
+  }
+  const btn = $('#delete-my-rating');
+  if (btn) btn.disabled = true;
+  try {
+    if (mine.id) {
+      const res = await fetch(cloudUrl('rpc/delete_my_rating'), {
+        method: 'POST',
+        headers: cloudHeaders(),
+        body: JSON.stringify({ p_id: mine.id, p_device: deviceId() }),
+      });
+      if (!res.ok) throw new Error('ما قدرناش نحذفو دابا');
+    }
+    // نحيدوه حتى من الطابور إلا كان مازال ما تصيفطش
+    writeOutbox(readOutbox().filter((item) =>
+      !(item.type === 'rating' && item.payload && item.payload.artisan_id === artisan.id)));
+    removeMyRating(artisan.id);
+    state.reviews = state.reviews.filter((r) =>
+      !(r.artisan_id === artisan.id &&
+        r.user_name === (userName() || 'مستخدم') &&
+        Number(r.rating) === Number(mine.rating) &&
+        (r.comment || '') === (mine.comment || '')));
+    closeModal($('#artisan-modal'));
+    toast('تحذف تقييمك', 'success');
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function addLocalReview(artisanId, rating, comment) {
