@@ -179,8 +179,8 @@ async function checkUpdates(manual = false) {
       if (manual) {
         await dialog.showMessageBox(win, {
           type: 'info',
-          message: 'ما كاين حتى إصدار منشور دابا.',
-          detail: 'من بعد ما يتنشر إصدار جديد فـ GitHub، غادي تقدر تحدّث من هنا.',
+          message: 'ما كاين حتى إصدار منشور دروك.',
+          detail: 'من بعد ما يتنشر إصدار جديد فـ GitHub، راح تقدر تحدّث من هنا.',
         });
       }
       return;

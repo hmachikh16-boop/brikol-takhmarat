@@ -64,7 +64,7 @@ async function api(path, options = {}) {
       ...options,
     });
   } catch {
-    const err = new Error('ما قدرناش نوصلو دابا');
+    const err = new Error('ما قدرناش نوصلو دروك');
     err.offline = true;
     throw err;
   }
@@ -763,7 +763,7 @@ function openArtisan(id) {
       </div>
       <textarea id="rate-comment" rows="2" maxlength="400" placeholder="تعليق قصير (اختياري)"></textarea>
       <button class="btn btn-primary btn-block" type="button" id="rate-submit" disabled>ابعث التقييم</button>
-      <button class="wa-rate" type="button" id="rate-wa">📲 ولا صيفطو فواتساب مباشرة</button>
+      <button class="wa-rate" type="button" id="rate-wa">📲 ولا بعثو فواتساب مباشرة</button>
       <p class="rate-warning">⚠️ لا تفترِ ولا تكذب على حرفي — هاذي خبزة أولاده، والله سبحانه كيعاقب اللي كيكذب عليه.</p>
       <p class="rate-note">يمكنك تغيير التعليق لمدة 5 دقائق فقط.</p>
     </div>
@@ -868,7 +868,7 @@ async function submitRating(artisanId, rating) {
       applyLocalRating(artisanId, rating);
       closeModal($('#artisan-modal'));
       toast(
-        sent ? 'تسجل تقييمك وتصيفط للسحابة 🌟' : 'تسجل تقييمك فالتليفون — راح يتصيفط ملي يرجع الإنترنت',
+        sent ? 'تسجل تقييمك وتبعث للسحابة 🌟' : 'تسجل تقييمك في التيليفون — راح يتبعث ملي يرجع الإنترنت',
         sent ? 'success' : 'error',
         5200
       );
@@ -915,7 +915,7 @@ async function deleteMyRating(artisan) {
         headers: cloudHeaders(),
         body: JSON.stringify({ p_id: mine.id, p_device: deviceId() }),
       });
-      if (!res.ok) throw new Error('ما قدرناش نحذفو دابا');
+      if (!res.ok) throw new Error('ما قدرناش نحذفو دروك');
     }
     // نحيدوه حتى من الطابور إلا كان مازال ما تصيفطش
     writeOutbox(readOutbox().filter((item) =>
@@ -983,7 +983,7 @@ async function submitComplaint(e) {
   [nameEl, phoneEl, msgEl].forEach((el) => el.classList.remove('invalid'));
   if (data.client_name.length < 2) { nameEl.classList.add('invalid'); return toast('كتب سميتك', 'error'); }
   if (!PHONE_RE.test(data.client_phone)) { phoneEl.classList.add('invalid'); return toast('رقم التيليفون ماشي صحيح', 'error'); }
-  if (data.message.length < 10) { msgEl.classList.add('invalid'); return toast('وصف الشكوى ديالك', 'error'); }
+  if (data.message.length < 10) { msgEl.classList.add('invalid'); return toast('وصف الشكوى تاعك', 'error'); }
 
   const btn = $('#complaint-submit');
   const old = btn.textContent;
@@ -993,7 +993,7 @@ async function submitComplaint(e) {
     await api('/api/complaints', { method: 'POST', body: JSON.stringify(data) });
     form.reset();
     closeModal($('#complaint-modal'));
-    toast('توصلنا بالشكوى ديالك، راح نراجعوها', 'success', 4200);
+    toast('وصلتنا الشكوى تاعك، راح نراجعوها', 'success', 4200);
   } catch (err) {
     if (err.offline) {
       let sent = false;
@@ -1012,7 +1012,7 @@ async function submitComplaint(e) {
       form.reset();
       closeModal($('#complaint-modal'));
       toast(
-        sent ? 'تبعثت الشكوى للسحابة' : 'تسجلت الشكوى فالتليفون — راح تتصيفط ملي يرجع الإنترنت',
+        sent ? 'تبعثت الشكوى للسحابة' : 'تسجلت الشكوى في التيليفون — راح تتبعث ملي يرجع الإنترنت',
         sent ? 'success' : 'error',
         5200
       );
@@ -1074,7 +1074,7 @@ async function submitRequest(e) {
     await api('/api/requests', { method: 'POST', body: JSON.stringify(data) });
     form.reset();
     closeModal($('#request-modal'));
-    toast('وصلنا الطلب ديالك! راح نتواصلو معاك قريب.', 'success', 4200);
+    toast('وصلنا الطلب تاعك! راح نتواصلو معاك قريب.', 'success', 4200);
   } catch (err) {
     if (err.offline) {
       let sent = false;
@@ -1209,7 +1209,7 @@ function bindEvents() {
     const artisan = form.elements.artisan_name.value || '';
     if (message.length < 10) {
       form.elements.message.classList.add('invalid');
-      toast('وصف الشكوى ديالك', 'error');
+      toast('وصف الشكوى تاعك', 'error');
       return;
     }
     const text = [

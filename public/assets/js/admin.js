@@ -308,12 +308,12 @@ function renderOverview() {
     },
     {
       icon: ICONS.check, value: s.artisans.verified, label: 'حرفي موثق',
-      hint: `من أصل ${s.artisans.total} فالمنصة`,
+      hint: `من أصل ${s.artisans.total} في المنصة`,
       tint: 'rgba(34,211,238,.3)', solid: '#22d3ee',
     },
     {
       icon: ICONS.msg, value: s.requests.new, label: 'طلب جديد',
-      hint: `${s.requests.total} طلب فالمجموع`,
+      hint: `${s.requests.total} طلب في المجموع`,
       tint: 'rgba(251,191,36,.3)', solid: '#fbbf24',
     },
     {
@@ -323,7 +323,7 @@ function renderOverview() {
     },
     {
       icon: ICONS.shield, value: s.complaints.new, label: 'شكوى جديدة',
-      hint: `${s.complaints.total} شكوى فالمجموع`,
+      hint: `${s.complaints.total} شكوى في المجموع`,
       tint: 'rgba(251,113,133,.28)', solid: '#fb7185',
     },
   ];
@@ -1107,7 +1107,7 @@ function bindEvents() {
     if (!row) return;
     const ok = await confirmDialog({
       title: 'حذف التقييم',
-      message: 'واش متأكد تحب تحذف هاد التقييم؟ غادي تتحسب السمعة من جديد.',
+      message: 'واش متأكد تحب تحذف هاد التقييم؟ راح تتحسب السمعة من جديد.',
       confirmLabel: 'حذف',
     });
     if (!ok) return;

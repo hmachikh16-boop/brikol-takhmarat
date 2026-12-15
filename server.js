@@ -553,7 +553,7 @@ route('POST', /^\/api\/complaints$/, async (req, res) => {
   const errors = [];
   if (clientName.length < 2) errors.push('كتب سميتك');
   if (!/^\+?[0-9][0-9\s\-()]{5,19}$/.test(clientPhone)) errors.push('رقم التيليفون ماشي صحيح');
-  if (message.length < 10) errors.push('وصف الشكوى ديالك (10 حروف على الأقل)');
+  if (message.length < 10) errors.push('وصف الشكوى تاعك (10 حروف على الأقل)');
   if (errors.length) return sendError(res, 422, errors[0], { errors });
 
   const artisanId = str(body.artisan_id, 64);
@@ -877,7 +877,7 @@ async function publishDataNow(payload, options) {
   return {
     ok: true,
     uploaded: true,
-    message: 'تنشرت الداتا — التطبيق غادي يشوفها أوتوماتيكياً',
+    message: 'تنشرت الداتا — التطبيق راح يشوفها أوتوماتيكياً',
     details: output.trim().slice(-400),
   };
 }
@@ -1199,7 +1199,7 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     if (err instanceof HttpError) return sendError(res, err.status, err.message);
     console.error('[server error]', err);
-    sendError(res, 500, 'وقع مشكل داخلي فالسيرفر');
+    sendError(res, 500, 'وقع مشكل داخلي في السيرفر');
   }
 });
 
