@@ -1185,9 +1185,26 @@ function renderJoin() {
   const area = $('#join-area');
   if (!me || !area) return;
 
+  const LEVELS = [
+    { min: 0, name: 'مبتدئ', icon: '🌱' },
+    { min: 6, name: 'محترف', icon: '🔧' },
+    { min: 16, name: 'خبير', icon: '🏅' },
+    { min: 40, name: 'أسطورة', icon: '👑' },
+  ];
+
+  const QUOTES = [
+    'السمية الحسنة خبزة أولادك.',
+    'الأمانة مفتاح الرزق.',
+    'الحرفة الشريفة ما تعرف العطلة.',
+    'الصبر مفتاح الفرج.',
+    'كل خدمة مليحة كترجع ليك.',
+    'خير الكسب ما كان من يدك.',
+  ];
+
   const name = userName() || 'مستخدم';
   const app = myApplication();
   const approved = !!(app && app.status === 'approved');
+  if (!approved) $('#request')?.classList.remove('approved-view');
 
   me.innerHTML = `
     <span class="avatar ${palette(name)}" aria-hidden="true">${esc(initials(name))}</span>
@@ -1202,69 +1219,25 @@ function renderJoin() {
     </span>`;
 
   if (approved) {
-    const artisan = state.artisans.find((x) => x.id === app.artisan_id) || null;
-    const myReviews = (state.reviews || []).filter((r) => r.artisan_id === app.artisan_id);
-    const avgNum = myReviews.length
-      ? myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length
-      : Number(artisan ? artisan.reputation : 0) || 0;
-    const avg = avgNum.toFixed(1);
-    const allBadges = (state.meta && state.meta.badges) || [];
-    const badges = String((artisan && artisan.badges) || '')
-      .split(',')
-      .filter(Boolean)
-      .map((key) => allBadges.find((b) => b.key === key))
-      .filter(Boolean);
-    const motivate = motivateFor(avgNum, myReviews.length);
-
-    area.innerHTML = `
-      <div class="artisan-hero">
-        <div class="ah-glow" aria-hidden="true"></div>
-        <div class="ah-head">
-          ${artisan ? artisanAvatar(artisan) : ''}
-          <div class="ah-id">
-            <h3>${esc((artisan && artisan.name) || userName() || 'حرفي')}</h3>
-            <span class="ah-role">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
-              حرفي
-            </span>
-            <small>${esc((artisan && artisan.specialty) || '')}${artisan && artisan.city ? ' · ' + esc(artisan.city) : ''}</small>
-          </div>
-        </div>
-        <div class="ah-rating">
-          <strong>${avg}</strong>
-          ${starsHtml(avgNum)}
-          <span>(${myReviews.length} تقييم)</span>
-        </div>
-        ${badges.length ? `<div class="ah-badges">${badges.map((b) => `<span class="ah-badge">${b.emoji} ${esc(b.label)}</span>`).join('')}</div>` : ''}
-        ${app.artisan_id ? '<button class="ah-btn" type="button" id="join-view-profile">شوف بروفيلك العام ←</button>' : ''}
-      </div>
-
-      <div class="motivate-card">
-        <span class="motivate-icon" aria-hidden="true">${motivate.emoji}</span>
-        <div>
-          <strong>${motivate.title}</strong>
-          <p>${motivate.text}</p>
-        </div>
-      </div>
-
-      <div class="my-ratings">
-        <h4>تقييماتك</h4>
-        ${myReviews.length
-          ? myReviews.slice(0, 5).map((r) => `
-            <div class="review-row">
-              <span class="review-avatar" aria-hidden="true">${esc(initials(r.user_name || '؟'))}</span>
-              <div class="review-body">
-                <div class="review-head">
-                  <strong>${esc(r.user_name || 'مستخدم')}</strong>
-                  <small>${relTime(r.created_at)}</small>
-                </div>
-                <span class="stars-row">${starsHtml(r.rating)}</span>
-                ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
-              </div>
-            </div>`).join('')
-          : '<p class="reviews-empty">ما كاين حتى تقييم بعد.</p>'}
-      </div>`;
+    $('#request')?.classList.add('approved-view');
+    area.innerHTML = renderArtisanProfile(app);
     $('#join-view-profile')?.addEventListener('click', () => openArtisan(app.artisan_id));
+    $('#artisan-share')?.addEventListener('click', () => {
+      const a = state.artisans.find((x) => x.id === app.artisan_id);
+      const text = `🔨 ${a ? a.name : (userName() || 'حرفي')}${a ? ' - ' + a.specialty : ''}${a && a.city ? ' - ' + a.city : ''}\nمن بريكول تخمارت`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    });
+    $('#artisan-works-btn')?.addEventListener('click', () => {
+      const a = state.artisans.find((x) => x.id === app.artisan_id);
+      if (a) openWorks(a.id, a.name);
+    });
+
+    $$('#join-area .at').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $$('#join-area .at').forEach((b) => b.classList.toggle('active', b === btn));
+        $$('#join-area .ap').forEach((p) => p.classList.toggle('active', p.dataset.apanel === btn.dataset.atab));
+      });
+    });
     return;
   }
 
@@ -1273,6 +1246,147 @@ function renderJoin() {
     if (average >= 4.5) return { emoji: '🌟', title: 'سمعتك ممتازة', text: 'الناس راضيين على خدمتك — كمّل هكذا!' };
     if (average >= 3) return { emoji: '💪', title: 'خدمة مزيانة', text: 'ردود الناس مزيانة. ردّ على الملاحظات باش توصل للأعلى.' };
     return { emoji: '🎯', title: 'فرصة للتحسين', text: 'شوف التعليقات وحدّث خدمتك — السمية الحسنة خبزة أولادك.' };
+  }
+
+  function artisanLevel(reviewsCount, experience) {
+    const score = reviewsCount * 2 + Number(experience || 0);
+    let i = 0;
+    for (let k = 0; k < LEVELS.length; k++) if (score >= LEVELS[k].min) i = k;
+    const current = LEVELS[i];
+    const next = LEVELS[i + 1] || null;
+    const progress = next
+      ? Math.min(100, Math.round(((score - current.min) / (next.min - current.min)) * 100))
+      : 100;
+    return { score, current, next, progress };
+  }
+
+  function renderArtisanProfile(app) {
+    const artisan = state.artisans.find((x) => x.id === app.artisan_id) || null;
+    const myReviews = (state.reviews || []).filter((r) => r.artisan_id === app.artisan_id);
+    const avgNum = myReviews.length
+      ? myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length
+      : Number(artisan ? artisan.reputation : 0) || 0;
+    const avg = avgNum.toFixed(1);
+    const allBadges = (state.meta && state.meta.badges) || [];
+    const owned = String((artisan && artisan.badges) || '').split(',').filter(Boolean);
+    const nextBadge = allBadges.find((b) => !owned.includes(b.key)) || null;
+    const level = artisanLevel(myReviews.length, artisan ? artisan.experience : 0);
+    const motivate = motivateFor(avgNum, myReviews.length);
+
+    const sameCity = state.artisans.filter((a) => artisan && a.city === artisan.city);
+    const rank = artisan
+      ? sameCity.slice().sort((a, b) => b.reputation - a.reputation).findIndex((a) => a.id === artisan.id) + 1
+      : 0;
+
+    const satisfied = myReviews.length
+      ? Math.round((myReviews.filter((r) => Number(r.rating) >= 4).length / myReviews.length) * 100)
+      : 0;
+
+    const works = (state.works || []).filter((w) => w.artisan_id === app.artisan_id);
+    const serial = artisan ? String(parseInt(artisan.id.replace(/-/g, '').slice(0, 4), 16) % 1000).padStart(3, '0') : '000';
+    const quote = QUOTES[new Date().getDate() % QUOTES.length];
+    const celebratedKey = 'bricol_celebrated_' + app.id;
+    const showConfetti = !localStorage.getItem(celebratedKey);
+    if (showConfetti) {
+      try { localStorage.setItem(celebratedKey, '1'); } catch { /* ignore */ }
+    }
+
+    return `
+      ${showConfetti ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i class="cf cf-${i % 7}"></i>`).join('')}</div>` : ''}
+
+      <div class="member-card">
+        <div class="mc-shine" aria-hidden="true"></div>
+        <div class="mc-top">
+          <span class="mc-logo">
+            <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0e7a5f"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
+          </span>
+          <span class="mc-brand">بريكول تخمارت</span>
+          <span class="mc-serial">N° ${serial}</span>
+        </div>
+        <div class="mc-body">
+          <span class="mc-avatar">${artisan ? artisanAvatar(artisan) : ''}</span>
+          <div class="mc-id">
+            <strong>${esc((artisan && artisan.name) || userName() || 'حرفي')}</strong>
+            <small>${esc((artisan && artisan.specialty) || '')}${artisan && artisan.city ? ' · ' + esc(artisan.city) : ''}</small>
+          </div>
+          <span class="mc-medal" title="حرفي معتمد">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
+          </span>
+        </div>
+        <div class="mc-bottom">
+          <span>حرفي معتمد</span>
+          <span class="mc-chip" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="level-card">
+        <div class="level-head">
+          <span class="level-icon">${level.current.icon}</span>
+          <div class="level-info">
+            <strong>${level.current.name}</strong>
+            <small>${level.next ? 'باقي ' + (level.next.min - level.score) + ' نقطة باش توصل ' + level.next.name : 'وصلت لأعلى مستوى 👑'}</small>
+          </div>
+          <span class="level-score">${level.score}</span>
+        </div>
+        <div class="level-bar"><span style="width:${level.progress}%"></span></div>
+      </div>
+
+      <div class="profile-stats-grid">
+        <div class="psg-item">
+          <span class="rate-ring" style="--pct:${Math.round((avgNum / 5) * 100)}%"><span>${avg}</span></span>
+          <small>المعدل</small>
+        </div>
+        <div class="psg-item"><strong>${myReviews.length}</strong><small>تقييم</small></div>
+        <div class="psg-item"><strong>${satisfied}%</strong><small>رضا</small></div>
+        <div class="psg-item"><strong>${rank ? '#' + rank : '-'}</strong><small>في مدينتك</small></div>
+      </div>
+
+      <p class="motivate-line"><span aria-hidden="true">${motivate.emoji}</span> ${motivate.text}</p>
+
+      <div class="artisan-tabs" role="tablist">
+        <button class="at active" type="button" data-atab="reviews">التقييمات</button>
+        <button class="at" type="button" data-atab="badges">الامتيازات</button>
+        <button class="at" type="button" data-atab="works">الأعمال</button>
+      </div>
+      <div class="artisan-panels">
+        <div class="ap active" data-apanel="reviews">
+          ${myReviews.length
+            ? myReviews.slice(0, 3).map((r) => `
+              <div class="review-row">
+                <span class="review-avatar" aria-hidden="true">${esc(initials(r.user_name || '؟'))}</span>
+                <div class="review-body">
+                  <div class="review-head">
+                    <strong>${esc(r.user_name || 'مستخدم')}</strong>
+                    <small>${relTime(r.created_at)}</small>
+                  </div>
+                  <span class="stars-row">${starsHtml(r.rating)}</span>
+                  ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
+                </div>
+              </div>`).join('')
+            : '<p class="reviews-empty">ما كاين حتى تقييم بعد.</p>'}
+        </div>
+
+        <div class="ap" data-apanel="badges">
+          ${allBadges.length
+            ? `<div class="ach-grid">
+                ${allBadges.map((b) => owned.includes(b.key)
+                  ? `<span class="ach on">${b.emoji} ${esc(b.label)}</span>`
+                  : `<span class="ach locked">🔒 ${esc(b.label)}</span>`).join('')}
+              </div>
+              ${nextBadge ? `<p class="ach-next">الامتياز القادم: <b>${nextBadge.emoji} ${esc(nextBadge.label)}</b></p>` : '<p class="ach-next">عندك كل الامتيازات 🎉</p>'}`
+            : '<p class="reviews-empty">ما كاين حتى امتياز.</p>'}
+        </div>
+
+        <div class="ap" data-apanel="works">
+          ${works.length
+            ? `<div class="works-thumbs">${works.slice(0, 2).map((w) => `<img src="${esc(w.url)}" alt="" loading="lazy">`).join('')}</div>`
+            : '<p class="works-empty">ما عندك حتى صورة تاع الخدمة — زيدها في اللوحة باش الناس يثقو فيك أكثر.</p>'}
+          <button class="share-btn" type="button" id="artisan-share">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4Z"/></svg>
+            شارك بروفيلك في واتساب
+          </button>
+        </div>
+      </div>`;
   }
 
   if (app && app.status === 'new') {
