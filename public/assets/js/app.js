@@ -562,6 +562,7 @@ document.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------------------
 function setScreen(name) {
   state.screen = name;
+  document.body.dataset.screen = name;
   $$('[data-screen]').forEach((el) => el.classList.toggle('screen-active', el.dataset.screen === name));
   $$('.bottom-nav [data-tab]').forEach((el) => el.classList.toggle('active', el.dataset.tab === name));
   try { history.replaceState(null, '', '#' + name); } catch { /* ignore */ }
