@@ -125,6 +125,11 @@ db.exec(`
 
 const nowIso = () => new Date().toISOString();
 
+// ترحيل: عمود source باش نعرفو التقييمات اللي جاو من السحابة
+try {
+  db.exec("ALTER TABLE ratings ADD COLUMN source TEXT NOT NULL DEFAULT ''");
+} catch { /* العمود موجود من قبل */ }
+
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : null;
@@ -1028,13 +1033,23 @@ async function cloudPullFeedback() {
     const requests = await get('requests?select=*&order=created_at.asc');
 
     const insertRating = db.prepare(`
-      INSERT OR IGNORE INTO ratings (id, artisan_id, device_id, user_name, rating, comment, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR IGNORE INTO ratings (id, artisan_id, device_id, user_name, rating, comment, created_at, updated_at, source)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'cloud')
     `);
     const touched = new Set();
     for (const r of ratings) {
       const res = insertRating.run(r.id, r.artisan_id, r.device_id || '', r.user_name || '', r.rating, r.comment || '', r.created_at || nowIso(), r.updated_at || nowIso());
       if (res.changes) touched.add(r.artisan_id);
+    }
+
+    // حذف التقييمات اللي تحيدو من السحابة (بحال الحذف من التطبيق فـ 5 دقايق)
+    const remoteIds = new Set(ratings.map((r) => r.id));
+    const localCloud = db.prepare("SELECT id, artisan_id FROM ratings WHERE source = 'cloud'").all();
+    for (const r of localCloud) {
+      if (!remoteIds.has(r.id)) {
+        db.prepare('DELETE FROM ratings WHERE id = ?').run(r.id);
+        touched.add(r.artisan_id);
+      }
     }
     for (const artisanId of touched) {
       const stats = db.prepare('SELECT AVG(rating) AS avg, COUNT(*) AS n FROM ratings WHERE artisan_id = ?').get(artisanId);
