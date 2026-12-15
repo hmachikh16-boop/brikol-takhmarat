@@ -1153,9 +1153,15 @@ function myApplication() {
 let resolvedArtisan = null;
 
 function findMyArtisan(app) {
+  const name = normalizeText(userName());
+  const nameMatch = (x) => name && (
+    normalizeText(x.name) === name ||
+    normalizeText(x.name).includes(name) ||
+    name.includes(normalizeText(x.name))
+  );
   return state.artisans.find((x) => x.id === app.artisan_id)
-    || state.artisans.find((x) => x.name === userName())
-    || (resolvedArtisan && (resolvedArtisan.id === app.artisan_id || resolvedArtisan.name === userName()) ? resolvedArtisan : null)
+    || state.artisans.find(nameMatch)
+    || (resolvedArtisan && (resolvedArtisan.id === app.artisan_id || nameMatch(resolvedArtisan)) ? resolvedArtisan : null)
     || null;
 }
 
@@ -1163,7 +1169,7 @@ async function resolveMyArtisanFromCloud(app) {
   if (!CLOUD || !CLOUD.url || !CLOUD.key) return;
   const urls = [];
   if (app && app.artisan_id) urls.push('artisans?id=eq.' + encodeURIComponent(app.artisan_id) + '&select=*');
-  if (userName()) urls.push('artisans?name=eq.' + encodeURIComponent(userName()) + '&select=*');
+  if (userName()) urls.push('artisans?name=ilike.*' + encodeURIComponent(userName()) + '*&select=*');
   for (const u of urls) {
     try {
       const res = await fetch(cloudUrl(u), { headers: cloudHeaders(), cache: 'no-store' });
@@ -1250,11 +1256,20 @@ function renderJoin() {
         : 'مستخدم'}
     </span>`;
 
+  const diag = `
+    <p class="diag-line">
+      السحابة: ${CLOUD && CLOUD.url ? 'مربوطة' : 'لا'} ·
+      حرفيين: ${state.artisans.length} ·
+      الاسم: ${esc(userName() || '-')} ·
+      الحرفي: ${esc(String((app && app.artisan_id) || '-').slice(0, 8))} ·
+      الحالة: ${esc(app ? app.status : '-')}
+    </p>`;
+
   if (approved) {
     const myArtisan = findMyArtisan(app);
     const artisanId = myArtisan ? myArtisan.id : app.artisan_id;
     $('#request')?.classList.add('approved-view');
-    area.innerHTML = renderArtisanProfile(app);
+    area.innerHTML = renderArtisanProfile(app) + diag;
     $('#join-view-profile')?.addEventListener('click', () => openArtisan(artisanId));
     $('#artisan-share')?.addEventListener('click', () => {
       const text = `🔨 ${myArtisan ? myArtisan.name : (userName() || 'حرفي')}${myArtisan ? ' - ' + myArtisan.specialty : ''}${myArtisan && myArtisan.city ? ' - ' + myArtisan.city : ''}\nمن بريكول تخمارت`;
@@ -1454,7 +1469,7 @@ function renderJoin() {
         <span class="join-icon">⏳</span>
         <h3>طلبك في المراجعة</h3>
         <p>تبعثنا طلبك${app.at ? ' ' + relTime(new Date(app.at).toISOString()) : ''}. راح نراجعوه ونرد عليك.</p>
-      </div>`;
+      </div>` + diag;
     return;
   }
 
@@ -1476,7 +1491,7 @@ function renderJoin() {
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">أرسل الطلب</button>
       </div>
-    </form>`;
+    </form>` + diag;
 }
 
 async function submitJoin(e) {
