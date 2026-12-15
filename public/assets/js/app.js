@@ -555,6 +555,23 @@ function lockImg() {
   return '<img class="badge-img lock-img" src="assets/icons/badges/lock.svg" alt="" loading="lazy">';
 }
 
+// شنو خاص باش تربح كل امتياز + تقدّم محسوب من داتا الحرفي
+const BADGE_HINTS = {
+  trusted: { hint: 'اطلب التوثيق من إدارة بريكول تخمارت.' },
+  top_rated: { hint: 'وصل لمعدل 4.5 على الأقل مع 5 تقييمات.' },
+  fast: { hint: 'رد بسرعة على 10 طلبات خدمة.' },
+  professional: { hint: 'انشر 3 صور لأعمالك.' },
+  loyal: { hint: 'كن نشط فالتطبيق 7 أيام متتالية.' },
+  quality: { hint: 'حافظ على رضا 90% على الأقل.' },
+};
+
+function badgeProgress(key, ctx) {
+  if (key === 'top_rated') return Math.min(ctx.reviews, 5) + '/5';
+  if (key === 'professional') return Math.min(ctx.works, 3) + '/3';
+  if (key === 'quality') return ctx.satisfied + '%';
+  return '';
+}
+
 // صورة الحرفي = أيقونة الخدمة اللي كيقدم (ولا الحروف الأولى إلا ما كانتش)
 function artisanAvatar(a, extra = '') {
   const s = state.specialties.find((x) => x.label === a.specialty);
@@ -749,13 +766,13 @@ function renderArtisans() {
             <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
             ${a.city ? `<span>${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
           </div>
+          <div class="stars-row">
+            ${starsHtml(a.reputation)}
+            <span class="rating-num">${Number(a.reputation).toFixed(1)}</span>
+            <span class="reviews-count">(${a.reviews})</span>
+          </div>
         </div>
         ${statusHtml(a.status)}
-      </div>
-      <div class="stars-row">
-        ${starsHtml(a.reputation)}
-        <span class="rating-num">${Number(a.reputation).toFixed(1)}</span>
-        <span class="reviews-count">(${a.reviews} تقييم)</span>
       </div>
       <div class="artisan-tags">
         <span class="tag">كفاءة ${a.competence}/5</span>
@@ -1305,20 +1322,74 @@ function renderJoin() {
         : 'مستخدم'}
     </span>`;
 
-  const diag = `
+  // سطر التشخيص مخفي بال-default — غير ضغط مطوّل على شعار البطاقة كيظهره
+  const devDiag = localStorage.getItem('bricol_dev_diag') === '1';
+  const diag = devDiag ? `
     <p class="diag-line">
       السحابة: ${CLOUD && CLOUD.url ? 'مربوطة' : 'لا'} ·
       حرفيين: ${state.artisans.length} ·
       الاسم: ${esc(userName() || '-')} ·
       الحرفي: ${esc(String((app && app.artisan_id) || '-').slice(0, 8))} ·
       الحالة: ${esc(app ? app.status : '-')}
-    </p>`;
+    </p>` : '';
 
   if (approved) {
     const myArtisan = findMyArtisan(app);
     const artisanId = myArtisan ? myArtisan.id : app.artisan_id;
     $('#request')?.classList.add('approved-view');
     area.innerHTML = renderArtisanProfile(app) + diag;
+
+    // فتح صورة العمل بملء الشاشة
+    if (!window.__workLightboxReady) {
+      const lb = document.createElement('div');
+      lb.id = 'work-lightbox';
+      lb.className = 'work-lightbox';
+      lb.innerHTML = '<button class="wl-close" type="button" aria-label="إغلاق">×</button><img alt="">';
+      document.body.appendChild(lb);
+      lb.addEventListener('click', (e) => {
+        if (e.target === lb || e.target.classList.contains('wl-close')) lb.classList.remove('open');
+      });
+      window.__workLightboxReady = true;
+    }
+    $$('#join-area .work-thumb').forEach((b) => b.addEventListener('click', () => {
+      const lb = $('#work-lightbox');
+      lb.querySelector('img').src = b.dataset.work;
+      lb.classList.add('open');
+    }));
+
+    // عرض كل التقييمات / أول تقييم
+    $('#reviews-more')?.addEventListener('click', () => {
+      const panel = $('#reviews-more').closest('.ap');
+      panel.classList.remove('collapsed');
+      $('#reviews-more').remove();
+    });
+    $('#rate-first')?.addEventListener('click', () => {
+      toast('التقييم كيبان فصفحة الحرفي اللي خدمك', 'info');
+    });
+
+    //طلب خدمة عبر واتساب
+    $('#artisan-request-service')?.addEventListener('click', () => {
+      const digits = String((myArtisan && myArtisan.phone) || '').replace(/[^\d]/g, '').replace(/^0/, '213');
+      if (!digits) return toast('ما كاينش رقم واتساب لهاد الحرفي', 'error');
+      const msg = 'السلام عليكم، بغيت نطلب خدمتكم عبر بريكول تخمارت.';
+      window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg), '_blank');
+    });
+
+    // تبديل سطر التشخيص بضغط مطوّل على شعار البطاقة
+    let diagTimer = null;
+    const logo = $('#join-area .mc-logo');
+    logo?.addEventListener('pointerdown', () => {
+      diagTimer = setTimeout(() => {
+        const on = localStorage.getItem('bricol_dev_diag') === '1';
+        localStorage.setItem('bricol_dev_diag', on ? '0' : '1');
+        toast(on ? 'خفيت سطر التشخيص' : 'بان سطر التشخيص');
+        renderJoin();
+      }, 700);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
+      logo?.addEventListener(ev, () => { if (diagTimer) clearTimeout(diagTimer); diagTimer = null; })
+    );
+
     $('#join-view-profile')?.addEventListener('click', () => openArtisan(artisanId));
     $('#artisan-share')?.addEventListener('click', () => {
       const text = `🔨 ${myArtisan ? myArtisan.name : (userName() || 'حرفي')}${myArtisan ? ' - ' + myArtisan.specialty : ''}${myArtisan && myArtisan.city ? ' - ' + myArtisan.city : ''}\nمن بريكول تخمارت`;
@@ -1330,8 +1401,15 @@ function renderJoin() {
 
     $$('#join-area .at').forEach((btn) => {
       btn.addEventListener('click', () => {
-        $$('#join-area .at').forEach((b) => b.classList.toggle('active', b === btn));
-        $$('#join-area .ap').forEach((p) => p.classList.toggle('active', p.dataset.apanel === btn.dataset.atab));
+        $$('#join-area .at').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        });
+        $$('#join-area .ap').forEach((p) => {
+          const on = p.dataset.apanel === btn.dataset.atab;
+          p.classList.toggle('active', on);
+          p.setAttribute('aria-hidden', on ? 'false' : 'true');
+        });
       });
     });
 
@@ -1342,7 +1420,9 @@ function renderJoin() {
         $$('#join-area .badge-tile').forEach((t) => t.classList.toggle('selected', t === tile));
         const note = $('#badge-note');
         if (note && badge) {
-          note.innerHTML = `${badgeImg(badge.key, badge)} <strong>${esc(badge.label)}:</strong> ${esc(badge.desc || '')}`;
+          const hint = (BADGE_HINTS[badge.key] || {}).hint || '';
+          note.innerHTML = `${badgeImg(badge.key, badge)} <strong>${esc(badge.label)}:</strong> ${esc(badge.desc || '')}` +
+            (hint ? `<em class="badge-hint">${esc(hint)}</em>` : '');
         }
       });
     });
@@ -1372,6 +1452,7 @@ function renderJoin() {
     const artisan = findMyArtisan(app);
     if (!artisan) resolveMyArtisanFromCloud(app);
     const artisanId = artisan ? artisan.id : app.artisan_id;
+    const isVerified = !!(artisan && artisan.verified);
     const myReviews = (state.reviews || []).filter((r) => r.artisan_id === artisanId);
     const avgNum = myReviews.length
       ? myReviews.reduce((sum, r) => sum + Number(r.rating), 0) / myReviews.length
@@ -1393,6 +1474,7 @@ function renderJoin() {
       : 0;
 
     const works = (state.works || []).filter((w) => w.artisan_id === artisanId);
+    const badgeCtx = { reviews: myReviews.length, works: works.length, satisfied };
     const serial = artisan ? String(parseInt(artisan.id.replace(/-/g, '').slice(0, 4), 16) % 1000).padStart(3, '0') : '000';
     const quote = QUOTES[new Date().getDate() % QUOTES.length];
     const celebratedKey = 'bricol_celebrated_' + app.id;
@@ -1423,14 +1505,18 @@ function renderJoin() {
             ${artisan && artisan.verified ? '<span class="mc-verified">✓ موثق</span>' : ''}
             <small>${esc((artisan && artisan.specialty) || '')}${artisan && artisan.city ? ' · ' + esc(artisan.city) : ''}</small>
           </div>
-          <span class="mc-medal" title="حرفي معتمد">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
-          </span>
+          ${isVerified ? '<span class="mc-medal" title="حرفي موثق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></span>' : ''}
         </div>
         <div class="mc-bottom">
-          <span>حرفي معتمد</span>
+          <span>${isVerified ? '✓ حرفي موثق' : (approved ? 'طلب معتمد — بانتظار التوثيق' : 'حرفي')}</span>
           <span class="mc-chip" aria-hidden="true"></span>
         </div>
+      </div>
+
+      <div class="profile-cta">
+        ${(artisan && artisan.phone) ? `<a class="pcta call" href="${esc(telHref(artisan.phone))}" aria-label="اتصل ب ${esc(artisan.name)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg> اتصل بالحرفي</a>` : ''}
+        <button class="pcta request" type="button" id="artisan-request-service"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> اطلب خدمة</button>
+        <button class="pcta share" type="button" id="artisan-share"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg> شارك</button>
       </div>
 
       <div class="level-card">
@@ -1443,6 +1529,7 @@ function renderJoin() {
           <span class="level-score">${level.score}</span>
         </div>
         <div class="level-bar"><span style="width:${level.progress}%"></span></div>
+        <p class="level-hint">كل تقييم +2 نقطة · كل سنة خبرة +1 نقطة</p>
       </div>
 
       <div class="profile-stats-grid">
@@ -1451,27 +1538,27 @@ function renderJoin() {
           <small>المعدل</small>
         </div>
         <div class="psg-item"><strong>${myReviews.length}</strong><small>تقييم</small></div>
-        <div class="psg-item"><strong>${satisfied}%</strong><small>رضا</small></div>
+        <div class="psg-item"><strong>${myReviews.length ? satisfied + '%' : '—'}</strong><small>رضا</small></div>
         <div class="psg-item"><strong>${rank ? '#' + rank : '-'}</strong><small>في مدينتك</small></div>
       </div>
 
       <p class="motivate-line"><span aria-hidden="true">${motivate.emoji}</span> ${motivate.text}</p>
 
       <div class="artisan-tabs" role="tablist">
-        <button class="at active" type="button" data-atab="reviews">التقييمات</button>
-        <button class="at" type="button" data-atab="badges">الامتيازات</button>
-        <button class="at" type="button" data-atab="works">الأعمال</button>
+        <button class="at active" type="button" role="tab" aria-selected="true" data-atab="reviews">التقييمات</button>
+        <button class="at" type="button" role="tab" aria-selected="false" data-atab="badges">الامتيازات</button>
+        <button class="at" type="button" role="tab" aria-selected="false" data-atab="works">الأعمال</button>
       </div>
       <div class="artisan-panels">
-        <div class="ap active" data-apanel="reviews">
+        <div class="ap active ${myReviews.length > 5 ? 'collapsed' : ''}" role="tabpanel" aria-hidden="false" data-apanel="reviews">
           <div class="panel-mini-head">
             <strong>${avg}</strong>
             ${starsHtml(avgNum)}
             <span>(${myReviews.length} تقييم)</span>
           </div>
           ${myReviews.length
-            ? myReviews.slice(0, 5).map((r) => `
-              <div class="review-row">
+            ? myReviews.map((r, ri) => `
+              <div class="review-row ${ri >= 5 ? 'extra' : ''}">
                 <span class="review-avatar" aria-hidden="true">${esc(initials(r.user_name || '؟'))}</span>
                 <div class="review-body">
                   <div class="review-head">
@@ -1481,11 +1568,11 @@ function renderJoin() {
                   <span class="stars-row">${starsHtml(r.rating)}</span>
                   ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
                 </div>
-              </div>`).join('')
-            : '<div class="panel-empty"><span>⭐</span><p>ما كاين حتى تقييم بعد</p><small>أول تقييم يجيك غادي يبان هنا</small></div>'}
+              </div>`).join('') + (myReviews.length > 5 ? `<button class="panel-more" type="button" id="reviews-more">شوف كل التقييمات (${myReviews.length}) ▾</button>` : '')
+            : '<div class="panel-empty"><span>⭐</span><p>ما كاين حتى تقييم بعد</p><small>أول تقييم يجيك غادي يبان هنا</small><button class="panel-more" type="button" id="rate-first">كن أول من يقيّم</button></div>'}
         </div>
 
-        <div class="ap" data-apanel="badges">
+        <div class="ap" role="tabpanel" aria-hidden="true" data-apanel="badges">
           ${allBadges.length
             ? `<div class="ach-progress">
                  <span>${owned.length} من ${allBadges.length}</span>
@@ -1494,20 +1581,17 @@ function renderJoin() {
                <div class="badge-grid">
                  ${allBadges.map((b) => owned.includes(b.key)
                    ? `<button class="badge-tile on" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${badgeImg(b.key, b)}</span><span class="bt-label">${esc(b.label)}</span></button>`
-                   : `<button class="badge-tile locked" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${badgeImg(b.key, b)}<span class="bt-lock">${lockImg()}</span></span><span class="bt-label">${esc(b.label)}</span></button>`).join('')}
+                   : `<button class="badge-tile locked" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${badgeImg(b.key, b)}<span class="bt-lock">${lockImg()}</span></span><span class="bt-label">${esc(b.label)}</span>${badgeProgress(b.key, badgeCtx) ? `<span class="bt-goal">${esc(badgeProgress(b.key, badgeCtx))}</span>` : ''}</button>`).join('')}
                </div>
                <p class="badge-note" id="badge-note">اضغط على امتياز باش تعرف واش معناه.</p>`
             : '<p class="reviews-empty">ما كاين حتى امتياز.</p>'}
         </div>
 
-        <div class="ap" data-apanel="works">
+        <div class="ap" role="tabpanel" aria-hidden="true" data-apanel="works">
           ${works.length
-            ? `<div class="works-thumbs">${works.slice(0, 2).map((w) => `<img src="${esc(w.url)}" alt="" loading="lazy">`).join('')}</div>`
+            ? `<div class="works-thumbs">${works.slice(0, 4).map((w, wi) => `<button class="work-thumb" type="button" data-work="${esc(w.url)}" aria-label="شوف الصورة ${wi + 1}"><img src="${esc(w.url)}" alt="" loading="lazy"></button>`).join('')}${works.length > 4 ? `<span class="works-count">+${works.length - 4}</span>` : ''}</div>`
             : '<p class="works-empty">ما عندك حتى صورة تاع الخدمة — زيدها في اللوحة باش الناس يثقو فيك أكثر.</p>'}
-          <button class="share-btn" type="button" id="artisan-share">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4Z"/></svg>
-            شارك بروفيلك في واتساب
-          </button>
+          <p class="works-hint">اضغط على أي صورة باش تشوفها كاملة.</p>
         </div>
       </div>`;
   }
