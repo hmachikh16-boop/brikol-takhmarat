@@ -445,6 +445,9 @@ function statusSelect(a, extraClass = '') {
 
 const pencilSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
 const trashSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg>';
+const checkSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>';
+const editSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const xSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 const starSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
 function renderArtisans() {
@@ -616,30 +619,35 @@ function renderApplications() {
   if (!list) return;
   const rows = state.applications || [];
   $('#applications-empty').classList.toggle('hidden', rows.length > 0);
-  list.innerHTML = rows.map((a) => `
-    <article class="request-card glass" data-id="${esc(a.id)}">
-      <div class="request-head">
-        <div>
-          <div class="request-client">${esc(a.name)}</div>
-          <a class="request-phone" href="tel:${esc(String(a.phone).replace(/[^\d+]/g, ''))}">${esc(a.phone)}</a>
+  list.innerHTML = rows.map((a) => {
+    const st = a.status === 'approved' ? 'ok' : a.status === 'rejected' ? 'no' : 'new';
+    return `
+    <article class="application-card glass" data-id="${esc(a.id)}">
+      <span class="ac-avatar" aria-hidden="true">${esc(initials(a.name))}</span>
+      <div class="ac-body">
+        <div class="ac-line">
+          <strong class="ac-name">${esc(a.name)}</strong>
+          <span class="ac-status ${st}">${APP_STATUS[a.status] || a.status}</span>
+          ${a.status === 'approved' && a.artisan_id ? '<span class="ac-linked">✓ حرفي مسجل</span>' : ''}
+          <span class="ac-date">${relTime(a.created_at)}</span>
         </div>
-        <span class="request-date">${relTime(a.created_at)}</span>
+        <div class="ac-line ac-info">
+          <a class="ac-phone" href="tel:${esc(String(a.phone).replace(/[^\d+]/g, ''))}">${esc(a.phone)}</a>
+          <span class="ac-sep">•</span>
+          <span class="ac-spec">${catIcon(a.specialty)} ${esc(a.specialty || 'بلا حرفة')}</span>
+          ${a.city ? `<span class="ac-sep">•</span><span>${esc(a.city)}</span>` : ''}
+          ${a.experience ? `<span class="ac-sep">•</span><span>${a.experience} عام خبرة</span>` : ''}
+        </div>
+        ${a.bio ? `<p class="ac-bio" title="${esc(a.bio)}">${esc(a.bio)}</p>` : ''}
       </div>
-      <div class="request-meta">
-        <span class="pill">${catIcon(a.specialty)} ${esc(a.specialty || 'بلا حرفة')}</span>
-        ${a.city ? `<span class="pill">📍 ${esc(a.city)}</span>` : ''}
-        ${a.experience ? `<span class="pill">🕒 ${a.experience} عام خبرة</span>` : ''}
-        <span class="status-select ${a.status === 'approved' ? 'st-available' : a.status === 'rejected' ? 'st-hidden' : 'rq-new'}">${APP_STATUS[a.status] || a.status}</span>
+      <div class="ac-actions">
+        ${a.status !== 'approved' ? `<button class="ac-btn ok" type="button" data-action="approve" title="قبول الطلب" aria-label="قبول الطلب">${checkSvg}</button>` : ''}
+        <button class="ac-btn" type="button" data-action="edit" title="تعديل الطلب" aria-label="تعديل الطلب">${editSvg}</button>
+        ${a.status !== 'rejected' ? `<button class="ac-btn no" type="button" data-action="reject" title="رفض الطلب" aria-label="رفض الطلب">${xSvg}</button>` : ''}
+        <button class="ac-btn danger" type="button" data-action="delete" title="حذف الطلب" aria-label="حذف الطلب">${trashSvg}</button>
       </div>
-      ${a.bio ? `<p class="request-msg">${esc(a.bio)}</p>` : ''}
-      <div class="request-actions">
-        ${a.status !== 'approved' ? '<button class="btn-glow" type="button" data-action="approve" style="padding:7px 14px;font-size:.8rem">✓ قبول</button>' : ''}
-        <button class="btn-glass" type="button" data-action="edit" style="padding:7px 12px;font-size:.78rem">تعديل</button>
-        ${a.status !== 'rejected' ? '<button class="btn-glass" type="button" data-action="reject" style="padding:7px 12px;font-size:.78rem;color:#b91c1c">رفض</button>' : ''}
-        ${a.status === 'approved' && a.artisan_id ? '<span class="cell-muted" style="margin-inline-start:auto">✓ حرفي مسجل</span>' : ''}
-        <button class="icon-btn danger" type="button" data-action="delete" title="حذف الطلب" style="margin-inline-start:auto">${trashSvg}</button>
-      </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
 }
 
 function openApplicationForm(a) {

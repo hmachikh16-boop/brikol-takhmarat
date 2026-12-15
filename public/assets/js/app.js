@@ -536,6 +536,25 @@ function catIcon(label) {
   return s ? s.emoji : '🛠️';
 }
 
+// أيقونات الامتيازات بنفس هوية أيقونات التخصصات
+const BADGE_ICONS = {
+  trusted: 'assets/icons/badges/trusted.svg',
+  top_rated: 'assets/icons/badges/top_rated.svg',
+  fast: 'assets/icons/badges/fast.svg',
+  professional: 'assets/icons/badges/professional.svg',
+  loyal: 'assets/icons/badges/loyal.svg',
+  quality: 'assets/icons/badges/quality.svg',
+};
+
+function badgeImg(key, badge) {
+  const src = (badge && badge.icon) || BADGE_ICONS[key];
+  return src ? `<img class="badge-img" src="${esc(src)}" alt="" loading="lazy">` : '';
+}
+
+function lockImg() {
+  return '<img class="badge-img lock-img" src="assets/icons/badges/lock.svg" alt="" loading="lazy">';
+}
+
 // صورة الحرفي = أيقونة الخدمة اللي كيقدم (ولا الحروف الأولى إلا ما كانتش)
 function artisanAvatar(a, extra = '') {
   const s = state.specialties.find((x) => x.label === a.specialty);
@@ -666,10 +685,12 @@ function renderSpecialties() {
     grid.classList.remove('marquee');
   }
 
-  const chips = [`<button type="button" class="chip ${state.specialty ? '' : 'active'}" data-specialty="">الكل</button>`];
+  const allIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+  const chip = (label, icon, active) => `<button type="button" class="chip ${active ? 'active' : ''}" data-specialty="${esc(label)}"><span class="chip-ico">${icon}</span><span class="chip-label">${esc(label || 'الكل')}</span></button>`;
+  const chips = [chip('', allIcon, !state.specialty)];
   state.specialties.forEach((s) => {
     if (!counts[s.label]) return;
-    chips.push(`<button type="button" class="chip ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">${s.icon ? `<img class="cat-img sm" src="${esc(s.icon)}" alt="">` : s.emoji} ${esc(s.label)}</button>`);
+    chips.push(chip(s.label, s.icon ? `<img class="cat-img sm" src="${esc(s.icon)}" alt="">` : s.emoji, state.specialty === s.label));
   });
   $('#filter-chips').innerHTML = chips.join('');
 
@@ -1321,7 +1342,7 @@ function renderJoin() {
         $$('#join-area .badge-tile').forEach((t) => t.classList.toggle('selected', t === tile));
         const note = $('#badge-note');
         if (note && badge) {
-          note.textContent = `${badge.emoji} ${badge.label}: ${badge.desc || ''}`;
+          note.innerHTML = `${badgeImg(badge.key, badge)} <strong>${esc(badge.label)}:</strong> ${esc(badge.desc || '')}`;
         }
       });
     });
@@ -1472,8 +1493,8 @@ function renderJoin() {
                </div>
                <div class="badge-grid">
                  ${allBadges.map((b) => owned.includes(b.key)
-                   ? `<button class="badge-tile on" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${b.emoji}</span><span class="bt-label">${esc(b.label)}</span></button>`
-                   : `<button class="badge-tile locked" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">🔒</span><span class="bt-label">${esc(b.label)}</span></button>`).join('')}
+                   ? `<button class="badge-tile on" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${badgeImg(b.key, b)}</span><span class="bt-label">${esc(b.label)}</span></button>`
+                   : `<button class="badge-tile locked" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${badgeImg(b.key, b)}<span class="bt-lock">${lockImg()}</span></span><span class="bt-label">${esc(b.label)}</span></button>`).join('')}
                </div>
                <p class="badge-note" id="badge-note">اضغط على امتياز باش تعرف واش معناه.</p>`
             : '<p class="reviews-empty">ما كاين حتى امتياز.</p>'}
