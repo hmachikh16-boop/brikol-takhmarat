@@ -138,6 +138,11 @@ try {
   db.exec("ALTER TABLE ratings ADD COLUMN source TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
 
+// ترحيل: حرفي مميز (اللي كيدفع كيبان فالواجهة)
+try {
+  db.exec('ALTER TABLE artisans ADD COLUMN featured INTEGER NOT NULL DEFAULT 0');
+} catch { /* العمود موجود من قبل */ }
+
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : null;
@@ -382,6 +387,7 @@ function sanitizeArtisan(input) {
   if (!STATUSES.has(out.status)) errors.push('الحالة ماشي صحيحة');
 
   out.verified = input.verified ? 1 : 0;
+  out.featured = input.featured ? 1 : 0;
   out.bio = str(input.bio, 500);
 
   return { value: out, errors };
@@ -405,7 +411,7 @@ function sanitizeRequest(input) {
 // مسارات API
 // ---------------------------------------------------------------------------
 const artisanCols = `id, name, phone, specialty, city, neighborhood, experience, competence,
-  reputation, reviews, status, verified, bio, created_at, updated_at`;
+  reputation, reviews, status, verified, featured, bio, created_at, updated_at`;
 
 const stmt = {
   publicArtisans: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE status != 'hidden' ORDER BY reputation DESC, reviews DESC`),
@@ -413,13 +419,13 @@ const stmt = {
   artisanById: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE id = ?`),
   insertArtisan: db.prepare(`
     INSERT INTO artisans (id, name, phone, specialty, city, neighborhood, experience, competence,
-      reputation, reviews, status, verified, bio, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      reputation, reviews, status, verified, featured, bio, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   updateArtisan: db.prepare(`
     UPDATE artisans SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
       experience = ?, competence = ?, reputation = ?, reviews = ?, status = ?, verified = ?,
-      bio = ?, updated_at = ? WHERE id = ?
+      featured = ?, bio = ?, updated_at = ? WHERE id = ?
   `),
   deleteArtisan: db.prepare('DELETE FROM artisans WHERE id = ?'),
   patchArtisan: db.prepare('UPDATE artisans SET status = ?, updated_at = ? WHERE id = ?'),
@@ -630,6 +636,7 @@ route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
       busy: artisans.filter((a) => a.status === 'busy').length,
       hidden: artisans.filter((a) => a.status === 'hidden').length,
       verified: artisans.filter((a) => a.verified).length,
+      featured: artisans.filter((a) => a.featured).length,
       cities: new Set(visible.map((a) => a.city).filter(Boolean)).size,
       avgReputation: avg(visible.map((a) => a.reputation)),
       avgCompetence: avg(visible.map((a) => a.competence)),
@@ -673,7 +680,7 @@ route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
   stmt.insertArtisan.run(
     id, value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.bio, now, now
+    value.status, value.verified, value.featured, value.bio, now, now
   );
   scheduleAutoPublish();
   sendJson(res, 201, { artisan: stmt.artisanById.get(id) });
@@ -688,7 +695,7 @@ route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   stmt.updateArtisan.run(
     value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.bio, nowIso(), existing.id
+    value.status, value.verified, value.featured, value.bio, nowIso(), existing.id
   );
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
@@ -706,6 +713,9 @@ route('PATCH', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res
   stmt.patchArtisan.run(status, nowIso(), existing.id);
   if ('verified' in body) {
     db.prepare('UPDATE artisans SET verified = ? WHERE id = ?').run(body.verified ? 1 : 0, existing.id);
+  }
+  if ('featured' in body) {
+    db.prepare('UPDATE artisans SET featured = ? WHERE id = ?').run(body.featured ? 1 : 0, existing.id);
   }
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });

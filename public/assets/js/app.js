@@ -720,17 +720,17 @@ function renderHome() {
   if (featured) {
     const rows = state.artisans
       .slice()
-      .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
-      .slice(0, 3);
+      .sort((a, b) =>
+        (b.featured ? 1 : 0) - (a.featured ? 1 : 0) ||
+        b.reputation - a.reputation || b.reviews - a.reviews)
+      .slice(0, 6);
     featured.innerHTML = rows.map((a) => `
-      <button type="button" class="featured-item" data-id="${esc(a.id)}">
-        ${artisanAvatar(a, 'sm')}
-        <span class="featured-body">
-          <strong>${esc(a.name)} ${a.verified ? verifiedSvg : ''}</strong>
-          <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
-          <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <button type="button" class="spot-card ${a.featured ? 'is-featured' : ''}" data-id="${esc(a.id)}">
+        ${a.featured ? '<span class="spot-badge">⭐ مميز</span>' : ''}
+        <span class="spot-avatar">${artisanAvatar(a)}</span>
+        <strong>${esc(a.name)}</strong>
+        <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
+        <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
       </button>`).join('');
   }
 }
@@ -1303,7 +1303,7 @@ function bindEvents() {
   });
 
   $('#featured-artisans')?.addEventListener('click', (e) => {
-    const item = e.target.closest('.featured-item');
+    const item = e.target.closest('.spot-card');
     if (item) openArtisan(item.dataset.id);
   });
 

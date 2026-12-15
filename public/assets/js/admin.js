@@ -445,7 +445,7 @@ function renderArtisans() {
         <div class="cell-person">
           ${artisanAvatar(a)}
           <div>
-            <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)" title="موثق">✓</span>' : ''}</strong>
+            <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)" title="موثق">✓</span>' : ''} ${a.featured ? '<span title="مميز" style="color:var(--amber)">★</span>' : ''}</strong>
             <small>${esc(a.phone)}</small>
           </div>
         </div>
@@ -469,7 +469,7 @@ function renderArtisans() {
       <div class="mobile-artisan-top">
         ${artisanAvatar(a)}
         <div class="meta">
-          <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''}</strong>
+          <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''} ${a.featured ? '<span style="color:var(--amber)">★</span>' : ''}</strong>
           <small>${esc(a.phone)}</small>
         </div>
         ${statusSelect(a)}
@@ -674,6 +674,11 @@ function openArtisanForm(a = null) {
       <span class="track"></span>
       حرفي موثق (تظهر علامة التوثيق)
     </label>
+    <label class="switch field-full">
+      <input type="checkbox" name="featured" ${v.featured ? 'checked' : ''}>
+      <span class="track"></span>
+      ⭐ حرفي مميز (كيبان فالواجهة الرئيسية)
+    </label>
     <label class="glass-field field-full">
       <span>وصف قصير</span>
       <textarea name="bio" rows="3" maxlength="500" placeholder="واش يقدم هاد الحرفي، واش يعرف يدير...">${esc(v.bio)}</textarea>
@@ -809,6 +814,7 @@ async function onSubmitArtisan(e) {
     reviews: Number(fd.get('reviews') || 0),
     status: String(fd.get('status') || 'available'),
     verified: fd.get('verified') ? 1 : 0,
+    featured: fd.get('featured') ? 1 : 0,
     bio: String(fd.get('bio') || '').trim(),
   };
 
