@@ -403,17 +403,22 @@ body::before {
   #specialty-grid.marquee { align-items: stretch; }
 
   #specialty-grid.marquee .specialty-card {
-    width: 160px;
-    min-height: 190px;
+    width: 240px;
+    min-height: 470px;
     justify-content: center;
-    padding: 24px 12px;
+    gap: 14px;
+    padding: 34px 18px;
+    border-radius: 24px;
   }
 
   #specialty-grid.marquee .specialty-emoji {
-    width: 68px;
-    height: 68px;
-    border-radius: 20px;
+    width: 110px;
+    height: 110px;
+    border-radius: 28px;
   }
+
+  #specialty-grid.marquee .specialty-card strong { font-size: 1.2rem; }
+  #specialty-grid.marquee .specialty-card small { font-size: 0.85rem; }
 }
 
 .specialty-card {
