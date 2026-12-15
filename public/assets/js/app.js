@@ -1153,6 +1153,27 @@ function saveApplication(data) {
   try { localStorage.setItem(APPLICATION_KEY, JSON.stringify(data)); } catch { /* ignore */ }
 }
 
+// إلا تمسحت داتا التطبيق: نلقاو الطلب من معرّف الهاتف
+async function restoreApplication() {
+  if (myApplication() || !CLOUD || !CLOUD.url || !CLOUD.key) return;
+  const device = deviceId();
+  if (!device) return;
+  try {
+    const res = await fetch(cloudUrl('rpc/my_application'), {
+      method: 'POST',
+      headers: cloudHeaders(),
+      body: JSON.stringify({ p_device: device }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row && row.id) {
+      saveApplication({ id: row.id, at: Date.now(), status: row.status, artisan_id: row.artisan_id });
+      renderJoin();
+    }
+  } catch { /* ignore */ }
+}
+
 function renderJoin() {
   const me = $('#me-card');
   const area = $('#join-area');
@@ -1553,6 +1574,7 @@ async function init() {
   const hashScreen = location.hash.slice(1);
   setScreen(['home', 'services', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
+  restoreApplication();
 
   updateSyncLabel();
 

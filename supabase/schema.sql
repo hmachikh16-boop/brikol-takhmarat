@@ -151,6 +151,22 @@ create or replace view public.public_application_status as
 
 grant select on public.public_application_status to anon;
 
+-- استرجاع الطلب بمعرّف الهاتف (إلا تمسحت داتا التطبيق)
+create or replace function public.my_application(p_device text)
+returns table(id uuid, status text, artisan_id text)
+language sql
+security definer
+set search_path = public
+as $$
+  select a.id, a.status, a.artisan_id
+  from public.applications a
+  where a.device_id = p_device
+  order by a.created_at desc
+  limit 1;
+$$;
+
+grant execute on function public.my_application(text) to anon;
+
 -- ============================================================================
 -- حذف التقييم ديالي (فـ 5 دقايق فقط)
 -- ============================================================================
