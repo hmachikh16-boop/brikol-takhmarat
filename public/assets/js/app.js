@@ -140,8 +140,14 @@ async function syncFromCloud(current) {
         const rows = await res.json();
         const row = rows && rows[0];
         if (row && (row.status !== myApp.status || row.artisan_id !== myApp.artisan_id)) {
+          const becameApproved = row.status === 'approved' && myApp.status !== 'approved';
           saveApplication({ ...myApp, status: row.status, artisan_id: row.artisan_id });
-          if (state.screen === 'request') renderJoin();
+          if (becameApproved) {
+            toast('تم قبول طلبك! وليت حرفي ✅', 'success', 5000);
+            setScreen('request');
+          } else if (state.screen === 'request') {
+            renderJoin();
+          }
         }
       }
     } catch { /* ignore */ }
@@ -1178,6 +1184,8 @@ async function restoreApplication() {
   const row = await findApplicationByDevice();
   if (!row) return;
   saveApplication({ id: row.id, at: Date.now(), status: row.status, artisan_id: row.artisan_id });
+  // الاسم اللي كان مسبقاً فالهاتف (ملي تتمسح الداتا)
+  if (!userName() && row.name) setUserName(row.name);
   renderJoin();
 }
 
@@ -1590,7 +1598,10 @@ async function init() {
   const hashScreen = location.hash.slice(1);
   setScreen(['home', 'services', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
-  restoreApplication();
+  // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
+  restoreApplication().finally(() => {
+    if (!userName()) openNamePrompt();
+  });
 
   updateSyncLabel();
 
@@ -1614,8 +1625,6 @@ async function init() {
     syncPublishedData(fallback).then(() => syncFromCloud(offlineData()));
     console.error(err);
   }
-
-  if (!userName()) openNamePrompt();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {

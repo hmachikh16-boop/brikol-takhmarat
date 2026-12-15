@@ -152,13 +152,14 @@ create or replace view public.public_application_status as
 grant select on public.public_application_status to anon;
 
 -- استرجاع الطلب بمعرّف الهاتف (إلا تمسحت داتا التطبيق)
-create or replace function public.my_application(p_device text)
-returns table(id uuid, status text, artisan_id text)
+drop function if exists public.my_application(text);
+create function public.my_application(p_device text)
+returns table(id uuid, status text, artisan_id text, name text)
 language sql
 security definer
 set search_path = public
 as $$
-  select a.id, a.status, a.artisan_id
+  select a.id, a.status, a.artisan_id, a.name
   from public.applications a
   where a.device_id = p_device
   order by a.created_at desc
