@@ -37,12 +37,12 @@ const CITIES = [
 
 // الامتيازات اللي كيمنحها المسؤول من لوحة التحكم
 const BADGES = [
-  { key: 'trusted', label: 'معتمد', emoji: '🤝' },
-  { key: 'top_rated', label: 'الأعلى تقييماً', emoji: '🏆' },
-  { key: 'fast', label: 'سريع الاستجابة', emoji: '⚡' },
-  { key: 'professional', label: 'احترافي', emoji: '💼' },
-  { key: 'loyal', label: 'حرفي نشط', emoji: '🔥' },
-  { key: 'quality', label: 'جودة عالية', emoji: '💎' },
+  { key: 'trusted', label: 'معتمد', emoji: '🤝', desc: 'كتمنح للحرفيين الموثوقين من الإدارة.' },
+  { key: 'top_rated', label: 'الأعلى تقييماً', emoji: '🏆', desc: 'للحرفيين اللي عندهم أعلى المعدلات.' },
+  { key: 'fast', label: 'سريع الاستجابة', emoji: '⚡', desc: 'للحرفي اللي يرد بسرعة على الطلبات.' },
+  { key: 'professional', label: 'احترافي', emoji: '💼', desc: 'للخدمة النظيفة والاحترافية.' },
+  { key: 'loyal', label: 'حرفي نشط', emoji: '🔥', desc: 'للحرفي النشط دايماً في بريكول تخمارت.' },
+  { key: 'quality', label: 'جودة عالية', emoji: '💎', desc: 'لجودة الخدمة العالية اللي يرضى بها الناس.' },
 ];
 
 module.exports = { SPECIALTIES, CITIES, BADGES };

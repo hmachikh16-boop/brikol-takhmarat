@@ -637,6 +637,7 @@ function renderApplications() {
         <button class="btn-glass" type="button" data-action="edit" style="padding:7px 12px;font-size:.78rem">تعديل</button>
         ${a.status !== 'rejected' ? '<button class="btn-glass" type="button" data-action="reject" style="padding:7px 12px;font-size:.78rem;color:#b91c1c">رفض</button>' : ''}
         ${a.status === 'approved' && a.artisan_id ? '<span class="cell-muted" style="margin-inline-start:auto">✓ حرفي مسجل</span>' : ''}
+        <button class="icon-btn danger" type="button" data-action="delete" title="حذف الطلب" style="margin-inline-start:auto">${trashSvg}</button>
       </div>
     </article>`).join('');
 }
@@ -699,6 +700,25 @@ async function approveApplication(a) {
     await api('/api/admin/applications/' + a.id + '/approve', { method: 'POST', body: '{}' });
     toast('تقبل الطلب — تزاد الحرفي');
     loadData();
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+async function deleteApplication(a) {
+  const ok = await confirmDialog({
+    title: 'حذف الطلب',
+    message: `واش متأكد تحب تحذف طلب «${a.name}»؟ راح يتحيد حتى من التطليفون.`,
+    confirmLabel: 'حذف',
+  });
+  if (!ok) return;
+  try {
+    await api('/api/admin/applications/' + a.id, { method: 'DELETE' });
+    state.applications = state.applications.filter((x) => x.id !== a.id);
+    renderApplications();
+    updateSidebarCounts();
+    refreshStats();
+    toast('تحذف الطلب');
   } catch (err) {
     handleApiError(err);
   }
@@ -1341,6 +1361,7 @@ function bindEvents() {
     if (btn.dataset.action === 'edit') openApplicationForm(a);
     else if (btn.dataset.action === 'approve') approveApplication(a);
     else if (btn.dataset.action === 'reject') rejectApplication(a);
+    else if (btn.dataset.action === 'delete') deleteApplication(a);
   });
 
   $('#application-form').addEventListener('submit', onSubmitApplication);

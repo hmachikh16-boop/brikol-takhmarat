@@ -1238,6 +1238,18 @@ function renderJoin() {
         $$('#join-area .ap').forEach((p) => p.classList.toggle('active', p.dataset.apanel === btn.dataset.atab));
       });
     });
+
+    $$('#join-area .badge-tile').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const all = (state.meta && state.meta.badges) || [];
+        const badge = all.find((b) => b.key === tile.dataset.badge);
+        $$('#join-area .badge-tile').forEach((t) => t.classList.toggle('selected', t === tile));
+        const note = $('#badge-note');
+        if (note && badge) {
+          note.textContent = `${badge.emoji} ${badge.label}: ${badge.desc || ''}`;
+        }
+      });
+    });
     return;
   }
 
@@ -1304,9 +1316,13 @@ function renderJoin() {
           <span class="mc-serial">N° ${serial}</span>
         </div>
         <div class="mc-body">
-          <span class="mc-avatar">${artisan ? artisanAvatar(artisan) : ''}</span>
+          <span class="mc-avatar">
+            ${artisan ? artisanAvatar(artisan) : ''}
+            ${artisan && artisan.verified ? '<span class="mc-check" title="موثق"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></span>' : ''}
+          </span>
           <div class="mc-id">
             <strong>${esc((artisan && artisan.name) || userName() || 'حرفي')}</strong>
+            ${artisan && artisan.verified ? '<span class="mc-verified">✓ موثق</span>' : ''}
             <small>${esc((artisan && artisan.specialty) || '')}${artisan && artisan.city ? ' · ' + esc(artisan.city) : ''}</small>
           </div>
           <span class="mc-medal" title="حرفي معتمد">
@@ -1350,8 +1366,13 @@ function renderJoin() {
       </div>
       <div class="artisan-panels">
         <div class="ap active" data-apanel="reviews">
+          <div class="panel-mini-head">
+            <strong>${avg}</strong>
+            ${starsHtml(avgNum)}
+            <span>(${myReviews.length} تقييم)</span>
+          </div>
           ${myReviews.length
-            ? myReviews.slice(0, 3).map((r) => `
+            ? myReviews.slice(0, 5).map((r) => `
               <div class="review-row">
                 <span class="review-avatar" aria-hidden="true">${esc(initials(r.user_name || '؟'))}</span>
                 <div class="review-body">
@@ -1363,17 +1384,21 @@ function renderJoin() {
                   ${r.comment ? `<p>${esc(r.comment)}</p>` : ''}
                 </div>
               </div>`).join('')
-            : '<p class="reviews-empty">ما كاين حتى تقييم بعد.</p>'}
+            : '<div class="panel-empty"><span>⭐</span><p>ما كاين حتى تقييم بعد</p><small>أول تقييم يجيك غادي يبان هنا</small></div>'}
         </div>
 
         <div class="ap" data-apanel="badges">
           ${allBadges.length
-            ? `<div class="ach-grid">
-                ${allBadges.map((b) => owned.includes(b.key)
-                  ? `<span class="ach on">${b.emoji} ${esc(b.label)}</span>`
-                  : `<span class="ach locked">🔒 ${esc(b.label)}</span>`).join('')}
-              </div>
-              ${nextBadge ? `<p class="ach-next">الامتياز القادم: <b>${nextBadge.emoji} ${esc(nextBadge.label)}</b></p>` : '<p class="ach-next">عندك كل الامتيازات 🎉</p>'}`
+            ? `<div class="ach-progress">
+                 <span>${owned.length} من ${allBadges.length}</span>
+                 <div class="ach-bar"><span style="width:${Math.round((owned.length / allBadges.length) * 100)}%"></span></div>
+               </div>
+               <div class="badge-grid">
+                 ${allBadges.map((b) => owned.includes(b.key)
+                   ? `<button class="badge-tile on" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">${b.emoji}</span><span class="bt-label">${esc(b.label)}</span></button>`
+                   : `<button class="badge-tile locked" type="button" data-badge="${esc(b.key)}"><span class="bt-icon">🔒</span><span class="bt-label">${esc(b.label)}</span></button>`).join('')}
+               </div>
+               <p class="badge-note" id="badge-note">اضغط على امتياز باش تعرف واش معناه.</p>`
             : '<p class="reviews-empty">ما كاين حتى امتياز.</p>'}
         </div>
 

@@ -855,8 +855,7 @@ route('PATCH', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req,
   sendJson(res, 200, { application: saved });
 }, { auth: true });
 
-route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, async (req, res, url, params) => {
-  const app = db.prepare('SELECT * FROM applications WHERE id = ?').get(params[0]);
+route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, async (req, res, url, params) => {  const app = db.prepare('SELECT * FROM applications WHERE id = ?').get(params[0]);
   if (!app) return sendError(res, 404, 'الطلب ما موجودش');
   if (app.status === 'approved' && app.artisan_id) {
     return sendJson(res, 200, { application: app, artisan: stmt.artisanById.get(app.artisan_id) });
@@ -873,6 +872,14 @@ route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, asy
   pushApplicationToCloud(saved);
   scheduleAutoPublish();
   sendJson(res, 200, { application: saved, artisan: stmt.artisanById.get(artisanId) });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = db.prepare('SELECT * FROM applications WHERE id = ?').get(params[0]);
+  if (!existing) return sendError(res, 404, 'الطلب ما موجودش');
+  db.prepare('DELETE FROM applications WHERE id = ?').run(existing.id);
+  cloudDelete('applications', existing.id);
+  sendJson(res, 200, { ok: true });
 }, { auth: true });
 
 // ---- الشكاوي ----
