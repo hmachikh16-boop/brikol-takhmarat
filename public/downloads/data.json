@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T00:46:52.100Z",
+  "generatedAt": "2026-12-15T00:46:54.497Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -100,10 +100,10 @@
       "reputation": 5,
       "reviews": 1,
       "status": "available",
-      "verified": 0,
+      "verified": 1,
       "bio": "سباغة المنازل",
       "created_at": "2026-12-14T21:09:12.902Z",
-      "updated_at": "2026-12-15T00:46:51.500Z"
+      "updated_at": "2026-12-15T00:46:53.228Z"
     }
   ],
   "cities": [
