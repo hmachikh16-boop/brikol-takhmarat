@@ -673,7 +673,10 @@ function openArtisanForm(a = null) {
 
   bindRange('competence');
   bindRange('reputation');
-  if (a) loadArtisanRatings(a.id);
+  if (a) {
+    loadArtisanRatings(a.id);
+    loadArtisanWorks(a.id);
+  }
   openModal('artisan-form-modal');
 }
 
@@ -701,6 +704,70 @@ async function loadArtisanRatings(artisanId) {
       </div>`).join('') : '<p class="mini-empty">ما كاين حتى تقييم من المستخدمين.</p>');
     body.appendChild(box);
   } catch { /* ignore */ }
+}
+
+// صور الأعمال
+async function loadArtisanWorks(artisanId) {
+  const body = $('#artisan-form-body');
+  if (!body) return;
+  const old = body.querySelector('.works-box');
+  if (old) old.remove();
+  try {
+    const { works } = await api(`/api/admin/artisans/${artisanId}/works`);
+    const box = document.createElement('div');
+    box.className = 'works-box';
+    box.dataset.artisanId = artisanId;
+    box.innerHTML = `
+      <h4>صور الأعمال (${works.length})</h4>
+      <div class="works-grid">
+        ${works.map((w) => `
+          <div class="work-thumb" data-work-id="${esc(w.id)}">
+            <img src="${esc(w.url)}" alt="" loading="lazy">
+            <button class="work-del" type="button" data-action="work-delete" title="حذف الصورة">${trashSvg}</button>
+          </div>`).join('') || '<p class="mini-empty">ما كاين حتى صورة.</p>'}
+      </div>
+      <label class="btn-glass works-upload">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        زيد صورة
+        <input type="file" id="works-file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      </label>`;
+    body.appendChild(box);
+    $('#works-file').addEventListener('change', uploadWorks);
+  } catch { /* ignore */ }
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadWorks(e) {
+  const input = e.currentTarget;
+  const box = input.closest('.works-box');
+  if (!box) return;
+  const artisanId = box.dataset.artisanId;
+  const files = [...input.files];
+  for (const file of files) {
+    if (file.size > 5 * 1024 * 1024) {
+      toast('الصورة كبيرة بزاف (حد أقصى 5MB)', 'error');
+      continue;
+    }
+    try {
+      const data = await readFileAsDataURL(file);
+      await api('/api/admin/works', {
+        method: 'POST',
+        body: JSON.stringify({ artisan_id: artisanId, filename: file.name, mime: file.type, data }),
+      });
+      toast('تزادت الصورة');
+    } catch (err) {
+      handleApiError(err);
+    }
+  }
+  loadArtisanWorks(artisanId);
 }
 
 function bindRange(name) {
@@ -1101,6 +1168,27 @@ function bindEvents() {
   $('#password-form').addEventListener('submit', onChangePassword);
 
   $('#artisan-form-body').addEventListener('click', async (e) => {
+    const workBtn = e.target.closest('[data-action="work-delete"]');
+    if (workBtn) {
+      const thumb = workBtn.closest('[data-work-id]');
+      const box = workBtn.closest('.works-box');
+      const ok = await confirmDialog({
+        title: 'حذف الصورة',
+        message: 'واش متأكد تحب تحذف هاد الصورة؟',
+        confirmLabel: 'حذف',
+        icon: '🖼️',
+      });
+      if (!ok) return;
+      try {
+        await api('/api/admin/works/' + thumb.dataset.workId, { method: 'DELETE' });
+        toast('تحذفت الصورة');
+        loadArtisanWorks(box.dataset.artisanId);
+      } catch (err) {
+        handleApiError(err);
+      }
+      return;
+    }
+
     const btn = e.target.closest('[data-action="rating-delete"]');
     if (!btn) return;
     const row = btn.closest('[data-rating-id]');

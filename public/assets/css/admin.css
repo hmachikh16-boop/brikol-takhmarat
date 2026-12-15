@@ -1024,6 +1024,67 @@ input[type="range"] {
 .rating-body span { color: var(--muted); }
 .rating-body small { color: var(--muted-2); font-size: 0.7rem; }
 
+/* صور الأعمال */
+.works-box {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.works-box h4 { font-size: 0.85rem; margin: 0; }
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.work-thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.work-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.work-del {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.65);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+}
+
+.work-del:hover { background: rgba(185, 28, 28, 0.9); }
+
+.works-upload {
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.works-grid .mini-empty {
+  grid-column: 1 / -1;
+  padding: 6px;
+}
+
 .row-actions {
   display: flex;
   gap: 2px;

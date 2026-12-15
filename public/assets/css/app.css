@@ -1188,6 +1188,55 @@ body::before {
 .my-rating p { font-size: 0.83rem; color: #475569; }
 .my-rating small { color: var(--muted); font-size: 0.7rem; }
 
+/* ---------- أعمال الحرفي ---------- */
+.works-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--stroke);
+  color: #334155;
+  margin-bottom: 12px;
+  transition: background 0.2s ease;
+}
+
+.works-btn:hover { background: rgba(255, 255, 255, 0.8); }
+
+.works-count {
+  background: #334155;
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.66rem;
+}
+
+.works-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.works-gallery img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.works-gallery p {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 16px;
+}
+
 /* ---------- تقييمات المستخدمين (بروفيل الحرفي) ---------- */
 .reviews-box {
   margin-top: 16px;

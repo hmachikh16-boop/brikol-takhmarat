@@ -121,6 +121,14 @@ db.exec(`
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS works (
+    id         TEXT PRIMARY KEY,
+    artisan_id TEXT NOT NULL,
+    url        TEXT NOT NULL,
+    path       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  );
 `);
 
 const nowIso = () => new Date().toISOString();
@@ -230,12 +238,12 @@ function sendError(res, status, message, extra) {
   sendJson(res, status, { error: message, ...(extra || {}) });
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = 1024 * 1024) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 1024 * 1024) throw new HttpError(413, 'الطلب كبير بزاف');
+    if (size > maxBytes) throw new HttpError(413, 'الطلب كبير بزاف');
     chunks.push(chunk);
   }
   if (!chunks.length) return {};
@@ -756,6 +764,84 @@ route('DELETE', /^\/api\/admin\/ratings\/([0-9a-fA-F-]{8,64})$/, async (req, res
     db.prepare('UPDATE artisans SET reputation = 0, reviews = 0, updated_at = ? WHERE id = ?').run(nowIso(), row.artisan_id);
   }
   scheduleAutoPublish();
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+// ---- صور الأعمال ----
+const WORKS_BUCKET = 'works';
+
+async function cloudUploadWork(artisanId, filename, base64, mime) {
+  const cfg = cloudConfig();
+  if (!cfg) throw new Error('السحابة ما مضبوطاش');
+  const safe = String(filename || 'work.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectPath = `${artisanId}/${Date.now()}-${safe}`;
+  const buffer = Buffer.from(base64, 'base64');
+
+  const res = await fetch(`${cfg.url}/storage/v1/object/${WORKS_BUCKET}/${objectPath}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.key}`,
+      apikey: cfg.key,
+      'Content-Type': mime || 'image/jpeg',
+      'x-upsert': 'true',
+    },
+    body: buffer,
+  });
+  if (!res.ok) throw new Error('Storage ' + res.status + ': ' + (await res.text()).slice(0, 150));
+
+  const url = `${cfg.url}/storage/v1/object/public/${WORKS_BUCKET}/${objectPath}`;
+  await cloudFetch('works', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ artisan_id: artisanId, url }),
+  });
+  return { url, objectPath };
+}
+
+route('GET', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})\/works$/, async (req, res, url, params) => {
+  const works = db.prepare('SELECT id, artisan_id, url, created_at FROM works WHERE artisan_id = ? ORDER BY created_at DESC').all(params[0]);
+  sendJson(res, 200, { works });
+}, { auth: true });
+
+route('POST', /^\/api\/admin\/works$/, async (req, res) => {
+  const body = await readJson(req, 12 * 1024 * 1024);
+  const artisanId = str(body.artisan_id, 64);
+  if (!stmt.artisanById.get(artisanId)) return sendError(res, 404, 'الحرفي ما موجودش');
+  const data = String(body.data || '').replace(/^data:[^,]+,/, '');
+  if (!data) return sendError(res, 422, 'ما كاين حتى صورة');
+  const mime = str(body.mime, 40) || 'image/jpeg';
+  const filename = str(body.filename, 80) || 'work.jpg';
+
+  try {
+    const { url, objectPath } = await cloudUploadWork(artisanId, filename, data, mime);
+    const id = crypto.randomUUID();
+    const createdAt = nowIso();
+    db.prepare('INSERT INTO works (id, artisan_id, url, path, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(id, artisanId, url, objectPath, createdAt);
+    sendJson(res, 201, { work: { id, artisan_id: artisanId, url, created_at: createdAt } });
+  } catch (err) {
+    sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
+  }
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/works\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const row = db.prepare('SELECT * FROM works WHERE id = ?').get(params[0]);
+  if (!row) return sendError(res, 404, 'الصورة ما موجوداش');
+  db.prepare('DELETE FROM works WHERE id = ?').run(row.id);
+
+  const cfg = cloudConfig();
+  if (cfg) {
+    if (row.path) {
+      fetch(`${cfg.url}/storage/v1/object/${WORKS_BUCKET}/${row.path}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${cfg.key}`, apikey: cfg.key },
+      }).catch(() => {});
+    }
+    cloudFetch(`works?url=eq.${encodeURIComponent(row.url)}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' },
+    }).catch(() => {});
+  }
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 

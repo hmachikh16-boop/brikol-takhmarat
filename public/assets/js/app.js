@@ -49,6 +49,7 @@ const state = {
   live: false,
   screen: 'home',
   reviews: [],
+  works: [],
 };
 
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
@@ -113,6 +114,19 @@ async function syncFromCloud(current) {
       }
     }
   } catch { /* الـ view ما موجوداش */ }
+  try {
+    const worksRes = await fetch(cloudUrl('works?select=*&order=created_at.desc'), {
+      headers: cloudHeaders(),
+      cache: 'no-store',
+    });
+    if (worksRes.ok) {
+      const works = await worksRes.json();
+      if (Array.isArray(works)) {
+        state.works = works;
+        changed = true;
+      }
+    }
+  } catch { /* جدول الأعمال ما موجوداش */ }
   try {
     const res = await fetch(cloudUrl('artisans?select=*&order=reputation.desc,reviews.desc'), {
       headers: cloudHeaders(),
@@ -740,6 +754,17 @@ function openArtisan(id) {
       <div class="profile-stat"><strong>${Number(a.reputation).toFixed(1)}</strong><span>السمعة</span></div>
     </div>
     <p class="profile-bio">${esc(a.bio || 'هاد الحرفي مسجل في بريكول تخمارت. عيّط عليه باش تعرف أكثر على الخدمات اللي يقدم.')}</p>
+
+    ${(() => {
+      const works = (state.works || []).filter((w) => w.artisan_id === a.id);
+      return works.length
+        ? `<button class="works-btn" type="button" id="profile-works-btn" data-id="${esc(a.id)}" data-name="${esc(a.name)}">
+             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+             أعمالي
+             <span class="works-count">${works.length}</span>
+           </button>`
+        : '';
+    })()}
     <div class="profile-actions">
       <a class="btn-call" href="${esc(telHref(a.phone))}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
@@ -810,6 +835,9 @@ function openArtisan(id) {
   $('#profile-complaint-btn').addEventListener('click', (e) => {
     closeModal($('#artisan-modal'));
     openComplaint(e.currentTarget.dataset.id, e.currentTarget.dataset.name);
+  });
+  $('#profile-works-btn')?.addEventListener('click', (e) => {
+    openWorks(e.currentTarget.dataset.id, e.currentTarget.dataset.name);
   });
 }
 
@@ -1028,6 +1056,15 @@ async function submitComplaint(e) {
 function openNamePrompt() {
   openModal('name-modal');
   setTimeout(() => $('#name-form [name=user_name]')?.focus(), 120);
+}
+
+function openWorks(artisanId, name) {
+  const works = (state.works || []).filter((w) => w.artisan_id === artisanId);
+  $('#works-modal-title').textContent = 'أعمال ' + name;
+  $('#works-modal-sub').textContent = works.length + ' صورة';
+  $('#works-gallery').innerHTML = works.map((w) => `<img src="${esc(w.url)}" alt="" loading="lazy">`).join('')
+    || '<p>ما كاين حتى صورة.</p>';
+  openModal('works-modal');
 }
 
 // ---------------------------------------------------------------------------

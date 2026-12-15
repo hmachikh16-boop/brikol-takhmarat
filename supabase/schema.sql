@@ -148,6 +148,34 @@ $$;
 grant execute on function public.delete_my_rating(uuid, text) to anon;
 
 -- ============================================================================
+-- صور الأعمال (Storage + جدول)
+-- ============================================================================
+insert into storage.buckets (id, name, public)
+values ('works', 'works', true)
+on conflict (id) do nothing;
+
+create table if not exists public.works (
+  id         uuid primary key default gen_random_uuid(),
+  artisan_id text not null,
+  url        text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.works enable row level security;
+
+drop policy if exists "public read works" on public.works;
+create policy "public read works" on public.works
+  for select using (true);
+
+grant select on public.works to anon;
+grant all on public.works to service_role;
+
+-- قراءة الصور من الـ bucket العلني
+drop policy if exists "public read works files" on storage.objects;
+create policy "public read works files" on storage.objects
+  for select using (bucket_id = 'works');
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).
