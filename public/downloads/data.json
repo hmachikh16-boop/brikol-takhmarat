@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T18:34:44.657Z",
+  "generatedAt": "2026-12-15T18:34:48.374Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -87,7 +87,27 @@
       }
     ]
   },
-  "artisans": [],
+  "artisans": [
+    {
+      "id": "62176f4e-c175-4f24-90c5-36243c3e51fd",
+      "name": "شيخ",
+      "phone": "0665003037",
+      "specialty": "الألمنيوم والزجاج",
+      "city": "تخمارت البالية",
+      "neighborhood": "الاستقلال",
+      "experience": 10,
+      "competence": 3,
+      "reputation": 0,
+      "reviews": 0,
+      "status": "available",
+      "verified": 0,
+      "featured": 0,
+      "badges": "",
+      "bio": "تعديل الابواب",
+      "created_at": "2026-12-15T18:34:47.092Z",
+      "updated_at": "2026-12-15T18:34:47.092Z"
+    }
+  ],
   "cities": [
     "تخمارت",
     "البوازيد",
