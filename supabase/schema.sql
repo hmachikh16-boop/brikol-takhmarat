@@ -106,6 +106,15 @@ grant all on public.complaints to service_role;
 grant all on public.requests to service_role;
 
 -- ============================================================================
+-- تعليقات التقييمات العلنية (للتطبيق) — بلا معرّف الهاتف
+-- ============================================================================
+create or replace view public.public_reviews as
+  select artisan_id, user_name, rating, comment, created_at
+  from public.ratings;
+
+grant select on public.public_reviews to anon;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).

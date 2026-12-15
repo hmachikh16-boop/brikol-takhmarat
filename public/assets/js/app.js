@@ -339,6 +339,7 @@ async function refreshArtisans(btn) {
 
     // 2) الداتا اللي تنشرت من لوحة التحكم
     const result = await syncPublishedData(null, { force: true });
+    await syncFromCloud(offlineData());
     if (result === 'same') toast('عندك آخر نسخة', 'success');
     else if (result === 'failed') toast('ما قدرناش نجيبو التحديث. تحقق من الإنترنت.', 'error');
   } finally {
