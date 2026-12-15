@@ -25,6 +25,8 @@ const state = {
   requests: [],
   complaints: [],
   complaintFilter: 'all',
+  applications: [],
+  editingApplicationId: null,
   stats: null,
   filters: { q: '', specialty: '', status: '' },
   requestFilter: 'all',
@@ -241,17 +243,19 @@ async function onLogout() {
 // ---------------------------------------------------------------------------
 async function loadData() {
   try {
-    const [stats, artisans, requests, complaints] = await Promise.all([
+    const [stats, artisans, requests, complaints, applications] = await Promise.all([
       api('/api/admin/stats'),
       api('/api/admin/artisans'),
       api('/api/admin/requests'),
       api('/api/admin/complaints'),
+      api('/api/admin/applications'),
     ]);
     state.stats = stats;
     state.artisans = artisans.artisans || [];
     state.specialties = artisans.specialties || state.specialties;
     state.requests = requests.requests || [];
     state.complaints = complaints.complaints || [];
+    state.applications = applications.applications || [];
     renderAll();
   } catch (err) {
     handleApiError(err);
@@ -274,6 +278,7 @@ function renderAll() {
   renderArtisans();
   renderRequests();
   renderComplaints();
+  renderApplications();
   updateSidebarCounts();
   renderAppLinks();
 }
@@ -290,6 +295,13 @@ function updateSidebarCounts() {
   if (cBadge) {
     cBadge.textContent = newComplaints;
     cBadge.classList.toggle('hidden', newComplaints === 0);
+  }
+
+  const newApplications = (state.applications || []).filter((a) => a.status === 'new').length;
+  const aBadge = $('#nav-badge-applications');
+  if (aBadge) {
+    aBadge.textContent = newApplications;
+    aBadge.classList.toggle('hidden', newApplications === 0);
   }
 }
 
@@ -589,6 +601,127 @@ async function deleteComplaint(c) {
     updateSidebarCounts();
     refreshStats();
     toast('تحذف الشكوى');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// طلبات تسجيل الحرفيين
+// ---------------------------------------------------------------------------
+const APP_STATUS = { new: 'جديدة', approved: 'مقبولة', rejected: 'مرفوضة' };
+
+function renderApplications() {
+  const list = $('#applications-list');
+  if (!list) return;
+  const rows = state.applications || [];
+  $('#applications-empty').classList.toggle('hidden', rows.length > 0);
+  list.innerHTML = rows.map((a) => `
+    <article class="request-card glass" data-id="${esc(a.id)}">
+      <div class="request-head">
+        <div>
+          <div class="request-client">${esc(a.name)}</div>
+          <a class="request-phone" href="tel:${esc(String(a.phone).replace(/[^\d+]/g, ''))}">${esc(a.phone)}</a>
+        </div>
+        <span class="request-date">${relTime(a.created_at)}</span>
+      </div>
+      <div class="request-meta">
+        <span class="pill">${catIcon(a.specialty)} ${esc(a.specialty || 'بلا حرفة')}</span>
+        ${a.city ? `<span class="pill">📍 ${esc(a.city)}</span>` : ''}
+        ${a.experience ? `<span class="pill">🕒 ${a.experience} عام خبرة</span>` : ''}
+        <span class="status-select ${a.status === 'approved' ? 'st-available' : a.status === 'rejected' ? 'st-hidden' : 'rq-new'}">${APP_STATUS[a.status] || a.status}</span>
+      </div>
+      ${a.bio ? `<p class="request-msg">${esc(a.bio)}</p>` : ''}
+      <div class="request-actions">
+        ${a.status !== 'approved' ? '<button class="btn-glow" type="button" data-action="approve" style="padding:7px 14px;font-size:.8rem">✓ قبول</button>' : ''}
+        <button class="btn-glass" type="button" data-action="edit" style="padding:7px 12px;font-size:.78rem">تعديل</button>
+        ${a.status !== 'rejected' ? '<button class="btn-glass" type="button" data-action="reject" style="padding:7px 12px;font-size:.78rem;color:#b91c1c">رفض</button>' : ''}
+        ${a.status === 'approved' && a.artisan_id ? '<span class="cell-muted" style="margin-inline-start:auto">✓ حرفي مسجل</span>' : ''}
+      </div>
+    </article>`).join('');
+}
+
+function openApplicationForm(a) {
+  state.editingApplicationId = a.id;
+  $('#application-form-body').innerHTML = `
+    <label class="glass-field"><span>الاسم <em>*</em></span><input name="name" value="${esc(a.name)}" maxlength="80"></label>
+    <label class="glass-field"><span>التيليفون <em>*</em></span><input name="phone" value="${esc(a.phone)}" maxlength="24" inputmode="tel"></label>
+    <label class="glass-field"><span>الحرفة</span><select name="specialty">${specialtyOptions(a.specialty)}</select></label>
+    <label class="glass-field"><span>المدينة</span><input name="city" value="${esc(a.city)}" maxlength="60"></label>
+    <label class="glass-field"><span>الحي</span><input name="neighborhood" value="${esc(a.neighborhood)}" maxlength="60"></label>
+    <label class="glass-field"><span>سنوات الخبرة</span><input name="experience" type="number" min="0" max="70" value="${Number(a.experience) || 0}"></label>
+    <label class="glass-field field-full"><span>وصف</span><textarea name="bio" rows="3" maxlength="500">${esc(a.bio)}</textarea></label>`;
+  openModal('application-modal');
+}
+
+async function onSubmitApplication(e) {
+  e.preventDefault();
+  const fd = new FormData(e.currentTarget);
+  const payload = {
+    name: String(fd.get('name') || '').trim(),
+    phone: String(fd.get('phone') || '').trim(),
+    specialty: String(fd.get('specialty') || ''),
+    city: String(fd.get('city') || '').trim(),
+    neighborhood: String(fd.get('neighborhood') || '').trim(),
+    experience: Number(fd.get('experience') || 0),
+    bio: String(fd.get('bio') || '').trim(),
+  };
+  if (payload.name.length < 2) return toast('كتب الاسم', 'error');
+  const btn = $('#application-form-submit');
+  btn.disabled = true;
+  try {
+    const { application } = await api('/api/admin/applications/' + state.editingApplicationId, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    const i = state.applications.findIndex((x) => x.id === application.id);
+    if (i > -1) state.applications[i] = application;
+    closeModal($('#application-modal'));
+    renderApplications();
+    toast('تحفظ التعديل');
+  } catch (err) {
+    handleApiError(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function approveApplication(a) {
+  const ok = await confirmDialog({
+    title: 'قبول الطلب',
+    message: `راح يتزاد «${a.name}» فقائمة الحرفيين ويبان فالتطبيق. واش متأكد؟`,
+    confirmLabel: 'قبول',
+    icon: '✅',
+    danger: false,
+  });
+  if (!ok) return;
+  try {
+    await api('/api/admin/applications/' + a.id + '/approve', { method: 'POST', body: '{}' });
+    toast('تقبل الطلب — تزاد الحرفي');
+    loadData();
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+async function rejectApplication(a) {
+  const ok = await confirmDialog({
+    title: 'رفض الطلب',
+    message: `واش متأكد تحب ترفض طلب «${a.name}»؟`,
+    confirmLabel: 'رفض',
+    icon: '❌',
+  });
+  if (!ok) return;
+  try {
+    const { application } = await api('/api/admin/applications/' + a.id, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'rejected' }),
+    });
+    const i = state.applications.findIndex((x) => x.id === application.id);
+    if (i > -1) state.applications[i] = application;
+    renderApplications();
+    updateSidebarCounts();
+    toast('ترفض الطلب');
   } catch (err) {
     handleApiError(err);
   }
@@ -1006,30 +1139,37 @@ async function onPublishData() {
 async function pollInbox() {
   if (document.hidden || document.querySelector('.modal.open')) return;
   try {
-    const [stats, complaints, requests] = await Promise.all([
+    const [stats, complaints, requests, applications] = await Promise.all([
       api('/api/admin/stats'),
       api('/api/admin/complaints'),
       api('/api/admin/requests'),
+      api('/api/admin/applications'),
     ]);
     const prevNewComplaints = state.complaints.filter((c) => c.status === 'new').length;
     const prevNewRequests = state.requests.filter((r) => r.status === 'new').length;
+    const prevNewApplications = state.applications.filter((a) => a.status === 'new').length;
 
     const complaintsChanged = JSON.stringify(complaints.complaints) !== JSON.stringify(state.complaints);
     const requestsChanged = JSON.stringify(requests.requests) !== JSON.stringify(state.requests);
+    const applicationsChanged = JSON.stringify(applications.applications) !== JSON.stringify(state.applications);
 
     state.stats = stats;
     state.complaints = complaints.complaints || [];
     state.requests = requests.requests || [];
+    state.applications = applications.applications || [];
 
     const newComplaints = state.complaints.filter((c) => c.status === 'new').length;
     const newRequests = state.requests.filter((r) => r.status === 'new').length;
+    const newApplications = state.applications.filter((a) => a.status === 'new').length;
     if (newComplaints > prevNewComplaints) toast('وصلات شكوى جديدة', 'success');
     else if (newRequests > prevNewRequests) toast('وصل طلب جديد', 'success');
+    else if (newApplications > prevNewApplications) toast('وصل طلب تسجيل حرفي جديد', 'success');
 
     updateSidebarCounts();
     if (complaintsChanged) renderComplaints();
     if (requestsChanged) renderRequests();
-    if (complaintsChanged || requestsChanged) renderOverview();
+    if (applicationsChanged) renderApplications();
+    if (complaintsChanged || requestsChanged || applicationsChanged) renderOverview();
   } catch { /* السيرفر ماشي متاح */ }
 }
 
@@ -1041,6 +1181,7 @@ const VIEW_META = {
   artisans: ['الحرفيون', 'زيد، بدل، وتحكم في الحرفيين'],
   requests: ['الطلبات', 'طلبات الناس اللي يبغاو خدمة'],
   complaints: ['الشكاوي', 'شكاوي الناس على الحرفيين'],
+  applications: ['طلبات الحرفيين', 'طلبات التسجيل اللي جاو من التطبيق'],
   settings: ['الإعدادات', 'كلمة السر، الروابط، والنسخ الاحتياطي'],
 };
 
@@ -1178,6 +1319,20 @@ function bindEvents() {
     const c = state.complaints.find((x) => x.id === holder.dataset.id);
     if (c) deleteComplaint(c);
   });
+
+  // طلبات الحرفيين
+  $('#applications-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    const holder = e.target.closest('[data-id]');
+    if (!btn || !holder) return;
+    const a = state.applications.find((x) => x.id === holder.dataset.id);
+    if (!a) return;
+    if (btn.dataset.action === 'edit') openApplicationForm(a);
+    else if (btn.dataset.action === 'approve') approveApplication(a);
+    else if (btn.dataset.action === 'reject') rejectApplication(a);
+  });
+
+  $('#application-form').addEventListener('submit', onSubmitApplication);
 
   $('#password-form').addEventListener('submit', onChangePassword);
 

@@ -118,6 +118,40 @@ create or replace view public.public_reviews as
 grant select on public.public_reviews to anon;
 
 -- ============================================================================
+-- طلبات تسجيل الحرفيين
+-- ============================================================================
+create table if not exists public.applications (
+  id           uuid primary key default gen_random_uuid(),
+  device_id    text not null default '',
+  name         text not null,
+  phone        text not null,
+  specialty    text not null default '',
+  city         text not null default '',
+  neighborhood text not null default '',
+  experience   integer not null default 0,
+  bio          text not null default '',
+  status       text not null default 'new',
+  artisan_id   text,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+alter table public.applications enable row level security;
+
+drop policy if exists "public insert applications" on public.applications;
+create policy "public insert applications" on public.applications
+  for insert with check (length(name) >= 2 and length(phone) >= 6);
+
+grant insert on public.applications to anon;
+grant all on public.applications to service_role;
+
+-- الحالة العلنية للطلب (للتطبيق): كيعرف غير id
+create or replace view public.public_application_status as
+  select id, status, artisan_id from public.applications;
+
+grant select on public.public_application_status to anon;
+
+-- ============================================================================
 -- حذف التقييم ديالي (فـ 5 دقايق فقط)
 -- ============================================================================
 create or replace function public.delete_my_rating(p_id uuid, p_device text)

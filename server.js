@@ -39,6 +39,7 @@ const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
 const STATUSES = new Set(['available', 'busy', 'hidden']);
 const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
 const COMPLAINT_STATUSES = new Set(['new', 'reviewing', 'resolved']);
+const APPLICATION_STATUSES = new Set(['new', 'approved', 'rejected']);
 
 const APP_VERSION = (() => {
   try {
@@ -128,6 +129,22 @@ db.exec(`
     url        TEXT NOT NULL,
     path       TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS applications (
+    id           TEXT PRIMARY KEY,
+    device_id    TEXT NOT NULL DEFAULT '',
+    name         TEXT NOT NULL,
+    phone        TEXT NOT NULL,
+    specialty    TEXT NOT NULL DEFAULT '',
+    city         TEXT NOT NULL DEFAULT '',
+    neighborhood TEXT NOT NULL DEFAULT '',
+    experience   INTEGER NOT NULL DEFAULT 0,
+    bio          TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'new',
+    artisan_id   TEXT,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
   );
 `);
 
@@ -653,6 +670,15 @@ route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
       reviewing: complaints.filter((c) => c.status === 'reviewing').length,
       resolved: complaints.filter((c) => c.status === 'resolved').length,
     },
+    applications: (() => {
+      const rows = db.prepare('SELECT status FROM applications').all();
+      return {
+        total: rows.length,
+        new: rows.filter((r) => r.status === 'new').length,
+        approved: rows.filter((r) => r.status === 'approved').length,
+        rejected: rows.filter((r) => r.status === 'rejected').length,
+      };
+    })(),
     bySpecialty: Object.entries(bySpecialty)
       .map(([specialty, count]) => ({ specialty, count }))
       .sort((a, b) => b.count - a.count),
@@ -747,6 +773,86 @@ route('DELETE', /^\/api\/admin\/requests\/([0-9a-fA-F-]{8,64})$/, async (req, re
   stmt.deleteRequest.run(params[0]);
   cloudDelete('requests', params[0]);
   sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+// ---- طلبات تسجيل الحرفيين ----
+async function pushApplicationToCloud(app) {
+  if (!cloudConfig()) return;
+  try {
+    await cloudFetch(`applications?id=eq.${encodeURIComponent(app.id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        name: app.name,
+        phone: app.phone,
+        specialty: app.specialty,
+        city: app.city,
+        neighborhood: app.neighborhood,
+        experience: app.experience,
+        bio: app.bio,
+        status: app.status,
+        artisan_id: app.artisan_id,
+        updated_at: app.updated_at,
+      }),
+    });
+  } catch (err) {
+    console.error('[application push]', err.message);
+  }
+}
+
+route('GET', /^\/api\/admin\/applications$/, async (req, res) => {
+  const applications = db.prepare('SELECT * FROM applications ORDER BY created_at DESC').all();
+  sendJson(res, 200, { applications });
+}, { auth: true });
+
+route('PATCH', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = db.prepare('SELECT * FROM applications WHERE id = ?').get(params[0]);
+  if (!existing) return sendError(res, 404, 'الطلب ما موجودش');
+  const body = await readJson(req);
+  const next = { ...existing };
+
+  if ('name' in body) next.name = str(body.name, 80) || existing.name;
+  if ('phone' in body) next.phone = str(body.phone, 24) || existing.phone;
+  if ('specialty' in body) next.specialty = str(body.specialty, 60);
+  if ('city' in body) next.city = str(body.city, 60);
+  if ('neighborhood' in body) next.neighborhood = str(body.neighborhood, 60);
+  if ('experience' in body) next.experience = Math.max(0, Math.round(Number(body.experience) || 0));
+  if ('bio' in body) next.bio = str(body.bio, 500);
+  if ('status' in body) {
+    const status = String(body.status);
+    if (!APPLICATION_STATUSES.has(status)) return sendError(res, 422, 'حالة الطلب ماشي صحيحة');
+    next.status = status;
+  }
+  next.updated_at = nowIso();
+
+  db.prepare(`
+    UPDATE applications SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
+      experience = ?, bio = ?, status = ?, updated_at = ? WHERE id = ?
+  `).run(next.name, next.phone, next.specialty, next.city, next.neighborhood, next.experience, next.bio, next.status, next.updated_at, next.id);
+
+  const saved = db.prepare('SELECT * FROM applications WHERE id = ?').get(next.id);
+  pushApplicationToCloud(saved);
+  sendJson(res, 200, { application: saved });
+}, { auth: true });
+
+route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, async (req, res, url, params) => {
+  const app = db.prepare('SELECT * FROM applications WHERE id = ?').get(params[0]);
+  if (!app) return sendError(res, 404, 'الطلب ما موجودش');
+  if (app.status === 'approved' && app.artisan_id) {
+    return sendJson(res, 200, { application: app, artisan: stmt.artisanById.get(app.artisan_id) });
+  }
+  const now = nowIso();
+  const artisanId = crypto.randomUUID();
+  stmt.insertArtisan.run(
+    artisanId, app.name, app.phone, app.specialty || 'التصليح العام', app.city, app.neighborhood,
+    app.experience, 3, 0, 0, 'available', 0, 0, app.bio, now, now
+  );
+  db.prepare('UPDATE applications SET status = ?, artisan_id = ?, updated_at = ? WHERE id = ?')
+    .run('approved', artisanId, now, app.id);
+  const saved = db.prepare('SELECT * FROM applications WHERE id = ?').get(app.id);
+  pushApplicationToCloud(saved);
+  scheduleAutoPublish();
+  sendJson(res, 200, { application: saved, artisan: stmt.artisanById.get(artisanId) });
 }, { auth: true });
 
 // ---- الشكاوي ----
@@ -1167,6 +1273,15 @@ async function cloudPullFeedback() {
     `);
     for (const r of requests) {
       insertRequest.run(r.id, r.client_name || '', r.client_phone || '', r.specialty || '', r.city || '', r.message || '', r.status || 'new', r.created_at || nowIso(), r.updated_at || nowIso());
+    }
+
+    const applications = await get('applications?select=*&order=created_at.asc');
+    const insertApplication = db.prepare(`
+      INSERT OR IGNORE INTO applications (id, device_id, name, phone, specialty, city, neighborhood, experience, bio, status, artisan_id, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const a of applications) {
+      insertApplication.run(a.id, a.device_id || '', a.name || '', a.phone || '', a.specialty || '', a.city || '', a.neighborhood || '', a.experience || 0, a.bio || '', a.status || 'new', a.artisan_id || null, a.created_at || nowIso(), a.updated_at || nowIso());
     }
 
     if (touched.size) scheduleAutoPublish();

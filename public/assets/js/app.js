@@ -127,6 +127,25 @@ async function syncFromCloud(current) {
       }
     }
   } catch { /* جدول الأعمال ما موجوداش */ }
+
+  // حالة طلب التسجيل كحرفي
+  const myApp = myApplication();
+  if (myApp && myApp.id) {
+    try {
+      const res = await fetch(
+        cloudUrl('public_application_status?id=eq.' + encodeURIComponent(myApp.id) + '&select=*'),
+        { headers: cloudHeaders(), cache: 'no-store' }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        const row = rows && rows[0];
+        if (row && (row.status !== myApp.status || row.artisan_id !== myApp.artisan_id)) {
+          saveApplication({ ...myApp, status: row.status, artisan_id: row.artisan_id });
+          if (state.screen === 'request') renderJoin();
+        }
+      }
+    } catch { /* ignore */ }
+  }
   try {
     const res = await fetch(cloudUrl('artisans?select=*&order=reputation.desc,reviews.desc'), {
       headers: cloudHeaders(),
@@ -567,7 +586,7 @@ function setScreen(name) {
   $$('.bottom-nav [data-tab]').forEach((el) => el.classList.toggle('active', el.dataset.tab === name));
   try { history.replaceState(null, '', '#' + name); } catch { /* ignore */ }
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (name === 'request') renderPending();
+  if (name === 'request') renderJoin();
   if (name === 'home') startSpotlight();
   if (name === 'services') startMarquee($('#specialty-grid'), 24);
 }
@@ -1121,6 +1140,118 @@ function openNamePrompt() {
   setTimeout(() => $('#name-form [name=user_name]')?.focus(), 120);
 }
 
+// ---------------------------------------------------------------------------
+// التسجيل كحرفي
+// ---------------------------------------------------------------------------
+const APPLICATION_KEY = 'bricol_application';
+
+function myApplication() {
+  try { return JSON.parse(localStorage.getItem(APPLICATION_KEY) || 'null'); } catch { return null; }
+}
+
+function saveApplication(data) {
+  try { localStorage.setItem(APPLICATION_KEY, JSON.stringify(data)); } catch { /* ignore */ }
+}
+
+function renderJoin() {
+  const me = $('#me-card');
+  const area = $('#join-area');
+  if (!me || !area) return;
+
+  const name = userName() || 'مستخدم';
+  const app = myApplication();
+  const approved = !!(app && app.status === 'approved');
+
+  me.innerHTML = `
+    <span class="avatar ${palette(name)}" aria-hidden="true">${esc(initials(name))}</span>
+    <span class="me-info">
+      <strong>${esc(name)}</strong>
+      <small>${approved ? 'حرفي معتمد فبريكول تخمارت' : 'مستخدم عادي'}</small>
+    </span>
+    <span class="role-badge ${approved ? 'artisan' : ''}">
+      ${approved
+        ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg> حرفي'
+        : 'مستخدم'}
+    </span>`;
+
+  if (approved) {
+    area.innerHTML = `
+      <div class="join-success">
+        <span class="join-icon">✅</span>
+        <h3>تم قبول طلبك!</h3>
+        <p>وليت حرفي فبريكول تخمارت. بروفيلك ظاهر للناس فقائمة الحرفيين.</p>
+        ${app.artisan_id ? '<button class="btn btn-primary" type="button" id="join-view-profile">شوف بروفيلك</button>' : ''}
+      </div>`;
+    $('#join-view-profile')?.addEventListener('click', () => openArtisan(app.artisan_id));
+    return;
+  }
+
+  if (app && app.status === 'new') {
+    area.innerHTML = `
+      <div class="join-pending">
+        <span class="join-icon">⏳</span>
+        <h3>طلبك في المراجعة</h3>
+        <p>تبعثنا طلبك${app.at ? ' ' + relTime(new Date(app.at).toISOString()) : ''}. راح نراجعوه ونرد عليك.</p>
+      </div>`;
+    return;
+  }
+
+  const rejected = !!(app && app.status === 'rejected');
+  area.innerHTML = `
+    ${rejected ? '<div class="join-rejected"><strong>ما تقبلش الطلب.</strong> تقدر تعاود ترسلو بمعلومات أحسن.</div>' : ''}
+    <form id="join-form" class="join-form" novalidate>
+      <h3>سجل كحرفي</h3>
+      <p class="join-sub">عمّر معلوماتك وحنا نراجعو الطلب.</p>
+      <div class="form-grid">
+        <label class="field"><span>الاسم <em>*</em></span><input name="name" maxlength="80" value="${esc(name === 'مستخدم' ? '' : name)}" placeholder="سميتك الكاملة"></label>
+        <label class="field"><span>التيليفون <em>*</em></span><input name="phone" inputmode="tel" maxlength="24" placeholder="06 00 00 00 00"></label>
+        <label class="field"><span>الحرفة <em>*</em></span><select name="specialty"><option value="">اختار الحرفة</option>${state.specialties.map((s) => `<option value="${esc(s.label)}">${esc(s.label)}</option>`).join('')}</select></label>
+        <label class="field"><span>المدينة</span><select name="city"><option value="">اختار المدينة</option>${state.cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
+        <label class="field"><span>الحي</span><input name="neighborhood" maxlength="60" placeholder="الحي / المنطقة"></label>
+        <label class="field"><span>سنوات الخبرة</span><input name="experience" type="number" min="0" max="70" value="0"></label>
+        <label class="field field-full"><span>وصف قصير</span><textarea name="bio" rows="3" maxlength="500" placeholder="واش تعرف تدير، واش من الخدمات..."></textarea></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">أرسل الطلب</button>
+      </div>
+    </form>`;
+}
+
+async function submitJoin(e) {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+  const data = {
+    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'app-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+    device_id: deviceId(),
+    name: String(fd.get('name') || '').trim(),
+    phone: String(fd.get('phone') || '').trim(),
+    specialty: String(fd.get('specialty') || ''),
+    city: String(fd.get('city') || ''),
+    neighborhood: String(fd.get('neighborhood') || '').trim(),
+    experience: Number(fd.get('experience') || 0),
+    bio: String(fd.get('bio') || '').trim(),
+    status: 'new',
+    artisan_id: null,
+  };
+  if (data.name.length < 2) return toast('كتب سميتك', 'error');
+  if (!PHONE_RE.test(data.phone)) return toast('رقم التيليفون ماشي صحيح', 'error');
+  if (!data.specialty) return toast('اختار الحرفة', 'error');
+
+  const btn = form.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'راه يبعث...'; }
+  try {
+    await cloudPost('applications', data);
+    saveApplication({ id: data.id, at: Date.now(), status: 'new', artisan_id: null });
+    renderJoin();
+    toast('تبعث طلبك — راح نراجعوه', 'success');
+  } catch (err) {
+    toast('ما قدرناش نبعثو الطلب. تحقق من الإنترنت.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'أرسل الطلب'; }
+  }
+}
+
 function openWorks(artisanId, name) {
   const works = (state.works || []).filter((w) => w.artisan_id === artisanId);
   $('#works-modal-title').textContent = 'أعمال ' + name;
@@ -1300,6 +1431,8 @@ function bindEvents() {
   });
 
   $('#complaint-form').addEventListener('submit', submitComplaint);
+
+  $('#join-area')?.addEventListener('submit', submitJoin);
 
   $('#complaint-wa').addEventListener('click', () => {
     const form = $('#complaint-form');

@@ -89,6 +89,11 @@
           الشكاوي
           <span class="nav-badge hidden" id="nav-badge-complaints"></span>
         </button>
+        <button type="button" data-view="applications">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+          طلبات الحرفيين
+          <span class="nav-badge hidden" id="nav-badge-applications"></span>
+        </button>
         <button type="button" data-view="settings">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           الإعدادات
@@ -215,6 +220,15 @@
           </div>
         </section>
 
+        <!-- ============ طلبات الحرفيين ============ -->
+        <section class="view hidden" id="view-applications">
+          <div class="requests-list" id="applications-list"></div>
+          <div class="table-empty glass hidden" id="applications-empty">
+            <span>📝</span>
+            <p>ما كاين حتى طلب تسجيل.</p>
+          </div>
+        </section>
+
         <!-- ============ الإعدادات ============ -->
         <section class="view hidden" id="view-settings">
           <div class="grid-2">
@@ -309,6 +323,27 @@
         <div class="form-grid" id="artisan-form-body"></div>
         <div class="form-actions">
           <button class="btn-glow" type="submit" id="artisan-form-submit">حفظ</button>
+          <button class="btn-glass" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= نافذة تعديل الطلب ================= -->
+  <div class="modal admin-modal" id="application-modal" role="dialog" aria-modal="true" aria-labelledby="application-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass-dark">
+      <div class="modal-head-row">
+        <div>
+          <h2 id="application-modal-title">تعديل الطلب</h2>
+          <p>صحح المعلومات قبل ما تقبل الحرفي.</p>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="سد">✕</button>
+      </div>
+      <form id="application-form" novalidate>
+        <div class="form-grid" id="application-form-body"></div>
+        <div class="form-actions">
+          <button class="btn-glow" type="submit" id="application-form-submit">حفظ</button>
           <button class="btn-glass" type="button" data-close>إلغاء</button>
         </div>
       </form>
