@@ -864,7 +864,7 @@ route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, asy
   const artisanId = crypto.randomUUID();
   stmt.insertArtisan.run(
     artisanId, app.name, app.phone, app.specialty || 'التصليح العام', app.city, app.neighborhood,
-    app.experience, 3, 0, 0, 'available', 0, 0, app.bio, now, now
+    app.experience, 3, 0, 0, 'available', 0, 0, '', app.bio, now, now
   );
   db.prepare('UPDATE applications SET status = ?, artisan_id = ?, updated_at = ? WHERE id = ?')
     .run('approved', artisanId, now, app.id);
