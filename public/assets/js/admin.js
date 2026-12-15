@@ -91,6 +91,14 @@ function catIcon(label) {
   return s ? s.emoji : '🛠️';
 }
 
+function artisanAvatar(a, extra = 'sm') {
+  const s = state.specialties.find((x) => x.label === a.specialty);
+  if (s && s.icon) {
+    return `<span class="avatar avatar-cat ${extra}" aria-hidden="true"><img src="${esc(s.icon)}" alt=""></span>`;
+  }
+  return `<span class="avatar ${extra} ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>`;
+}
+
 const dateFmt = new Intl.DateTimeFormat('ar-DZ', { day: 'numeric', month: 'short' });
 
 function relTime(iso) {
@@ -352,7 +360,7 @@ function renderOverview() {
 
   $('#recent-artisans').innerHTML = recent.length ? recent.map((a) => `
     <div class="mini-item">
-      <span class="avatar sm ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>
+      ${artisanAvatar(a)}
       <div>
         <div class="mini-title">${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''}</div>
         <div class="mini-sub">${catIcon(a.specialty)} ${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</div>
@@ -435,7 +443,7 @@ function renderArtisans() {
     <tr data-id="${esc(a.id)}">
       <td>
         <div class="cell-person">
-          <span class="avatar sm ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>
+          ${artisanAvatar(a)}
           <div>
             <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)" title="موثق">✓</span>' : ''}</strong>
             <small>${esc(a.phone)}</small>
@@ -459,7 +467,7 @@ function renderArtisans() {
   $('#artisan-cards').innerHTML = rows.map((a) => `
     <article class="mobile-artisan glass" data-id="${esc(a.id)}">
       <div class="mobile-artisan-top">
-        <span class="avatar sm ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>
+        ${artisanAvatar(a)}
         <div class="meta">
           <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''}</strong>
           <small>${esc(a.phone)}</small>

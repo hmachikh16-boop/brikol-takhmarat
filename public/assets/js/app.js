@@ -511,6 +511,15 @@ function catIcon(label) {
   return s ? s.emoji : '🛠️';
 }
 
+// صورة الحرفي = أيقونة الخدمة اللي كيقدم (ولا الحروف الأولى إلا ما كانتش)
+function artisanAvatar(a, extra = '') {
+  const s = state.specialties.find((x) => x.label === a.specialty);
+  if (s && s.icon) {
+    return `<span class="avatar avatar-cat ${extra}" aria-hidden="true"><img src="${esc(s.icon)}" alt="" loading="lazy"></span>`;
+  }
+  return `<span class="avatar ${palette(a.name)} ${extra}" aria-hidden="true">${esc(initials(a.name))}</span>`;
+}
+
 function statusHtml(status) {
   if (status === 'busy') return '<span class="status busy"><span class="dot"></span> مشغول دروك</span>';
   return '<span class="status available"><span class="dot"></span> متاح دروك</span>';
@@ -651,7 +660,7 @@ function renderArtisans() {
     <article class="artisan-card" data-id="${esc(a.id)}" tabindex="0" role="button"
       aria-label="تفاصيل ${esc(a.name)}" style="animation-delay:${Math.min(i, 8) * 40}ms">
       <div class="artisan-top">
-        <div class="avatar ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</div>
+        ${artisanAvatar(a)}
         <div class="artisan-headline">
           <div class="artisan-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</div>
           <div class="artisan-meta">
@@ -714,7 +723,7 @@ function renderHome() {
       .slice(0, 3);
     featured.innerHTML = rows.map((a) => `
       <button type="button" class="featured-item" data-id="${esc(a.id)}">
-        <span class="avatar sm ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</span>
+        ${artisanAvatar(a, 'sm')}
         <span class="featured-body">
           <strong>${esc(a.name)} ${a.verified ? verifiedSvg : ''}</strong>
           <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
@@ -734,7 +743,7 @@ function openArtisan(id) {
   $('#artisan-modal-body').innerHTML = `
     <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
     <div class="profile">
-      <div class="avatar ${palette(a.name)}" aria-hidden="true">${esc(initials(a.name))}</div>
+      ${artisanAvatar(a)}
       <div>
         <h3 id="artisan-modal-title">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</h3>
         <div class="artisan-meta">
