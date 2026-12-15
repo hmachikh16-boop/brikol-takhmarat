@@ -616,12 +616,6 @@ function renderSpecialties() {
   if (cityList) cityList.innerHTML = state.cities.map((c) => `<option value="${esc(c)}"></option>`).join('');
 }
 
-function renderStats() {
-  $('#stat-artisans').textContent = state.artisans.length;
-  $('#stat-specialties').textContent = new Set(state.artisans.map((a) => a.specialty)).size;
-  $('#stat-cities').textContent = state.cities.length;
-}
-
 function visibleArtisans() {
   let rows = state.artisans.slice();
   const q = normalizeText(state.q);
@@ -695,7 +689,6 @@ function renderArtisans() {
 
 function renderAll() {
   renderSpecialties();
-  renderStats();
   renderHome();
   renderArtisans();
 }
