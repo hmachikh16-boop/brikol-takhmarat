@@ -1253,12 +1253,25 @@ const SECURITY_HEADERS = {
   'X-Permitted-Cross-Domain-Policies': 'none',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'",
 };
 
+// CSP: كنسمحو بصور السحابة (Supabase) باش تبان فلوحة التحكم
+function securityHeaders() {
+  let cloudOrigin = '';
+  try {
+    const cfg = cloudConfig();
+    if (cfg) cloudOrigin = new URL(cfg.url).origin;
+  } catch { /* ignore */ }
+  const imgSrc = "'self' data:" + (cloudOrigin ? ' ' + cloudOrigin : '');
+  return {
+    ...SECURITY_HEADERS,
+    'Content-Security-Policy':
+      `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src ${imgSrc}; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'`,
+  };
+}
+
 const server = http.createServer(async (req, res) => {
-  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  for (const [k, v] of Object.entries(securityHeaders())) res.setHeader(k, v);
 
   try {
     const url = new URL(req.url, 'http://localhost');
