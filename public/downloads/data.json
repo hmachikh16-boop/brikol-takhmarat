@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T16:09:50.389Z",
+  "generatedAt": "2026-12-15T16:09:57.776Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -195,6 +195,24 @@
       "bio": "تينيتاييا",
       "created_at": "2026-12-15T16:09:49.842Z",
       "updated_at": "2026-12-15T16:09:49.842Z"
+    },
+    {
+      "id": "7f4b70f7-1035-4440-aee3-5b0fb6821cee",
+      "name": "شيخ",
+      "phone": "0665003037",
+      "specialty": "الجبص والديكور",
+      "city": "البوازيد",
+      "neighborhood": "شارع شهداء",
+      "experience": 15,
+      "competence": 3,
+      "reputation": 0,
+      "reviews": 0,
+      "status": "available",
+      "verified": 0,
+      "featured": 0,
+      "bio": "جبص",
+      "created_at": "2026-12-15T16:09:56.505Z",
+      "updated_at": "2026-12-15T16:09:56.505Z"
     }
   ],
   "cities": [
