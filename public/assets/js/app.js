@@ -55,25 +55,7 @@ const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 // ---------------------------------------------------------------------------
 // أدوات
 // ---------------------------------------------------------------------------
-function isNativeApp() {
-  return location.protocol === 'file:' && !!window.AndroidBridge;
-}
-
-function serverBase() {
-  try {
-    if (window.AndroidBridge && window.AndroidBridge.getServerUrl) {
-      const saved = String(window.AndroidBridge.getServerUrl() || '').replace(/\/+$/, '');
-      if (saved) return saved;
-      // بلا عنوان محفوظ: نجربو آخر عنوان معروف
-      if (location.protocol === 'file:') return 'http://192.168.1.2:3456';
-    }
-  } catch { /* ignore */ }
-  return '';
-}
-
 async function api(path, options = {}) {
-  const method = options.method || 'GET';
-  const body = options.body || '';
   let res;
   try {
     res = await fetch(path, {
@@ -81,35 +63,14 @@ async function api(path, options = {}) {
       ...options,
     });
   } catch {
-    // بلا شبكة/فالتطبيق: جرّب عبر جسر أندرويد مع السيرفر المضبوط
-    return apiViaBridge(path, method, body);
+    const err = new Error('ما قدرناش نوصلو بالسيرفر');
+    err.offline = true;
+    throw err;
   }
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
   if (!res.ok) throw new Error((data && data.error) || 'وقع مشكل، عاود المحاولة');
   return data;
-}
-
-function apiViaBridge(path, method, body) {
-  const base = serverBase();
-  if (!base || !window.AndroidBridge || !window.AndroidBridge.httpRequest) {
-    const err = new Error('ما قدرناش نوصلو بالسيرفر');
-    err.offline = true;
-    throw err;
-  }
-  let raw = null;
-  try { raw = window.AndroidBridge.httpRequest(base + path, method, body || ''); } catch { raw = null; }
-  let parsed = null;
-  try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
-  if (!parsed || !parsed.status) {
-    const err = new Error('ما قدرناش نوصلو بالسيرفر');
-    err.offline = true;
-    throw err;
-  }
-  let data = null;
-  try { data = JSON.parse(parsed.body || 'null'); } catch { /* ignore */ }
-  if (parsed.status >= 200 && parsed.status < 300) return data;
-  throw new Error((data && data.error) || 'وقع مشكل في السيرفر');
 }
 
 // الكتابة فالسحابة مباشرة (ملي السيرفر المحلي ما كاينش)
@@ -128,24 +89,43 @@ function artisansSignature(rows) {
   return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews]));
 }
 
-// جلب الحرفيين من القاعدة المشتركة فالسحابة (هي نفسها اللي كتكتب فيها اللوحة)
+// جلب الحرفيين والتعليقات من القاعدة المشتركة فالسحابة
 async function syncFromCloud(current) {
   if (!CLOUD || !CLOUD.url || !CLOUD.key) return false;
+  let changed = false;
+  try {
+    // التعليقات المنشورة (view علني: بلا معرّف الهاتف)
+    const reviewsRes = await fetch(cloudUrl('public_reviews?select=*&order=created_at.desc&limit=200'), {
+      headers: cloudHeaders(),
+      cache: 'no-store',
+    });
+    if (reviewsRes.ok) {
+      const reviews = await reviewsRes.json();
+      if (Array.isArray(reviews)) {
+        state.reviews = reviews;
+        changed = true;
+      }
+    }
+  } catch { /* الـ view ما موجوداش */ }
   try {
     const res = await fetch(cloudUrl('artisans?select=*&order=reputation.desc,reviews.desc'), {
       headers: cloudHeaders(),
       cache: 'no-store',
     });
-    if (!res.ok) return false;
+    if (!res.ok) return changed;
     const rows = await res.json();
-    if (!Array.isArray(rows)) return false;
-    if (artisansSignature(rows) === artisansSignature(state.artisans)) return false;
-    const meta = (current && current.meta) || state.meta || { specialties: [] };
-    applyData(meta, rows, state.cities, 'synced');
-    writeCache(meta, rows, state.cities);
-    return true;
+    if (!Array.isArray(rows)) return changed;
+    if (artisansSignature(rows) !== artisansSignature(state.artisans)) {
+      const meta = (current && current.meta) || state.meta || { specialties: [] };
+      applyData(meta, rows, state.cities, 'synced');
+      writeCache(meta, rows, state.cities);
+      changed = true;
+    } else if (changed) {
+      writeCache(state.meta, state.artisans, state.cities);
+    }
+    return changed;
   } catch {
-    return false;
+    return changed;
   }
 }
 
@@ -821,6 +801,7 @@ async function submitRating(artisanId, rating) {
     const result = await api('/api/ratings', { method: 'POST', body: JSON.stringify(payload) });
     const i = state.artisans.findIndex((x) => x.id === artisanId);
     if (i > -1 && result.artisan) state.artisans[i] = result.artisan;
+    addLocalReview(artisanId, rating, comment);
     renderArtisans();
     closeModal($('#artisan-modal'));
     toast('شكراً على التقييم 🌟', 'success');
@@ -831,6 +812,7 @@ async function submitRating(artisanId, rating) {
         await cloudPost('ratings', payload);
         sent = true;
       } catch { /* نسجلوها محلياً */ }
+      if (sent) addLocalReview(artisanId, rating, comment);
       if (!sent) queueOffline('rating', payload);
       applyLocalRating(artisanId, rating);
       closeModal($('#artisan-modal'));
@@ -846,6 +828,16 @@ async function submitRating(artisanId, rating) {
     btn.disabled = false;
     btn.textContent = old;
   }
+}
+
+function addLocalReview(artisanId, rating, comment) {
+  state.reviews.unshift({
+    artisan_id: artisanId,
+    user_name: userName() || 'مستخدم',
+    rating,
+    comment: comment || '',
+    created_at: new Date().toISOString(),
+  });
 }
 
 function applyLocalRating(artisanId, rating) {
@@ -1196,8 +1188,6 @@ async function init() {
   setScreen(['home', 'services', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
 
-  const settingsLink = $('#app-settings-link');
-  if (settingsLink) settingsLink.classList.toggle('hidden', !isNativeApp());
   updateSyncLabel();
 
   try {
