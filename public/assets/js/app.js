@@ -30,7 +30,7 @@ const CACHE_KEY = 'bricol_cache_v1';
 const OUTBOX_KEY = 'bricol_outbox_v1';
 const LAST_SEEN_KEY = 'bricol_last_seen';
 const LAST_SYNC_KEY = 'bricol_last_sync_at';
-const AUTO_SYNC_MS = 30000;
+const AUTO_SYNC_MS = 5000;
 const USER_NAME_KEY = 'bricol_user_name';
 const DEVICE_KEY = 'bricol_device_id';
 const MY_RATINGS_KEY = 'bricol_my_ratings';
@@ -1222,16 +1222,22 @@ function bindEvents() {
     window.open('https://wa.me/213665003037?text=' + encodeURIComponent(text), '_blank');
   });
 
-  // ملي يرجع المستخدم للتطبيق: جيب آخر داتا منشورة من لوحة التحكم
+  // ملي يرجع المستخدم للتطبيق: جيب آخر الداتا والتعليقات
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || state.live) return;
+    syncFromCloud(offlineData());
     syncPublishedData(offlineData());
   });
 
-  // تحديث أوتوماتيكي كل 30 ثانية
+  // تحديث أوتوماتيكي: الحرفيين والتعليقات من السحابة كل 5 ثواني
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && !state.live) syncFromCloud(offlineData());
+  }, AUTO_SYNC_MS);
+
+  // الداتا المنشورة (data.json) كل 30 ثانية
   setInterval(() => {
     if (document.visibilityState === 'visible' && !state.live) syncPublishedData(offlineData());
-  }, AUTO_SYNC_MS);
+  }, 30000);
 
   // محاولة إرسال الطلبات/الشكاوي/التقييمات المعلقة كل دقيقة
   setInterval(() => {
