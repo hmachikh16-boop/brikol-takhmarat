@@ -533,6 +533,7 @@ function setScreen(name) {
   state.screen = name;
   $$('[data-screen]').forEach((el) => el.classList.toggle('screen-active', el.dataset.screen === name));
   $$('.bottom-nav [data-tab]').forEach((el) => el.classList.toggle('active', el.dataset.tab === name));
+  try { history.replaceState(null, '', '#' + name); } catch { /* ignore */ }
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'request') renderPending();
 }
@@ -1191,7 +1192,8 @@ async function init() {
   $('#year').textContent = new Date().getFullYear();
   renderSkeletons();
   bindEvents();
-  setScreen('home');
+  const hashScreen = location.hash.slice(1);
+  setScreen(['home', 'services', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
 
   const settingsLink = $('#app-settings-link');
