@@ -59,6 +59,7 @@ const STORE_CONTACT = '0665003037';
 
 // مؤقّت تبديل صور المنتجات
 let storeImgTimer = null;
+let storeImgStart = Date.now();
 
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
@@ -145,7 +146,21 @@ async function syncFromCloud(current) {
     if (res.ok) {
       const rows = await res.json();
       if (Array.isArray(rows)) {
-        state.products = rows.filter((p) => p && p.id && Number(p.active) !== 0);
+        // دمج مع المحلي: إلا جا صف سحابي ناقص (بلا صورة...) ما نضيعوش الداتا اللي عندنا
+        const local = new Map((state.products || []).map((p) => [p.id, p]));
+        const merged = rows.map((r) => {
+          const old = local.get(r.id);
+          if (!old) return r;
+          return {
+            ...r,
+            url: r.url || old.url,
+            images: (r.images && r.images !== '[]') ? r.images : (old.images || '[]'),
+            description: r.description || old.description,
+            price: r.price || old.price,
+            phone: r.phone || old.phone,
+          };
+        });
+        state.products = merged.filter((p) => p && p.id && Number(p.active) !== 0);
         renderStore();
         changed = true;
       }
@@ -905,25 +920,8 @@ function renderStore() {
     startMarquee(grid, 20);
   }
 
-  // تبديل أوتوماتيكي للصور فكل كارت (كل 3 ثواني)
-  if (storeImgTimer) clearInterval(storeImgTimer);
-  storeImgTimer = null;
-  const multi = [...grid.querySelectorAll('.product-card')].filter((c) => c.querySelectorAll('.product-thumb').length > 1);
-  if (multi.length) {
-    let tick = 0;
-    storeImgTimer = setInterval(() => {
-      if (document.hidden || state.screen !== 'store') return;
-      tick++;
-      multi.forEach((card) => {
-        const thumbs = [...card.querySelectorAll('.product-thumb')];
-        const main = card.querySelector('.product-main-img');
-        if (!thumbs.length || !main) return;
-        const idx = tick % thumbs.length;
-        main.src = thumbs[idx].dataset.full;
-        thumbs.forEach((t, i) => t.classList.toggle('active', i === idx));
-      });
-    }, 3000);
-  }
+  // تبديل أوتوماتيكي للصور (مؤقت واحد دايم — ما كيتصفّرش مع كل مزامنة)
+  startStoreImageLoop();
 
   // الضغط على صورة مصغّرة كيبدل الصورة الكبيرة (تفويض الحدث باش يخدم حتى بعد التكرار)
   if (!grid.dataset.thumbsBound) {
@@ -934,9 +932,31 @@ function renderStore() {
       const card = thumb.closest('.product-card');
       const main = card && card.querySelector('.product-main-img');
       if (main) main.src = thumb.dataset.full;
-      card.querySelectorAll('.product-thumb').forEach((x) => x.classList.toggle('active', x === thumb));
+      const thumbs = [...card.querySelectorAll('.product-thumb')];
+      thumbs.forEach((x) => x.classList.toggle('active', x === thumb));
+      // يكمل الدوران من نفس الصورة اللي اختار المستخدم
+      storeImgStart = Date.now() - thumbs.indexOf(thumb) * STORE_IMG_MS;
     });
   }
+}
+
+const STORE_IMG_MS = 3000;
+
+function startStoreImageLoop() {
+  if (storeImgTimer) return;
+  storeImgTimer = setInterval(() => {
+    if (document.hidden || state.screen !== 'store') return;
+    const step = Math.floor((Date.now() - storeImgStart) / STORE_IMG_MS);
+    $$('#store-grid .product-card').forEach((card) => {
+      const thumbs = $$('.product-thumb', card);
+      const main = $('.product-main-img', card);
+      if (thumbs.length < 2 || !main) return;
+      const idx = ((step % thumbs.length) + thumbs.length) % thumbs.length;
+      const target = thumbs[idx].dataset.full;
+      if (main.getAttribute('src') !== target) main.src = target;
+      thumbs.forEach((t, i) => t.classList.toggle('active', i === idx));
+    });
+  }, 1000);
 }
 
 function renderAll() {
@@ -1516,6 +1536,9 @@ function renderJoin() {
       toast('التقييم كيبان فصفحة الحرفي اللي خدمك', 'info');
     });
 
+    // عرض منتج للبيع (إلا كانت صلاحية البيع مفعّلة)
+    $('#artisan-offer-product')?.addEventListener('click', openOfferModal);
+
     //طلب خدمة عبر واتساب
     $('#artisan-request-service')?.addEventListener('click', () => {
       const digits = String((myArtisan && myArtisan.phone) || '').replace(/[^\d]/g, '').replace(/^0/, '213');
@@ -1664,7 +1687,9 @@ function renderJoin() {
       </div>
 
       <div class="profile-cta">
-        ${(artisan && artisan.phone) ? `<a class="pcta call" href="${esc(telHref(artisan.phone))}" aria-label="اتصل ب ${esc(artisan.name)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg> اتصل بالحرفي</a>` : ''}
+        ${artisan && artisan.can_sell
+          ? `<button class="pcta call" type="button" id="artisan-offer-product"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> عرض منتج</button>`
+          : ((artisan && artisan.phone) ? `<a class="pcta call" href="${esc(telHref(artisan.phone))}" aria-label="اتصل ب ${esc(artisan.name)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg> اتصل بالحرفي</a>` : '')}
         <button class="pcta request" type="button" id="artisan-request-service"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> اطلب خدمة</button>
         <button class="pcta share" type="button" id="artisan-share"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg> شارك</button>
       </div>
@@ -1818,6 +1843,46 @@ async function submitJoin(e) {
     toast('ما قدرناش نبعثو الطلب. تحقق من الإنترنت.', 'error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'أرسل الطلب'; }
+  }
+}
+
+// عرض منتج للبيع من الحرفي (كيتشاف فلوحة التحكم قبل النشر)
+function openOfferModal() {
+  const form = $('#offer-form');
+  if (form) form.reset();
+  const artisan = findMyArtisan(myApplication() || {});
+  const phone = $('#offer-phone');
+  if (phone && artisan && artisan.phone) phone.value = artisan.phone;
+  openModal('offer-modal');
+}
+
+async function submitOffer(e) {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+  const app = myApplication() || {};
+  const artisan = findMyArtisan(app);
+  const payload = {
+    artisan_id: (artisan && artisan.id) || app.artisan_id || '',
+    artisan_name: (artisan && artisan.name) || userName() || '',
+    phone: String(fd.get('phone') || '').trim() || ((artisan && artisan.phone) || ''),
+    name: String(fd.get('name') || '').trim(),
+    price: String(fd.get('price') || '').trim(),
+    description: String(fd.get('description') || '').trim(),
+    status: 'new',
+  };
+  if (payload.name.length < 2) return toast('كتب اسم المنتج', 'error');
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) return toast('ما كاين حتى اتصال بالسحابة', 'error');
+  const btn = form.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; }
+  try {
+    await cloudPost('product_offers', payload);
+    closeModal($('#offer-modal'));
+    toast('تبعث العرض — راح نراجعوه وننشروه فالمتجر', 'success', 4500);
+  } catch (err) {
+    toast('ما قدرناش نبعثو العرض. تحقق من الإنترنت.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -1984,6 +2049,7 @@ function bindEvents() {
   });
 
   $('#request-form').addEventListener('submit', submitRequest);
+  $('#offer-form')?.addEventListener('submit', submitOffer);
 
   $('#name-form').addEventListener('submit', (e) => {
     e.preventDefault();

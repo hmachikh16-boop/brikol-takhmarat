@@ -28,6 +28,7 @@ const state = {
   applications: [],
   editingApplicationId: null,
   products: [],
+  productOffers: [],
   editingProductId: null,
   productImage: null,
   productQuery: '',
@@ -247,13 +248,14 @@ async function onLogout() {
 // ---------------------------------------------------------------------------
 async function loadData() {
   try {
-    const [stats, artisans, requests, complaints, applications, products] = await Promise.all([
+    const [stats, artisans, requests, complaints, applications, products, offers] = await Promise.all([
       api('/api/admin/stats'),
       api('/api/admin/artisans'),
       api('/api/admin/requests'),
       api('/api/admin/complaints'),
       api('/api/admin/applications'),
       api('/api/admin/products'),
+      api('/api/admin/product-offers'),
     ]);
     state.stats = stats;
     state.artisans = artisans.artisans || [];
@@ -262,6 +264,7 @@ async function loadData() {
     state.complaints = complaints.complaints || [];
     state.applications = applications.applications || [];
     state.products = products.products || [];
+    state.productOffers = offers.offers || [];
     renderAll();
   } catch (err) {
     handleApiError(err);
@@ -286,6 +289,7 @@ function renderAll() {
   renderComplaints();
   renderApplications();
   renderProducts();
+  renderProductOffers();
   updateSidebarCounts();
   renderAppLinks();
 }
@@ -1014,6 +1018,68 @@ async function deleteProduct(p) {
   }
 }
 
+// عروض المنتجات اللي كيبعثوها الحرفيين من التطبيق
+function renderProductOffers() {
+  const panel = $('#product-offers-panel');
+  const list = $('#product-offers-list');
+  if (!panel || !list) return;
+  const rows = state.productOffers || [];
+  panel.classList.toggle('hidden', rows.length === 0);
+  list.innerHTML = rows.map((o) => `
+    <article class="product-admin-card glass" data-offer-id="${esc(o.id)}">
+      <div class="pac-img"><span aria-hidden="true">🛍️</span></div>
+      <div class="pac-body">
+        <div class="pac-top">
+          <strong>${esc(o.name)}</strong>
+          ${o.price ? `<span class="pill">${esc(o.price)}</span>` : ''}
+        </div>
+        <div class="pac-line">
+          ${o.artisan_name ? `<span class="cell-muted">${esc(o.artisan_name)}</span>` : ''}
+          ${o.phone ? `<span class="cell-muted" dir="ltr">${esc(o.phone)}</span>` : ''}
+          <span class="cell-muted">${esc(relTime(o.created_at))}</span>
+        </div>
+        ${o.description ? `<p class="pac-desc">${esc(o.description)}</p>` : ''}
+        <div class="offer-actions">
+          <button class="btn-glow btn-sm" type="button" data-offer-action="accept">قبول ونشر</button>
+          <button class="btn-glass btn-sm" type="button" data-offer-action="reject">رفض</button>
+        </div>
+      </div>
+    </article>`).join('');
+}
+
+async function acceptOffer(o) {
+  try {
+    const { product } = await api('/api/admin/product-offers/' + o.id + '/accept', { method: 'POST', body: '{}' });
+    state.productOffers = state.productOffers.filter((x) => x.id !== o.id);
+    state.products.unshift(product);
+    renderProductOffers();
+    renderProducts();
+    updateSidebarCounts();
+    refreshStats();
+    toast('تنشر المنتج — زيد ليه صورة من التعديل');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+async function rejectOffer(o) {
+  const ok = await confirmDialog({
+    title: 'رفض العرض',
+    message: `واش متأكد تحب ترفض عرض «${o.name}»؟`,
+    confirmLabel: 'رفض',
+    icon: '❌',
+  });
+  if (!ok) return;
+  try {
+    await api('/api/admin/product-offers/' + o.id, { method: 'DELETE' });
+    state.productOffers = state.productOffers.filter((x) => x.id !== o.id);
+    renderProductOffers();
+    toast('ترفض العرض');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // فورم الحرفي
 // ---------------------------------------------------------------------------
@@ -1649,6 +1715,16 @@ function bindEvents() {
     clearTimeout(productTimer);
     const value = e.target.value.trim();
     productTimer = setTimeout(() => { state.productQuery = value; renderProducts(); }, 120);
+  });
+
+  $('#product-offers-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-offer-action]');
+    const holder = e.target.closest('[data-offer-id]');
+    if (!btn || !holder) return;
+    const o = state.productOffers.find((x) => x.id === holder.dataset.offerId);
+    if (!o) return;
+    if (btn.dataset.offerAction === 'accept') acceptOffer(o);
+    else if (btn.dataset.offerAction === 'reject') rejectOffer(o);
   });
 
   $('#products-list')?.addEventListener('click', (e) => {

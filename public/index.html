@@ -286,6 +286,45 @@
     </div>
   </div>
 
+  <!-- نافذة عرض منتج للبيع (الحرفي المفعّل ليه البيع) -->
+  <div class="modal" id="offer-modal" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🛍️</span>
+        <div>
+          <h3 id="offer-modal-title">عرض منتج للبيع</h3>
+          <p>عمر المعلومات وحنا نراجعوها وننشروها فالمتجر.</p>
+        </div>
+      </div>
+      <form id="offer-form" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            <span>اسم المنتج <em>*</em></span>
+            <input name="name" required maxlength="80" placeholder="مثال: ماكينة قص البلاط">
+          </label>
+          <label class="field">
+            <span>السعر</span>
+            <input name="price" maxlength="40" placeholder="مثال: 12000">
+          </label>
+          <label class="field">
+            <span>التيليفون</span>
+            <input name="phone" id="offer-phone" inputmode="tel" maxlength="24" placeholder="06 00 00 00 00">
+          </label>
+          <label class="field field-full">
+            <span>الوصف</span>
+            <textarea name="description" rows="3" maxlength="600" placeholder="واش المنتج، حالتو، الموديل..."></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">أرسل العرض</button>
+          <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- نافذة الاسم (أول مرة) -->
   <div class="modal" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
     <div class="modal-backdrop"></div>

@@ -148,6 +148,19 @@ db.exec(`
     updated_at   TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS product_offers (
+    id           TEXT PRIMARY KEY,
+    artisan_id   TEXT NOT NULL DEFAULT '',
+    artisan_name TEXT NOT NULL DEFAULT '',
+    phone        TEXT NOT NULL DEFAULT '',
+    name         TEXT NOT NULL,
+    description  TEXT NOT NULL DEFAULT '',
+    price        TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'new',
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS products (
     id          TEXT PRIMARY KEY,
     name        TEXT NOT NULL,
@@ -910,11 +923,19 @@ route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, asy
     return sendJson(res, 200, { application: app, artisan: stmt.artisanById.get(app.artisan_id) });
   }
   const now = nowIso();
-  const artisanId = crypto.randomUUID();
-  stmt.insertArtisan.run(
-    artisanId, app.name, app.phone, app.specialty || 'التصليح العام', app.city, app.neighborhood,
-    app.experience, 3, 0, 0, 'available', 0, 0, '', 0, app.bio, now, now
-  );
+  // ما نعاودوش نسجلو نفس الحرفي: إلا كان بنفس رقم الهاتف نحدّثو القديم ونربطو الطلب بيه
+  const samePhone = db.prepare('SELECT id FROM artisans WHERE phone = ? LIMIT 1').get(app.phone);
+  const artisanId = samePhone ? samePhone.id : crypto.randomUUID();
+  if (samePhone) {
+    db.prepare(`UPDATE artisans SET name = ?, specialty = ?, city = coalesce(nullif(?,''), city),
+      neighborhood = coalesce(nullif(?,''), neighborhood), experience = max(experience, ?), updated_at = ? WHERE id = ?`)
+      .run(app.name, app.specialty || 'التصليح العام', app.city, app.neighborhood, app.experience, now, artisanId);
+  } else {
+    stmt.insertArtisan.run(
+      artisanId, app.name, app.phone, app.specialty || 'التصليح العام', app.city, app.neighborhood,
+      app.experience, 3, 0, 0, 'available', 0, 0, '', 0, app.bio, now, now
+    );
+  }
   db.prepare('UPDATE applications SET status = ?, artisan_id = ?, updated_at = ? WHERE id = ?')
     .run('approved', artisanId, now, app.id);
   const saved = db.prepare('SELECT * FROM applications WHERE id = ?').get(app.id);
@@ -1224,6 +1245,34 @@ route('DELETE', /^\/api\/admin\/products\/([0-9a-zA-Z_-]{8,64})$/, async (req, r
   for (const extra of parseProductImages(existing)) deleteProductImage(extra.path);
   cloudDelete('products', existing.id);
   scheduleAutoPublish();
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+// ---- عروض المنتجات اللي كيبعثوها الحرفيين من التطبيق ----
+route('GET', /^\/api\/admin\/product-offers$/, async (req, res) => {
+  const offers = db.prepare("SELECT * FROM product_offers WHERE status = 'new' ORDER BY created_at DESC").all();
+  sendJson(res, 200, { offers });
+}, { auth: true });
+
+route('POST', /^\/api\/admin\/product-offers\/([0-9a-zA-Z_-]{1,64})\/accept$/, async (req, res, url, params) => {
+  const offer = db.prepare('SELECT * FROM product_offers WHERE id = ?').get(params[0]);
+  if (!offer) return sendError(res, 404, 'العرض ما موجودش');
+  const id = crypto.randomUUID();
+  const now = nowIso();
+  db.prepare(`INSERT INTO products (id, name, description, price, phone, category, url, path, images, active, sold, seller_id, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, '', '', '', '[]', 1, 0, ?, ?, ?)`)
+    .run(id, offer.name, offer.description, offer.price, offer.phone, offer.artisan_id || '', now, now);
+  db.prepare('DELETE FROM product_offers WHERE id = ?').run(offer.id);
+  cloudDelete('product_offers', offer.id);
+  const row = stmt.productById.get(id);
+  cloudUpsertProduct(row);
+  scheduleAutoPublish();
+  sendJson(res, 201, { product: row });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/product-offers\/([0-9a-zA-Z_-]{1,64})$/, async (req, res, url, params) => {
+  db.prepare('DELETE FROM product_offers WHERE id = ?').run(params[0]);
+  cloudDelete('product_offers', params[0]);
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
@@ -1550,6 +1599,16 @@ async function cloudPullFeedback() {
     `);
     for (const a of applications) {
       insertApplication.run(a.id, a.device_id || '', a.name || '', a.phone || '', a.specialty || '', a.city || '', a.neighborhood || '', a.experience || 0, a.bio || '', a.status || 'new', a.artisan_id || null, a.created_at || nowIso(), a.updated_at || nowIso());
+    }
+
+    // عروض المنتجات اللي كيبعثوها الحرفيين من التطبيق
+    const offers = await get('product_offers?select=*&order=created_at.asc');
+    const insertOffer = db.prepare(`
+      INSERT OR IGNORE INTO product_offers (id, artisan_id, artisan_name, phone, name, description, price, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const o of offers) {
+      insertOffer.run(o.id, o.artisan_id || '', o.artisan_name || '', o.phone || '', o.name || '', o.description || '', o.price || '', o.status || 'new', o.created_at || nowIso(), o.updated_at || nowIso());
     }
 
     if (touched.size) scheduleAutoPublish();

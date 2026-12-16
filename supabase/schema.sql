@@ -276,6 +276,32 @@ grant select on public.products to anon;
 grant all on public.products to service_role;
 
 -- ============================================================================
+-- عروض المنتجات (الحرفي المفعّل ليه البيع كيبعث منتج من التطبيق)
+-- ============================================================================
+create table if not exists public.product_offers (
+  id           uuid primary key default gen_random_uuid(),
+  artisan_id   text not null default '',
+  artisan_name text not null default '',
+  phone        text not null default '',
+  name         text not null,
+  description  text not null default '',
+  price        text not null default '',
+  status       text not null default 'new',
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+alter table public.product_offers enable row level security;
+
+-- التطبيق كيقدر غير يبعث عرض، والقراءة/الحذف للوحة (service_role)
+drop policy if exists "public insert product offers" on public.product_offers;
+create policy "public insert product offers" on public.product_offers
+  for insert with check (length(name) >= 2);
+
+grant insert on public.product_offers to anon;
+grant all on public.product_offers to service_role;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).
