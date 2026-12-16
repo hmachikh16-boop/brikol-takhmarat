@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T13:24:55.885Z",
+  "generatedAt": "2026-12-16T13:29:53.934Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -544,13 +544,13 @@
       "reputation": 0,
       "reviews": 0,
       "status": "available",
-      "verified": 0,
-      "featured": 0,
+      "verified": 1,
+      "featured": 1,
       "badges": "",
       "can_sell": 1,
       "bio": "",
       "created_at": "2026-12-16T13:24:39.886Z",
-      "updated_at": "2026-12-16T13:24:54.656Z"
+      "updated_at": "2026-12-16T13:29:52.704Z"
     }
   ],
   "products": [
