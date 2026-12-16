@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T00:27:13.960Z",
+  "generatedAt": "2026-12-16T00:29:05.362Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -535,16 +535,16 @@
   "products": [
     {
       "id": "demo-store-1",
-      "name": "ماكينة قص البلاط",
-      "description": "ماكينة كهربائية 1200 واط — قص دقيق للزليج والرخام بلا تشققات.",
-      "price": "12500 دج",
+      "name": "منتج وهمي",
+      "description": "اختبار",
+      "price": "100 دج",
       "phone": "0665003037",
-      "category": "البلاط والزليج",
-      "url": "assets/icons/categories/tiles.svg",
+      "category": "عام",
+      "url": "",
       "path": "",
       "active": 1,
-      "created_at": "2026-12-16T00:12:13.765Z",
-      "updated_at": "2026-12-16T00:12:13.765Z"
+      "created_at": "2026-12-16T00:29:02.241Z",
+      "updated_at": "2026-12-16T00:29:02.241Z"
     },
     {
       "id": "demo-store-2",
