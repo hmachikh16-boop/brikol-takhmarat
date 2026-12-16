@@ -72,6 +72,7 @@ db.exec(`
     verified    INTEGER NOT NULL DEFAULT 0,
     can_sell    INTEGER NOT NULL DEFAULT 0,
     bio         TEXT NOT NULL DEFAULT '',
+    avatar      TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
   );
@@ -142,6 +143,7 @@ db.exec(`
     neighborhood TEXT NOT NULL DEFAULT '',
     experience   INTEGER NOT NULL DEFAULT 0,
     bio          TEXT NOT NULL DEFAULT '',
+    avatar       TEXT NOT NULL DEFAULT '',
     status       TEXT NOT NULL DEFAULT 'new',
     artisan_id   TEXT,
     created_at   TEXT NOT NULL,
@@ -220,6 +222,15 @@ try {
 // ترحيل: صورة العرض ديال المنتج
 try {
   db.exec("ALTER TABLE product_offers ADD COLUMN image_url TEXT NOT NULL DEFAULT ''");
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: صورة بروفيل الحرفي (كيختارها من التطبيق)
+try {
+  db.exec("ALTER TABLE artisans ADD COLUMN avatar TEXT NOT NULL DEFAULT ''");
+} catch { /* العمود موجود من قبل */ }
+
+try {
+  db.exec("ALTER TABLE applications ADD COLUMN avatar TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
 
 function getSetting(key) {
@@ -470,6 +481,7 @@ function sanitizeArtisan(input) {
   out.can_sell = input.can_sell ? 1 : 0;
   out.badges = str(input.badges, 300);
   out.bio = str(input.bio, 500);
+  out.avatar = str(input.avatar, 200);
 
   return { value: out, errors };
 }
@@ -492,7 +504,7 @@ function sanitizeRequest(input) {
 // مسارات API
 // ---------------------------------------------------------------------------
 const artisanCols = `id, name, phone, specialty, city, neighborhood, experience, competence,
-  reputation, reviews, status, verified, featured, badges, can_sell, bio, created_at, updated_at`;
+  reputation, reviews, status, verified, featured, badges, can_sell, bio, avatar, created_at, updated_at`;
 
 const stmt = {
   publicArtisans: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE status != 'hidden' ORDER BY reputation DESC, reviews DESC`),
@@ -500,13 +512,13 @@ const stmt = {
   artisanById: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE id = ?`),
   insertArtisan: db.prepare(`
     INSERT INTO artisans (id, name, phone, specialty, city, neighborhood, experience, competence,
-      reputation, reviews, status, verified, featured, badges, can_sell, bio, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      reputation, reviews, status, verified, featured, badges, can_sell, bio, avatar, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   updateArtisan: db.prepare(`
     UPDATE artisans SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
       experience = ?, competence = ?, reputation = ?, reviews = ?, status = ?, verified = ?,
-      featured = ?, badges = ?, can_sell = ?, bio = ?, updated_at = ? WHERE id = ?
+      featured = ?, badges = ?, can_sell = ?, bio = ?, avatar = ?, updated_at = ? WHERE id = ?
   `),
   deleteArtisan: db.prepare('DELETE FROM artisans WHERE id = ?'),
   patchArtisan: db.prepare('UPDATE artisans SET status = ?, updated_at = ? WHERE id = ?'),
@@ -778,7 +790,7 @@ route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
   stmt.insertArtisan.run(
     id, value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.featured, value.badges, value.can_sell, value.bio, now, now
+    value.status, value.verified, value.featured, value.badges, value.can_sell, value.bio, value.avatar, now, now
   );
   scheduleAutoPublish();
   sendJson(res, 201, { artisan: stmt.artisanById.get(id) });
@@ -793,7 +805,8 @@ route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   stmt.updateArtisan.run(
     value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.featured, value.badges, value.can_sell, value.bio, nowIso(), existing.id
+    value.status, value.verified, value.featured, value.badges, value.can_sell, value.bio,
+    'avatar' in body ? value.avatar : (existing.avatar || ''), nowIso(), existing.id
   );
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
@@ -820,6 +833,9 @@ route('PATCH', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res
   }
   if ('can_sell' in body) {
     db.prepare('UPDATE artisans SET can_sell = ? WHERE id = ?').run(body.can_sell ? 1 : 0, existing.id);
+  }
+  if ('avatar' in body) {
+    db.prepare('UPDATE artisans SET avatar = ? WHERE id = ?').run(str(body.avatar, 200), existing.id);
   }
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
@@ -878,6 +894,7 @@ async function pushApplicationToCloud(app) {
         neighborhood: app.neighborhood,
         experience: app.experience,
         bio: app.bio,
+        avatar: app.avatar || '',
         status: app.status,
         artisan_id: app.artisan_id,
         updated_at: app.updated_at,
@@ -906,6 +923,7 @@ route('PATCH', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req,
   if ('neighborhood' in body) next.neighborhood = str(body.neighborhood, 60);
   if ('experience' in body) next.experience = Math.max(0, Math.round(Number(body.experience) || 0));
   if ('bio' in body) next.bio = str(body.bio, 500);
+  if ('avatar' in body) next.avatar = str(body.avatar, 200);
   if ('status' in body) {
     const status = String(body.status);
     if (!APPLICATION_STATUSES.has(status)) return sendError(res, 422, 'حالة الطلب ماشي صحيحة');
@@ -915,8 +933,8 @@ route('PATCH', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req,
 
   db.prepare(`
     UPDATE applications SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
-      experience = ?, bio = ?, status = ?, updated_at = ? WHERE id = ?
-  `).run(next.name, next.phone, next.specialty, next.city, next.neighborhood, next.experience, next.bio, next.status, next.updated_at, next.id);
+      experience = ?, bio = ?, avatar = ?, status = ?, updated_at = ? WHERE id = ?
+  `).run(next.name, next.phone, next.specialty, next.city, next.neighborhood, next.experience, next.bio, next.avatar || '', next.status, next.updated_at, next.id);
 
   const saved = db.prepare('SELECT * FROM applications WHERE id = ?').get(next.id);
   pushApplicationToCloud(saved);
@@ -934,12 +952,13 @@ route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, asy
   const artisanId = samePhone ? samePhone.id : crypto.randomUUID();
   if (samePhone) {
     db.prepare(`UPDATE artisans SET name = ?, specialty = ?, city = coalesce(nullif(?,''), city),
-      neighborhood = coalesce(nullif(?,''), neighborhood), experience = max(experience, ?), updated_at = ? WHERE id = ?`)
-      .run(app.name, app.specialty || 'التصليح العام', app.city, app.neighborhood, app.experience, now, artisanId);
+      neighborhood = coalesce(nullif(?,''), neighborhood), experience = max(experience, ?),
+      avatar = coalesce(nullif(?,''), avatar), updated_at = ? WHERE id = ?`)
+      .run(app.name, app.specialty || 'التصليح العام', app.city, app.neighborhood, app.experience, app.avatar || '', now, artisanId);
   } else {
     stmt.insertArtisan.run(
       artisanId, app.name, app.phone, app.specialty || 'التصليح العام', app.city, app.neighborhood,
-      app.experience, 3, 0, 0, 'available', 0, 0, '', 0, app.bio, now, now
+      app.experience, 3, 0, 0, 'available', 0, 0, '', 0, app.bio, app.avatar || '', now, now
     );
   }
   db.prepare('UPDATE applications SET status = ?, artisan_id = ?, updated_at = ? WHERE id = ?')
@@ -1600,11 +1619,11 @@ async function cloudPullFeedback() {
 
     const applications = await get('applications?select=*&order=created_at.asc');
     const insertApplication = db.prepare(`
-      INSERT OR IGNORE INTO applications (id, device_id, name, phone, specialty, city, neighborhood, experience, bio, status, artisan_id, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR IGNORE INTO applications (id, device_id, name, phone, specialty, city, neighborhood, experience, bio, avatar, status, artisan_id, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const a of applications) {
-      insertApplication.run(a.id, a.device_id || '', a.name || '', a.phone || '', a.specialty || '', a.city || '', a.neighborhood || '', a.experience || 0, a.bio || '', a.status || 'new', a.artisan_id || null, a.created_at || nowIso(), a.updated_at || nowIso());
+      insertApplication.run(a.id, a.device_id || '', a.name || '', a.phone || '', a.specialty || '', a.city || '', a.neighborhood || '', a.experience || 0, a.bio || '', a.avatar || '', a.status || 'new', a.artisan_id || null, a.created_at || nowIso(), a.updated_at || nowIso());
     }
 
     // عروض المنتجات اللي كيبعثوها الحرفيين من التطبيق

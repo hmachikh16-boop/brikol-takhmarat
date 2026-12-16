@@ -12,6 +12,9 @@ const esc = (value) =>
 
 const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 
+// صور البروفيل اللي كيختار منها الحرفي
+const AVATARS = Array.from({ length: 20 }, (_, i) => `assets/avatars/av-${String(i + 1).padStart(2, '0')}.jpg`);
+
 const EMBEDDED = window.BRICOL_EMBEDDED || null;
 const CLOUD = window.BRICOL_CLOUD || null;
 
@@ -102,7 +105,7 @@ async function cloudPost(table, payload, options) {
 }
 
 function artisansSignature(rows) {
-  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews, a.featured, a.status, a.badges, a.verified]));
+  return JSON.stringify((rows || []).map((a) => [a.id, a.name, a.reputation, a.reviews, a.featured, a.status, a.badges, a.verified, a.avatar]));
 }
 
 // جلب الحرفيين والتعليقات من القاعدة المشتركة فالسحابة
@@ -620,8 +623,20 @@ function badgeProgress(key, ctx) {
   return '';
 }
 
-// صورة الحرفي = أيقونة الخدمة اللي كيقدم (ولا الحروف الأولى إلا ما كانتش)
+// صورة افتراضية للحرفي المسجل (ثابتة حسب المعرّف) إلا ما اختارش وحدة
+function defaultArtisanAvatar(a) {
+  const key = String((a && (a.id || a.name)) || '');
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return AVATARS.length ? AVATARS[h % AVATARS.length] : '';
+}
+
+// صورة الحرفي = اللي اختارها فطلبو، ولا صورة افتراضية من المجموعة
 function artisanAvatar(a, extra = '') {
+  const photo = (a && a.avatar) || defaultArtisanAvatar(a);
+  if (photo) {
+    return `<span class="avatar avatar-photo ${extra}" aria-hidden="true"><img src="${esc(photo)}" alt="" loading="lazy"></span>`;
+  }
   const s = state.specialties.find((x) => x.label === a.specialty);
   if (s && s.icon) {
     return `<span class="avatar avatar-cat ${extra}" aria-hidden="true"><img src="${esc(s.icon)}" alt="" loading="lazy"></span>`;
@@ -1031,6 +1046,9 @@ function renderHome() {
           <span class="spot-cta">احجز الآن</span>
         </span>
       </button>`).join('');
+    // نسخة ثانية باش الدوران يكمل بلا ما يرجع للور
+    if (rows.length > 1) featured.innerHTML += featured.innerHTML;
+    startSpotlight();
   }
 }
 
@@ -1078,6 +1096,11 @@ function startMarquee(track, speed) {
   };
 
   track._marqueeRAF = requestAnimationFrame(step);
+}
+
+// دوران متواصل لكروت الحرفيين المميزين
+function startSpotlight() {
+  startMarquee($('#featured-artisans'), 28);
 }
 
 // ---------------------------------------------------------------------------
@@ -1823,6 +1846,13 @@ function renderJoin() {
         <label class="field"><span>المدينة</span><select name="city"><option value="">اختار المدينة</option>${state.cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
         <label class="field"><span>الحي</span><input name="neighborhood" maxlength="60" placeholder="الحي / المنطقة"></label>
         <label class="field"><span>سنوات الخبرة</span><input name="experience" type="number" min="0" max="70" value="0"></label>
+        <div class="field field-full">
+          <span>صورة البروفيل <em>*</em></span>
+          <div class="avatar-picker" role="radiogroup" aria-label="اختار صورة البروفيل">
+            ${AVATARS.map((src, i) => `<button type="button" class="avatar-choice" role="radio" aria-checked="false" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}
+          </div>
+          <input type="hidden" name="avatar" value="">
+        </div>
         <label class="field field-full"><span>وصف قصير</span><textarea name="bio" rows="3" maxlength="500" placeholder="واش تعرف تدير، واش من الخدمات..."></textarea></label>
       </div>
       <div class="form-actions">
@@ -1845,12 +1875,14 @@ async function submitJoin(e) {
     neighborhood: String(fd.get('neighborhood') || '').trim(),
     experience: Number(fd.get('experience') || 0),
     bio: String(fd.get('bio') || '').trim(),
+    avatar: String(fd.get('avatar') || ''),
     status: 'new',
     artisan_id: null,
   };
   if (data.name.length < 2) return toast('كتب سميتك', 'error');
   if (!PHONE_RE.test(data.phone)) return toast('رقم التيليفون ماشي صحيح', 'error');
   if (!data.specialty) return toast('اختار الحرفة', 'error');
+  if (!data.avatar) return toast('اختار صورة البروفيل باش نتعرفو عليك', 'error');
 
   // ممنوع جوج طلبات من نفس الهاتف
   const existingRow = await findApplicationByDevice();
@@ -2215,6 +2247,18 @@ function bindEvents() {
   $('#complaint-form').addEventListener('submit', submitComplaint);
 
   $('#join-area')?.addEventListener('submit', submitJoin);
+  $('#join-area')?.addEventListener('click', (e) => {
+    const choice = e.target.closest('.avatar-choice');
+    if (!choice) return;
+    const picker = choice.closest('.avatar-picker');
+    $$('.avatar-choice', picker).forEach((b) => {
+      const on = b === choice;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const input = picker.parentElement.querySelector('input[name="avatar"]');
+    if (input) input.value = choice.dataset.avatar;
+  });
 
   $('#complaint-wa').addEventListener('click', () => {
     const form = $('#complaint-form');

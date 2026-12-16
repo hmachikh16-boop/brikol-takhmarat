@@ -42,6 +42,9 @@ const STATUS_LABELS = { available: 'متاح', busy: 'مشغول', hidden: 'مخ
 const REQ_STATUS = { new: 'جديدة', in_progress: 'قيد المعالجة', done: 'منجزة', cancelled: 'ملغاة' };
 const COMPLAINT_STATUS = { new: 'جديدة', reviewing: 'قيد المراجعة', resolved: 'محلولة' };
 
+// صور البروفيل (نفس اللائحة ديال التطبيق)
+const AVATARS = Array.from({ length: 20 }, (_, i) => `assets/avatars/av-${String(i + 1).padStart(2, '0')}.jpg`);
+
 // ---------------------------------------------------------------------------
 // أدوات
 // ---------------------------------------------------------------------------
@@ -98,7 +101,18 @@ function catIcon(label) {
   return s ? s.emoji : '🛠️';
 }
 
+function defaultArtisanAvatar(a) {
+  const key = String((a && (a.id || a.name)) || '');
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return AVATARS.length ? AVATARS[h % AVATARS.length] : '';
+}
+
 function artisanAvatar(a, extra = 'sm') {
+  const photo = (a && a.avatar) || defaultArtisanAvatar(a);
+  if (photo) {
+    return `<span class="avatar ${extra}" aria-hidden="true" style="overflow:hidden;padding:0"><img src="${esc(photo)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>`;
+  }
   const s = state.specialties.find((x) => x.label === a.specialty);
   if (s && s.icon) {
     return `<span class="avatar avatar-cat ${extra}" aria-hidden="true"><img src="${esc(s.icon)}" alt=""></span>`;
@@ -637,7 +651,7 @@ function renderApplications() {
     const st = a.status === 'approved' ? 'ok' : a.status === 'rejected' ? 'no' : 'new';
     return `
     <article class="application-card glass" data-id="${esc(a.id)}">
-      <span class="ac-avatar" aria-hidden="true">${esc(initials(a.name))}</span>
+      <span class="ac-avatar" aria-hidden="true">${a.avatar ? `<img src="${esc(a.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : esc(initials(a.name))}</span>
       <div class="ac-body">
         <div class="ac-line">
           <strong class="ac-name">${esc(a.name)}</strong>

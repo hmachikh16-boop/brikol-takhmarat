@@ -21,6 +21,7 @@ create table if not exists public.artisans (
   can_sell     integer not null default 0,
   badges       text not null default '',
   bio          text not null default '',
+  avatar       text not null default '',
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
@@ -29,6 +30,7 @@ create table if not exists public.artisans (
 alter table public.artisans add column if not exists featured integer not null default 0;
 alter table public.artisans add column if not exists badges text not null default '';
 alter table public.artisans add column if not exists can_sell integer not null default 0;
+alter table public.artisans add column if not exists avatar text not null default '';
 -- التقييمات (من التطبيق)
 create table if not exists public.ratings (
   id         uuid primary key default gen_random_uuid(),
@@ -134,11 +136,14 @@ create table if not exists public.applications (
   neighborhood text not null default '',
   experience   integer not null default 0,
   bio          text not null default '',
+  avatar       text not null default '',
   status       text not null default 'new',
   artisan_id   text,
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+
+alter table public.applications add column if not exists avatar text not null default '';
 
 alter table public.applications enable row level security;
 
