@@ -706,7 +706,6 @@ function setScreen(name) {
   try { history.replaceState(null, '', '#' + name); } catch { /* ignore */ }
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'request') renderJoin();
-  if (name === 'home') startSpotlight();
   if (name === 'services') startMarquee($('#specialty-grid'), 24);
   if (name === 'store') renderStore();
 }
@@ -884,6 +883,7 @@ function renderStore() {
   contact?.classList.toggle('hidden', canOffer);
   $('#store-offer')?.classList.toggle('hidden', !canOffer);
 
+  const keepScroll = grid.scrollLeft;
   grid.innerHTML = rows.map((p) => {
     const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
     const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
@@ -926,6 +926,7 @@ function renderStore() {
   grid.classList.toggle('marquee', isMobile() && rows.length > 1);
   if (isMobile() && rows.length > 1) {
     grid.innerHTML += grid.innerHTML;
+    if (keepScroll) grid.scrollLeft = keepScroll;
     startMarquee(grid, 20);
   }
 
@@ -1000,7 +1001,7 @@ function renderHome() {
     const rows = state.artisans
       .filter((a) => a.featured)
       .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
-      .slice(0, 50);
+      .slice(0, 6);
 
     // ما كيبانش القسم كامل حتى نفعّلو «مميز» على شي حرفي
     if (!rows.length) {
@@ -1015,28 +1016,36 @@ function renderHome() {
 
     featured.innerHTML = rows.map((a) => `
       <button type="button" class="spot-card is-featured" data-id="${esc(a.id)}">
-        <span class="spot-badge">مميز</span>
         <span class="spot-avatar">${artisanAvatar(a)}</span>
-        <strong>${esc(a.name)}</strong>
-        <small>${esc(a.specialty)}${a.city ? ' · ' + esc(a.city) : ''}</small>
-        <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b></span>
+        <span class="spot-main">
+          <span class="spot-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</span>
+          <span class="spot-sub">${catIcon(a.specialty)} ${esc(a.specialty)}</span>
+          <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b><span class="reviews-count">(${a.reviews} تقييم)</span></span>
+        </span>
+        <span class="spot-side">
+          <span class="spot-fav" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.4 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.2.8-4.5 2.3C10.7 3.8 9.2 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 6.5z"/></svg>
+          </span>
+          ${a.city ? `<span class="spot-loc">${uiIcon('pin', 12)} ${esc(a.city)}</span>` : ''}
+          <span class="spot-exp">${a.experience} عام خبرة</span>
+          <span class="spot-cta">احجز الآن</span>
+        </span>
       </button>`).join('');
-    // نسخة ثانية باش الدورة تكمل بلا ما ترجع للور
-    if (rows.length > 1) featured.innerHTML += featured.innerHTML;
-    startSpotlight();
   }
 }
-
-// عرض شرائح دوّار للحرفيين المميزين
-let spotlightRAF = null;
 
 // دوران متواصل بلا توقف (المحتوى خاصو يكون مكرر جوج مرات)
 // الحركة بـ requestAnimationFrame باش تكون سلسة ومنسقة (60 إطار فالثانية)
 function startMarquee(track, speed) {
   if (!track) return;
   if (track._marquee) clearInterval(track._marquee);
-  const loopWidth = track.scrollWidth / 2;
-  if (!loopWidth || track.children.length < 2) return;
+  const kids = [...track.children];
+  if (kids.length < 4) return;
+  const half = Math.floor(kids.length / 2);
+  // المسافة الحقيقية بين بداية النسخة 1 وبداية النسخة 2 (بلا خطأ الكاب/gap)
+  const loopWidth = Math.abs(kids[half].offsetLeft - kids[0].offsetLeft);
+  if (!loopWidth) return;
+  track._loopWidth = loopWidth;
 
   if (!track.dataset.marqueeBound) {
     track.dataset.marqueeBound = '1';
@@ -1047,7 +1056,10 @@ function startMarquee(track, speed) {
   }
 
   if (track._marqueeRAF) cancelAnimationFrame(track._marqueeRAF);
-  let pos = track.scrollLeft;
+  // نرجعو البلاصة لنطاق لفة وحدة (باش ما تكونش نقزة من بعد إعادة الرسم)
+  const raw = track.scrollLeft;
+  let pos = -((((-raw) % loopWidth) + loopWidth) % loopWidth);
+  track.scrollLeft = pos;
   let last = performance.now();
 
   const step = (now) => {
@@ -1058,17 +1070,14 @@ function startMarquee(track, speed) {
     } else {
       pos -= (speed * dt) / 1000;
       // كمّلنا لفة كاملة؟ نرجعو بنفس الشكل بلا ما يبان
-      if (Math.abs(pos) >= loopWidth) pos += pos < 0 ? loopWidth : -loopWidth;
+      if (pos <= -loopWidth) pos += loopWidth;
+      else if (pos > 0) pos -= loopWidth;
       track.scrollLeft = pos;
     }
     track._marqueeRAF = requestAnimationFrame(step);
   };
 
   track._marqueeRAF = requestAnimationFrame(step);
-}
-
-function startSpotlight() {
-  startMarquee($('#featured-artisans'), 32);
 }
 
 // ---------------------------------------------------------------------------
@@ -1682,7 +1691,7 @@ function renderJoin() {
         <div class="mc-shine" aria-hidden="true"></div>
         <div class="mc-top">
           <span class="mc-logo">
-            <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0e7a5f"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#FF7A00"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
           </span>
           <span class="mc-brand">بريكول تخمارت</span>
           <span class="mc-serial">N° ${serial}</span>
@@ -1996,6 +2005,8 @@ async function submitOffer(e) {
     status: 'new',
   };
   if (payload.name.length < 2) return toast('كتب اسم المنتج', 'error');
+  // حماية: إلا تلغات صلاحية البيع ما نخليوهش يبعث
+  if (!artisan || !artisan.can_sell) return toast('صلاحية البيع ما مفعّلةش عندك دابا', 'error', 4000);
   if (!CLOUD || !CLOUD.url || !CLOUD.key) return toast('ما كاين حتى اتصال بالسحابة', 'error');
   const btn = form.querySelector('button[type="submit"]');
   if (btn) { btn.disabled = true; }
@@ -2228,7 +2239,6 @@ function bindEvents() {
 
   // ملي يرجع المستخدم للتطبيق: جيب آخر الداتا والتعليقات
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') startSpotlight();
     if (document.visibilityState !== 'visible' || state.live) return;
     syncFromCloud(offlineData());
     syncPublishedData(offlineData());
@@ -2266,6 +2276,16 @@ function bindEvents() {
   });
 
   $('#see-all-artisans')?.addEventListener('click', () => setScreen('artisans'));
+  $('#see-all-services')?.addEventListener('click', () => setScreen('services'));
+  document.querySelector('.promo-code')?.addEventListener('click', async (e) => {
+    const code = e.currentTarget.dataset.copy || '';
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('تنسخ الكود: ' + code, 'success');
+    } catch {
+      toast('الكود: ' + code, 'info');
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

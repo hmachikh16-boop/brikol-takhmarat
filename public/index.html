@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>بريكول تخمارت — الحرفي اللي قريب منك</title>
   <meta name="description" content="بريكول تخمارت: منصة الحرفيين والخدمات — بناء، كهرباء، سباكة، صباغة، نجارة، بلاط، تكييف وكل ما تحتاجه الدار.">
-  <meta name="theme-color" content="#0e7a5f">
+  <meta name="theme-color" content="#1E3A5F">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="بريكول تخمارت">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -21,23 +22,22 @@
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="بريكول تخمارت">
         <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="34" height="34" role="img" aria-label="شعار">
-            <defs>
-              <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#10b981"/>
-                <stop offset="1" stop-color="#f59e0b"/>
-              </linearGradient>
-            </defs>
-            <rect width="64" height="64" rx="16" fill="url(#lg)"/>
-            <path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-            <path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
-          </svg>
+          <img src="assets/icons/brand-mark.svg" alt="" width="40" height="40">
         </span>
         <span class="brand-text">
           <strong>بريكول تخمارت</strong>
-          <small>الحرفي اللي قريب منك</small>
+          <small>خدمات الحرفيين</small>
         </span>
       </a>
+      <div class="header-actions">
+        <button class="head-circle" type="button" aria-label="الإشعارات">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="head-dot" aria-hidden="true"></span>
+        </button>
+        <button class="head-circle" type="button" aria-label="الموقع">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </button>
+      </div>
       <nav class="header-nav" aria-label="التنقل">
         <a href="#services">الخدمات</a>
         <a href="#artisans">الحرفيين</a>
@@ -48,13 +48,15 @@
   </header>
 
   <main id="top">
-    <section class="hero container" data-screen="home">
-      <div class="hero-badge">منصة الحرفيين والخدمات في تخمارت</div>
-      <h1>حوس على <span class="grad">مول الحرفة</span><br>اللي قريب منك</h1>
-      <p class="hero-sub">
-        بناء، كهربائي، سباك، صباغ، نجار، بلاط، تكييف... كل الحرفيين اللي تحتاجهم
-        الدار تاعك، في بلاصة وحدة، بأرقامهم وسمعتهم.
-      </p>
+    <section class="home-top container" data-screen="home">
+      <div class="home-top-bar">
+        <div class="hero-loc">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>تخمارت، الجزائر</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <p class="home-top-note">حوس على حرفي محترف قريب منك</p>
+      </div>
 
       <div class="search-box">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -65,32 +67,50 @@
         <button class="search-clear hidden" id="search-clear" type="button" aria-label="مسح البحث">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
+        <button class="search-filter" type="button" aria-label="تصفية">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+        </button>
       </div>
     </section>
 
     <section class="container section home-block" data-screen="home">
       <div class="section-head">
         <div>
-          <h2>أشهر الخدمات</h2>
+          <h2>واش تحتاج؟</h2>
           <p>دخل مباشرة للحرفة اللي تحتاجها</p>
         </div>
+        <button class="text-btn see-all" id="see-all-services" type="button">عرض الكل ‹</button>
       </div>
       <div class="quick-scroll" id="quick-services"></div>
 
       <div class="section-head home-featured-head">
         <div>
-          <h2 id="featured-title">مميزين</h2>
+          <h2 id="featured-title">حرفيون مميزون</h2>
           <p>حرفيين كيبانو ليك قبل</p>
         </div>
-        <button class="text-btn" id="see-all-artisans" type="button">شوف الكل ←</button>
+        <button class="text-btn see-all" id="see-all-artisans" type="button">عرض الكل ‹</button>
       </div>
       <div class="spot-scroll" id="featured-artisans"></div>
+
+      <div class="promo-banner">
+        <span class="promo-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="66" height="66" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <div class="promo-text">
+          <strong>خصم <span>20%</span></strong>
+          <small>على أول حجز من خلال التطبيق</small>
+          <button class="promo-code" type="button" data-copy="BRICOL20">
+            استخدم الكود: <b>BRICOL20</b>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="container section" id="services" data-screen="services">
       <div class="section-head">
         <div>
-          <h2>واش تحتاج؟</h2>
+          <h2>كل الخدمات</h2>
           <p>اختار الخدمة وحوس على الحرفي المناسب</p>
         </div>
       </div>
@@ -223,7 +243,7 @@
     <div class="container footer-inner">
       <div class="brand brand-footer">
         <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="28" height="28"><rect width="64" height="64" rx="16" fill="#0e7a5f"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
+          <img src="assets/icons/icon-192.png" alt="" width="28" height="28">
         </span>
         <span class="brand-text"><strong>بريكول تخمارت</strong><small>الحرفي اللي قريب منك</small></span>
       </div>
