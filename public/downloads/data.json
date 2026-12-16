@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T12:32:55.329Z",
+  "generatedAt": "2026-12-16T12:33:03.760Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -585,9 +585,9 @@
       "path": "store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423415558-5.jpg",
       "active": 1,
       "created_at": "2026-12-16T00:43:30.397Z",
-      "updated_at": "2026-12-16T12:16:56.761Z",
+      "updated_at": "2026-12-16T12:33:02.521Z",
       "images": "[{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423415893-8.jpg\",\"path\":\"store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423415893-8.jpg\"},{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423416110-7.jpg\",\"path\":\"store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423416110-7.jpg\"},{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423416447-6.jpg\",\"path\":\"store/21f0aecd-12ea-4fc2-ac84-e78598394984/1797423416447-6.jpg\"}]",
-      "sold": 0,
+      "sold": 1,
       "seller_id": ""
     },
     {
