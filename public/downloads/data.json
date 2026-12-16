@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T22:00:47.156Z",
+  "generatedAt": "2026-12-16T22:03:02.370Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -620,15 +620,15 @@
     {
       "id": "c2082265-4229-4b96-b6e1-b67e8e9f0ea1",
       "name": "باب",
-      "description": "باب",
-      "price": "",
+      "description": "باب مشروط",
+      "price": "5500",
       "phone": "0549694387",
-      "category": "",
+      "category": "الحدادة",
       "url": "https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/offers/1797458018196-d3d43e.jpg",
       "path": "",
       "active": 1,
       "created_at": "2026-12-16T21:58:56.408Z",
-      "updated_at": "2026-12-16T21:58:56.408Z",
+      "updated_at": "2026-12-16T22:03:02.217Z",
       "images": "[]",
       "sold": 0,
       "seller_id": "15005cce-508e-4d86-8804-2ba4371d1b7c"
