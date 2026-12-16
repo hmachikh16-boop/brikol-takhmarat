@@ -559,6 +559,32 @@ body[data-view="home"] .spot-cta {
   box-shadow: 0 4px 10px rgba(255, 122, 0, 0.22);
 }
 
+/* ---------------- ماركيه سلس (transform) ---------------- */
+
+.marquee-track {
+  overflow: hidden !important;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.marquee-track.dragging {
+  cursor: grabbing;
+}
+
+.marquee-track img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.marquee-inner {
+  display: flex;
+  flex: 0 0 100%;
+  width: 100%;
+  will-change: transform;
+}
+
 /* ---------------- الإشهار ---------------- */
 
 .promo-banner {

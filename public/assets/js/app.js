@@ -1053,69 +1053,84 @@ function renderHome() {
 }
 
 // دوران متواصل بلا توقف (المحتوى خاصو يكون مكرر جوج مرات)
-// الحركة بالوقت + requestAnimationFrame: سلسة، بلا تراكم أخطاء، وما كتبقاش معلقة
+// بالـtransform (طبقة GPU) + سحب يدوي: سلس، وما كاينش scroll طبيعي باش يتعارك معاه
+function marqueeInner(track) {
+  const first = track.firstElementChild;
+  if (first && first.classList.contains('marquee-inner')) return first;
+  const inner = document.createElement('div');
+  inner.className = 'marquee-inner';
+  const gap = getComputedStyle(track).columnGap;
+  if (gap && gap !== 'normal' && gap !== '0px') inner.style.gap = gap;
+  while (track.firstChild) inner.appendChild(track.firstChild);
+  track.appendChild(inner);
+  return inner;
+}
+
 function startMarquee(track, speed) {
   if (!track) return;
-  const kids = [...track.children];
-  if (kids.length < 4) return;
-  const half = Math.floor(kids.length / 2);
-  // المسافة الحقيقية بين بداية النسخة 1 وبداية النسخة 2 (بلا خطأ الـgap)
+  let kids = [...track.children];
+  if (kids.length === 1 && kids[0].classList.contains('marquee-inner')) kids = [...kids[0].children];
+  // خاص المحتوى يكون مكرر جوج مرات بالضبط
+  if (kids.length < 4 || kids.length % 2) return;
+  const half = kids.length / 2;
+  if (!kids[0].isEqualNode(kids[half])) return;
   const loopWidth = Math.abs(kids[half].offsetLeft - kids[0].offsetLeft);
   if (!loopWidth) return;
-  track._loopWidth = loopWidth;
 
-  if (!track.dataset.marqueeBound) {
-    track.dataset.marqueeBound = '1';
-    const pause = () => {
-      clearTimeout(track._resumeTimer);
-      track._paused = true;
-      track._pauseAt = performance.now();
+  const inner = marqueeInner(track);
+  track._inner = inner;
+  track._loopWidth = loopWidth;
+  track.classList.add('marquee-track');
+
+  const mod = (v, m) => ((v % m) + m) % m;
+
+  if (!track.dataset.marqueeDrag) {
+    track.dataset.marqueeDrag = '1';
+    let drag = null;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      track._suppressClick = false;
+      drag = { id: e.pointerId, x: e.clientX, offset: track._offset || 0, moved: 0 };
+      track._dragging = true;
+      track.classList.add('dragging');
+      try { track.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    }, { passive: true });
+    track.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      drag.moved = Math.max(drag.moved, Math.abs(dx));
+      if (drag.moved > 8) track._suppressClick = true;
+      track._offset = mod(drag.offset + dx, track._loopWidth || 1);
+      if (track._inner) track._inner.style.transform = `translate3d(${track._offset}px, 0, 0)`;
+    }, { passive: true });
+    const end = () => {
+      if (!drag) return;
+      drag = null;
+      track._dragging = false;
+      track.classList.remove('dragging');
     };
-    const resume = () => {
-      clearTimeout(track._resumeTimer);
-      // نعطيو شوية وقت باش تهدا حركة اللمس قبل ما نكملو
-      track._resumeTimer = setTimeout(() => { track._paused = false; }, 350);
-    };
-    track.addEventListener('pointerdown', pause, { passive: true });
-    track.addEventListener('touchstart', pause, { passive: true });
-    window.addEventListener('pointerup', resume, { passive: true });
-    window.addEventListener('pointercancel', resume, { passive: true });
-    window.addEventListener('touchend', resume, { passive: true });
-    window.addEventListener('touchcancel', resume, { passive: true });
-    window.addEventListener('blur', resume);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+    track.addEventListener('lostpointercapture', end);
+    // السحب ما يفتحش الكارت بالغلط
+    track.addEventListener('click', (e) => {
+      if (!track._suppressClick) return;
+      track._suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   }
 
   if (track._marqueeRAF) cancelAnimationFrame(track._marqueeRAF);
-
-  // scrollLeft فـ RTL: ناس بسالبة وناس موجبة — نعرفو واش نستعملو
-  const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-  let negative = true;
-  try {
-    track.scrollLeft = -1;
-    negative = track.scrollLeft < 0;
-  } catch { /* ignore */ }
-  const readPos = () => Math.min(maxScroll, Math.max(0, negative ? -track.scrollLeft : track.scrollLeft));
-  const writePos = (p) => {
-    const v = Math.max(0, Math.min(maxScroll, p));
-    track.scrollLeft = negative ? -v : v;
-  };
-
-  // نبداو من البلاصة الحالية ونرجعوها لنطاق لفة وحدة
-  let base = readPos() % loopWidth;
-  let startedAt = performance.now();
+  track._offset = mod(track._offset || 0, loopWidth);
+  let last = performance.now();
 
   const step = (now) => {
-    // أمان: إلا بقى اللمس معلق، نرجعو من بعد 5 ثواني
-    if (track._paused && now - (track._pauseAt || 0) > 5000) track._paused = false;
-
-    if (track._paused || document.hidden) {
-      base = readPos() % loopWidth;
-      startedAt = now;
-    } else {
-      const elapsed = (now - startedAt) / 1000;
-      const p = ((base - (speed * elapsed) % loopWidth) + loopWidth) % loopWidth;
-      writePos(p);
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (!track._dragging && !document.hidden) {
+      track._offset = (track._offset + (speed * dt) / 1000) % loopWidth;
+      if (track._inner) track._inner.style.transform = `translate3d(${track._offset}px, 0, 0)`;
     }
     track._marqueeRAF = requestAnimationFrame(step);
   };
