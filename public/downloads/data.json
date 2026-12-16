@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T13:03:35.104Z",
+  "generatedAt": "2026-12-16T13:03:47.130Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -554,6 +554,22 @@
     }
   ],
   "products": [
+    {
+      "id": "a34e5305-3d7f-4c2f-b470-e9f946e8a840",
+      "name": "مطرقة احترافية",
+      "description": "مطرقة 500g",
+      "price": "1500",
+      "phone": "0665003037",
+      "category": "",
+      "url": "",
+      "path": "",
+      "active": 1,
+      "created_at": "2026-12-16T13:03:46.439Z",
+      "updated_at": "2026-12-16T13:03:46.439Z",
+      "images": "[]",
+      "sold": 0,
+      "seller_id": "art-1"
+    },
     {
       "id": "demo-store-1",
       "name": "ماكينة قص البلاط",
