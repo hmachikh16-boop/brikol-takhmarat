@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T11:55:50.506Z",
+  "generatedAt": "2026-12-16T11:56:40.565Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -564,7 +564,7 @@
       "active": 1,
       "created_at": "2026-12-16T00:44:24.285Z",
       "updated_at": "2026-12-16T00:44:24.285Z",
-      "images": "[{\"url\":\"assets/icons/categories/carpentry.svg\",\"path\":\"\"},{\"url\":\"assets/icons/categories/plumbing.svg\",\"path\":\"\"},{\"url\":\"assets/icons/categories/tiles.svg\",\"path\":\"\"}]"
+      "images": "[]"
     },
     {
       "id": "21f0aecd-12ea-4fc2-ac84-e78598394984",
