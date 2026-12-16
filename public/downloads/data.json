@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T21:27:43.503Z",
+  "generatedAt": "2026-12-16T21:32:57.704Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -572,6 +572,27 @@
       "avatar": "",
       "created_at": "2026-12-16T13:24:39.886Z",
       "updated_at": "2026-12-16T21:27:42.236Z"
+    },
+    {
+      "id": "15005cce-508e-4d86-8804-2ba4371d1b7c",
+      "name": "قوبع نصرو",
+      "phone": "0549694387",
+      "specialty": "الحدادة",
+      "city": "تخمارت",
+      "neighborhood": "بن ضحوى ساسي",
+      "experience": 13,
+      "competence": 3,
+      "reputation": 0,
+      "reviews": 0,
+      "status": "available",
+      "verified": 0,
+      "featured": 0,
+      "badges": "",
+      "can_sell": 0,
+      "bio": "تلحيموصناعة الأبواب و نوافذ المعدنية",
+      "avatar": "assets/avatars/av-10.jpg",
+      "created_at": "2026-12-16T21:32:56.426Z",
+      "updated_at": "2026-12-16T21:32:56.426Z"
     }
   ],
   "products": [
