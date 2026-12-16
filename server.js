@@ -1105,7 +1105,7 @@ route('POST', /^\/api\/admin\/products$/, async (req, res) => {
   sendJson(res, 201, { product: row });
 }, { auth: true });
 
-route('PATCH', /^\/api\/admin\/products\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+route('PATCH', /^\/api\/admin\/products\/([0-9a-zA-Z_-]{8,64})$/, async (req, res, url, params) => {
   const existing = stmt.productById.get(params[0]);
   if (!existing) return sendError(res, 404, 'المنتج ما موجودش');
   const body = await readJson(req, 12 * 1024 * 1024);
@@ -1134,7 +1134,7 @@ route('PATCH', /^\/api\/admin\/products\/([0-9a-fA-F-]{8,64})$/, async (req, res
   sendJson(res, 200, { product: row });
 }, { auth: true });
 
-route('DELETE', /^\/api\/admin\/products\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+route('DELETE', /^\/api\/admin\/products\/([0-9a-zA-Z_-]{8,64})$/, async (req, res, url, params) => {
   const existing = stmt.productById.get(params[0]);
   if (!existing) return sendError(res, 404, 'المنتج ما موجودش');
   db.prepare('DELETE FROM products WHERE id = ?').run(existing.id);
@@ -1283,7 +1283,7 @@ async function publicDataUnchanged(payload) {
     if (!res.ok) return false;
     const json = await res.json();
     const remote = JSON.parse(Buffer.from(String(json.content || '').replace(/\n/g, ''), 'base64').toString('utf8'));
-    const strip = (d) => JSON.stringify({ meta: d.meta, artisans: d.artisans });
+    const strip = (d) => JSON.stringify({ meta: d.meta, artisans: d.artisans, products: d.products || [] });
     return strip(remote) === strip(payload);
   } catch {
     return false;
