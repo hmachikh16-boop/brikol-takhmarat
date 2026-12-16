@@ -27,6 +27,10 @@ const state = {
   complaintFilter: 'all',
   applications: [],
   editingApplicationId: null,
+  products: [],
+  editingProductId: null,
+  productImage: null,
+  productQuery: '',
   stats: null,
   filters: { q: '', specialty: '', status: '' },
   requestFilter: 'all',
@@ -243,12 +247,13 @@ async function onLogout() {
 // ---------------------------------------------------------------------------
 async function loadData() {
   try {
-    const [stats, artisans, requests, complaints, applications] = await Promise.all([
+    const [stats, artisans, requests, complaints, applications, products] = await Promise.all([
       api('/api/admin/stats'),
       api('/api/admin/artisans'),
       api('/api/admin/requests'),
       api('/api/admin/complaints'),
       api('/api/admin/applications'),
+      api('/api/admin/products'),
     ]);
     state.stats = stats;
     state.artisans = artisans.artisans || [];
@@ -256,6 +261,7 @@ async function loadData() {
     state.requests = requests.requests || [];
     state.complaints = complaints.complaints || [];
     state.applications = applications.applications || [];
+    state.products = products.products || [];
     renderAll();
   } catch (err) {
     handleApiError(err);
@@ -279,11 +285,14 @@ function renderAll() {
   renderRequests();
   renderComplaints();
   renderApplications();
+  renderProducts();
   updateSidebarCounts();
   renderAppLinks();
 }
 
 function updateSidebarCounts() {
+  const pc = $('#nav-count-products');
+  if (pc) pc.textContent = state.products.length;
   $('#nav-count-artisans').textContent = state.artisans.length;
   const newCount = state.requests.filter((r) => r.status === 'new').length;
   const badge = $('#nav-badge-requests');
@@ -756,6 +765,154 @@ async function rejectApplication(a) {
 }
 
 // ---------------------------------------------------------------------------
+// المتجر (عتاد ومستلزمات الحرفيين)
+// ---------------------------------------------------------------------------
+function renderProducts() {
+  const list = $('#products-list');
+  if (!list) return;
+  const q = state.productQuery;
+  const rows = state.products.filter((p) =>
+    !q || String(p.name).includes(q) || String(p.category || '').includes(q));
+  $('#products-empty').classList.toggle('hidden', rows.length > 0);
+  list.innerHTML = rows.map((p) => `
+    <article class="product-admin-card glass" data-id="${esc(p.id)}">
+      <div class="pac-img">${p.url ? `<img src="${esc(p.url)}" alt="${esc(p.name)}" loading="lazy">` : '<span aria-hidden="true">🛍️</span>'}</div>
+      <div class="pac-body">
+        <div class="pac-top">
+          <strong>${esc(p.name)}</strong>
+          ${p.price ? `<span class="pill">${esc(p.price)}</span>` : ''}
+        </div>
+        <div class="pac-line">
+          ${p.category ? `<span class="cell-muted">${esc(p.category)}</span>` : ''}
+          ${p.phone ? `<span class="cell-muted" dir="ltr">${esc(p.phone)}</span>` : ''}
+          <span class="status-select ${p.active ? 'st-available' : 'st-hidden'}">${p.active ? 'ظاهر' : 'مخفي'}</span>
+        </div>
+        ${p.description ? `<p class="pac-desc">${esc(p.description)}</p>` : ''}
+      </div>
+      <div class="pac-actions">
+        <button class="ac-btn" type="button" data-action="edit" title="تعديل المنتج" aria-label="تعديل المنتج">${editSvg}</button>
+        <button class="ac-btn ${p.active ? 'no' : 'ok'}" type="button" data-action="toggle" title="${p.active ? 'خبي من التطبيق' : 'ظهر فالتطبيق'}" aria-label="${p.active ? 'خبي من التطبيق' : 'ظهر فالتطبيق'}">${p.active ? xSvg : checkSvg}</button>
+        <button class="ac-btn danger" type="button" data-action="delete" title="حذف المنتج" aria-label="حذف المنتج">${trashSvg}</button>
+      </div>
+    </article>`).join('');
+}
+
+function openProductForm(p) {
+  state.editingProductId = p ? p.id : null;
+  state.productImage = null;
+  $('#product-modal-title').textContent = p ? 'تعديل المنتج' : 'منتج جديد';
+  const cats = state.specialties.map((s) => `<option value="${esc(s.label)}"></option>`).join('');
+  $('#product-form-body').innerHTML = `
+    <label class="glass-field"><span>اسم المنتج <em>*</em></span><input name="name" value="${p ? esc(p.name) : ''}" maxlength="80" placeholder="مثال: ماكينة قص البلاط"></label>
+    <label class="glass-field"><span>السعر</span><input name="price" value="${p ? esc(p.price) : ''}" maxlength="40" placeholder="مثال: 12000 دج"></label>
+    <label class="glass-field"><span>التيليفون</span><input name="phone" value="${p ? esc(p.phone) : ''}" maxlength="24" inputmode="tel" placeholder="0665003037"></label>
+    <label class="glass-field"><span>التصنيف</span><input name="category" list="product-categories" value="${p ? esc(p.category) : ''}" maxlength="60" placeholder="مثال: الكهرباء"><datalist id="product-categories">${cats}</datalist></label>
+    <label class="glass-field field-full"><span>الوصف</span><textarea name="description" rows="3" maxlength="600" placeholder="واش هاد المنتج، حالة، موديل...">${p ? esc(p.description) : ''}</textarea></label>
+    <div class="glass-field field-full">
+      <span>الصورة</span>
+      <div class="product-img-field">
+        <span class="product-img-preview" id="product-img-preview">${p && p.url ? `<img src="${esc(p.url)}" alt="">` : '<small>ما كاين حتى صورة</small>'}</span>
+        <label class="btn-glass product-img-btn">
+          <input type="file" id="product-image-file" accept="image/jpeg,image/png,image/webp" hidden>
+          ${p && p.url ? 'بدّل الصورة' : 'زيد صورة'}
+        </label>
+      </div>
+    </div>
+    <label class="switch field-full">
+      <input type="checkbox" name="active" ${!p || p.active ? 'checked' : ''}>
+      <span class="track"></span>
+      ظاهر فالمتجر
+    </label>`;
+  $('#product-image-file').addEventListener('change', onProductImageChange);
+  openModal('product-modal');
+}
+
+function onProductImageChange(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result || '');
+    const data = dataUrl.replace(/^data:[^,]+,/, '');
+    state.productImage = { data, mime: file.type || 'image/jpeg', filename: file.name };
+    const prev = $('#product-img-preview');
+    if (prev) prev.innerHTML = `<img src="${dataUrl}" alt="">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function onSubmitProduct(e) {
+  e.preventDefault();
+  const fd = new FormData(e.currentTarget);
+  const payload = {
+    name: String(fd.get('name') || '').trim(),
+    price: String(fd.get('price') || '').trim(),
+    phone: String(fd.get('phone') || '').trim(),
+    category: String(fd.get('category') || '').trim(),
+    description: String(fd.get('description') || '').trim(),
+    active: !!fd.get('active'),
+  };
+  if (payload.name.length < 2) return toast('كتب اسم المنتج', 'error');
+  if (state.productImage) Object.assign(payload, state.productImage);
+
+  const btn = $('#product-form-submit');
+  btn.disabled = true;
+  try {
+    const editing = state.editingProductId;
+    const { product } = await api(editing ? '/api/admin/products/' + editing : '/api/admin/products', {
+      method: editing ? 'PATCH' : 'POST',
+      body: JSON.stringify(payload),
+    });
+    const i = state.products.findIndex((x) => x.id === product.id);
+    if (i > -1) state.products[i] = product;
+    else state.products.unshift(product);
+    renderProducts();
+    updateSidebarCounts();
+    refreshStats();
+    closeModal($('#product-modal'));
+    toast(editing ? 'تحفظ المنتج' : 'تزاد المنتج فالمتجر');
+  } catch (err) {
+    handleApiError(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function toggleProduct(p) {
+  try {
+    const { product } = await api('/api/admin/products/' + p.id, {
+      method: 'PATCH',
+      body: JSON.stringify({ active: !p.active }),
+    });
+    const i = state.products.findIndex((x) => x.id === product.id);
+    if (i > -1) state.products[i] = product;
+    renderProducts();
+    toast(product.active ? 'المنتج ولا ظاهر فالمتجر' : 'المنتج تخبى من المتجر');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+async function deleteProduct(p) {
+  const ok = await confirmDialog({
+    title: 'حذف المنتج',
+    message: `واش متأكد تحب تحذف «${p.name}» من المتجر؟`,
+    confirmLabel: 'حذف',
+  });
+  if (!ok) return;
+  try {
+    await api('/api/admin/products/' + p.id, { method: 'DELETE' });
+    state.products = state.products.filter((x) => x.id !== p.id);
+    renderProducts();
+    updateSidebarCounts();
+    refreshStats();
+    toast('تحذف المنتج');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // فورم الحرفي
 // ---------------------------------------------------------------------------
 function specialtyOptions(selected) {
@@ -1221,6 +1378,7 @@ const VIEW_META = {
   requests: ['الطلبات', 'طلبات الناس اللي يبغاو خدمة'],
   complaints: ['الشكاوي', 'شكاوي الناس على الحرفيين'],
   applications: ['طلبات الحرفيين', 'طلبات التسجيل اللي جاو من التطبيق'],
+  store: ['المتجر', 'عتاد ومستلزمات الحرفيين اللي كتباع فالتطبيق'],
   settings: ['الإعدادات', 'كلمة السر، الروابط، والنسخ الاحتياطي'],
 };
 
@@ -1373,6 +1531,28 @@ function bindEvents() {
   });
 
   $('#application-form').addEventListener('submit', onSubmitApplication);
+
+  // المتجر
+  $('#add-product-btn')?.addEventListener('click', () => openProductForm(null));
+  $('#product-form')?.addEventListener('submit', onSubmitProduct);
+
+  let productTimer = null;
+  $('#product-search')?.addEventListener('input', (e) => {
+    clearTimeout(productTimer);
+    const value = e.target.value.trim();
+    productTimer = setTimeout(() => { state.productQuery = value; renderProducts(); }, 120);
+  });
+
+  $('#products-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    const holder = e.target.closest('[data-id]');
+    if (!btn || !holder) return;
+    const p = state.products.find((x) => x.id === holder.dataset.id);
+    if (!p) return;
+    if (btn.dataset.action === 'edit') openProductForm(p);
+    else if (btn.dataset.action === 'toggle') toggleProduct(p);
+    else if (btn.dataset.action === 'delete') deleteProduct(p);
+  });
 
   $('#password-form').addEventListener('submit', onChangePassword);
 

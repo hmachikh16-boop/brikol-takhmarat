@@ -1709,3 +1709,76 @@ input[type="range"] {
 @media (max-width: 420px) {
   .stats-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- المتجر ---------- */
+.products-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px;
+}
+
+.product-admin-card {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  align-items: flex-start;
+}
+
+.pac-img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--line);
+  font-size: 1.4rem;
+}
+
+.pac-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.pac-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.pac-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pac-top strong { font-size: 0.9rem; }
+
+.pac-line { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 0.7rem; }
+
+.pac-desc {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pac-actions { display: flex; flex-direction: column; gap: 4px; flex: none; }
+
+.product-img-field { display: flex; align-items: center; gap: 10px; }
+
+.product-img-preview {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px dashed var(--line);
+  color: var(--muted-2);
+  font-size: 0.6rem;
+  text-align: center;
+}
+
+.product-img-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.product-img-btn { position: relative; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .products-admin-grid { grid-template-columns: 1fr; }
+}

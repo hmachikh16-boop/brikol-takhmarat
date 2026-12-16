@@ -97,6 +97,11 @@
           طلبات الحرفيين
           <span class="nav-badge hidden" id="nav-badge-applications"></span>
         </button>
+        <button type="button" data-view="store">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          المتجر
+          <span class="nav-count" id="nav-count-products"></span>
+        </button>
         <div class="nav-section">النظام</div>
         <button type="button" data-view="settings">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -233,6 +238,26 @@
           </div>
         </section>
 
+        <!-- ============ المتجر ============ -->
+        <section class="view hidden" id="view-store">
+          <div class="toolbar glass">
+            <div class="toolbar-search">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="product-search" placeholder="حوس باسم المنتج...">
+            </div>
+            <button class="btn-glow" id="add-product-btn" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              منتج جديد
+            </button>
+          </div>
+
+          <div class="products-admin-grid" id="products-list"></div>
+          <div class="table-empty glass hidden" id="products-empty">
+            <span>🛍️</span>
+            <p>ما كاين حتى منتج فالمتجر.</p>
+          </div>
+        </section>
+
         <!-- ============ الإعدادات ============ -->
         <section class="view hidden" id="view-settings">
           <div class="grid-2">
@@ -348,6 +373,27 @@
         <div class="form-grid" id="application-form-body"></div>
         <div class="form-actions">
           <button class="btn-glow" type="submit" id="application-form-submit">حفظ</button>
+          <button class="btn-glass" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= نافذة المنتج ================= -->
+  <div class="modal admin-modal" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass-dark">
+      <div class="modal-head-row">
+        <div>
+          <h2 id="product-modal-title">منتج جديد</h2>
+          <p>زيد العتاد ولا المستلزم اللي بغيتي تبيعو فالمتجر.</p>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="سد">✕</button>
+      </div>
+      <form id="product-form" novalidate>
+        <div class="form-grid" id="product-form-body"></div>
+        <div class="form-actions">
+          <button class="btn-glow" type="submit" id="product-form-submit">حفظ</button>
           <button class="btn-glass" type="button" data-close>إلغاء</button>
         </div>
       </form>

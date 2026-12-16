@@ -241,6 +241,31 @@ create policy "public read works files" on storage.objects
   for select using (bucket_id = 'works');
 
 -- ============================================================================
+-- المتجر: عتاد ومستلزمات الحرفيين
+-- ============================================================================
+create table if not exists public.products (
+  id          text primary key,
+  name        text not null,
+  description text not null default '',
+  price       text not null default '',
+  phone       text not null default '',
+  category    text not null default '',
+  url         text not null default '',
+  active      integer not null default 1,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.products enable row level security;
+
+drop policy if exists "public read products" on public.products;
+create policy "public read products" on public.products
+  for select using (true);
+
+grant select on public.products to anon;
+grant all on public.products to service_role;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).

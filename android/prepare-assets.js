@@ -45,6 +45,7 @@ fs.writeFileSync(htmlPath, html, 'utf8');
 
 // 3) البيانات المضمّنة من قاعدة البيانات
 let artisans = [];
+let products = [];
 if (fs.existsSync(DB)) {
   const db = new DatabaseSync(DB);
   artisans = db.prepare(`
@@ -54,6 +55,9 @@ if (fs.existsSync(DB)) {
     WHERE status != 'hidden'
     ORDER BY reputation DESC, reviews DESC
   `).all();
+  try {
+    products = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY created_at DESC').all();
+  } catch { /* الجدول ما موجودش فقاعدة قديمة */ }
   db.close();
 }
 const cities = [...CITIES];
@@ -66,7 +70,7 @@ const meta = {
   badges: BADGES,
 };
 
-const payload = { meta, artisans, cities, generatedAt: new Date().toISOString() };
+const payload = { meta, artisans, products, cities, generatedAt: new Date().toISOString() };
 fs.writeFileSync(
   path.join(WEB, 'assets', 'js', 'embedded-data.js'),
   'window.BRICOL_EMBEDDED = ' + JSON.stringify(payload, null, 2) + ';\n',

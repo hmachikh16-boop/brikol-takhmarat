@@ -26,7 +26,8 @@ function cloudHeaders() {
 function cloudUrl(path) {
   return CLOUD.url.replace(/\/+$/, '') + '/rest/v1/' + path;
 }
-const CACHE_KEY = 'bricol_cache_v1';
+// v2: تبدّل الاسم باش الكاش القديم (بلا امتيازات) ما يبقاش يسود على النسخة المضمّنة
+const CACHE_KEY = 'bricol_cache_v2';
 const OUTBOX_KEY = 'bricol_outbox_v1';
 const LAST_SEEN_KEY = 'bricol_last_seen';
 const LAST_SYNC_KEY = 'bricol_last_sync_at';
@@ -50,7 +51,11 @@ const state = {
   screen: 'home',
   reviews: [],
   works: [],
+  products: [],
 };
+
+// رقم صاحب المتجر (الحرفي كيعيّط عليه إلا بغا يبيع عتادو)
+const STORE_CONTACT = '0665003037';
 
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
@@ -128,6 +133,22 @@ async function syncFromCloud(current) {
     }
   } catch { /* جدول الأعمال ما موجوداش */ }
 
+  // منتجات المتجر
+  try {
+    const res = await fetch(cloudUrl('products?select=*&order=created_at.desc'), {
+      headers: cloudHeaders(),
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        state.products = rows.filter((p) => p && p.id && Number(p.active) !== 0);
+        renderStore();
+        changed = true;
+      }
+    }
+  } catch { /* جدول المتجر ما موجودش */ }
+
   // حالة طلب التسجيل كحرفي
   const myApp = myApplication();
   if (myApp && myApp.id) {
@@ -196,6 +217,7 @@ function writeCache(meta, artisans, cities, reviews) {
     localStorage.setItem(CACHE_KEY, JSON.stringify({
       meta, artisans, cities, savedAt: new Date().toISOString(),
       reviews: reviews || state.reviews,
+      products: state.products,
     }));
   } catch { /* التخزين عامر */ }
 }
@@ -351,7 +373,7 @@ async function syncPublishedData(current, options) {
     }
     const before = JSON.stringify(state.artisans);
     state.reviews = data.reviews || state.reviews;
-    applyData(data.meta, data.artisans, data.cities, 'synced');
+    applyData(data.meta, data.artisans, data.cities, 'synced', data.products);
     writeCache(data.meta, data.artisans, data.cities);
     try { localStorage.setItem(LAST_SEEN_KEY, data.generatedAt); } catch { /* ignore */ }
     markSynced(true);
@@ -378,7 +400,7 @@ async function refreshArtisans(btn) {
       state.live = true;
       const before = JSON.stringify(state.artisans);
       state.reviews = data.reviews || state.reviews;
-      applyData(meta, data.artisans, data.cities, 'live');
+      applyData(meta, data.artisans, data.cities, 'live', data.products);
       writeCache(meta, data.artisans, data.cities);
       markSyncTime();
       flushOutbox();
@@ -665,6 +687,7 @@ function setScreen(name) {
   if (name === 'request') renderJoin();
   if (name === 'home') startSpotlight();
   if (name === 'services') startMarquee($('#specialty-grid'), 24);
+  if (name === 'store') renderStore();
 }
 
 function renderPending() {
@@ -796,10 +819,63 @@ function renderArtisans() {
     </article>`).join('');
 }
 
+// ---------------------------------------------------------------------------
+// المتجر (عتاد ومستلزمات الحرفيين)
+// ---------------------------------------------------------------------------
+function renderStore() {
+  const grid = $('#store-grid');
+  if (!grid) return;
+  const rows = state.products || [];
+  const empty = $('#store-empty');
+  if (empty) empty.classList.toggle('hidden', rows.length > 0);
+  const count = $('#store-count');
+  if (count) count.textContent = rows.length ? rows.length + ' منتج' : '';
+  const contact = $('#store-contact');
+  if (contact) contact.href = telHref(STORE_CONTACT);
+
+  grid.innerHTML = rows.map((p) => {
+    const phone = p.phone || STORE_CONTACT;
+    return `
+    <article class="product-card" data-id="${esc(p.id)}">
+      <div class="product-img">
+        ${p.url
+          ? `<img src="${esc(p.url)}" alt="${esc(p.name)}" loading="lazy">`
+          : `<span class="product-ph" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></span>`}
+      </div>
+      <div class="product-body">
+        <div class="product-top">
+          <strong class="product-name">${esc(p.name)}</strong>
+          ${p.price ? `<span class="product-price">${esc(p.price)}</span>` : ''}
+        </div>
+        ${p.category ? `<span class="product-cat">${esc(p.category)}</span>` : ''}
+        ${p.description ? `<p class="product-desc">${esc(p.description)}</p>` : ''}
+        <div class="product-actions">
+          <a class="btn-call" href="${esc(telHref(phone))}" aria-label="اتصل ببائع ${esc(p.name)}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+            عيّط
+          </a>
+          <a class="btn-wa" href="${esc(waHref(phone))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(p.name)}">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
+            واتساب
+          </a>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+
+  // فالتليفون: المنتجات كتدور بشكل متواصل بلا توقف (نفس آلية الخدمات)
+  grid.classList.toggle('marquee', isMobile() && rows.length > 1);
+  if (isMobile() && rows.length > 1) {
+    grid.innerHTML += grid.innerHTML;
+    startMarquee(grid, 20);
+  }
+}
+
 function renderAll() {
   renderSpecialties();
   renderHome();
   renderArtisans();
+  renderStore();
   // الحرفي المقبول: نعاودو نرسمو بروفيلو ملي تبدل الداتا (بلا ما نمسو الفورم)
   const app = myApplication();
   if (state.screen === 'request' && app && app.status === 'approved') renderJoin();
@@ -1924,9 +2000,21 @@ function bindEvents() {
 // ---------------------------------------------------------------------------
 // الإقلاع
 // ---------------------------------------------------------------------------
-function applyData(meta, artisans, cities, source) {
-  // دمج ماشي استبدال: باش ما نضيعوش معلومات (بحال الامتيازات) من النسخة المضمّنة
-  state.meta = Object.assign({}, state.meta || {}, meta || {});
+function applyData(meta, artisans, cities, source, products) {
+  // دمج ماشي استبدال: النسخة المضمّنة هي الأساس (باش ما نضيعوش الامتيازات)
+  const embeddedMeta = (EMBEDDED && EMBEDDED.meta) || {};
+  state.meta = Object.assign({}, embeddedMeta, state.meta || {}, meta || {});
+  // المنتجات: غير إلا وصلت لائحة (حتى الفارغة كتمسح)، وما كاينش الحقل كيخلي القديم
+  if (Array.isArray(products)) {
+    state.products = products.filter((p) => p && p.id && Number(p.active) !== 0);
+  }
+  // إلا كان كاش قديم فيه لائحة فارغة، نرجعو للنسخة المضمّنة
+  if (!Array.isArray(state.meta.badges) || !state.meta.badges.length) {
+    state.meta.badges = Array.isArray(embeddedMeta.badges) ? embeddedMeta.badges : [];
+  }
+  if (!Array.isArray(state.meta.specialties) || !state.meta.specialties.length) {
+    state.meta.specialties = Array.isArray(embeddedMeta.specialties) ? embeddedMeta.specialties : [];
+  }
   state.specialties = state.meta.specialties || [];
   state.artisans = artisans || [];
   state.cities = cities || [];
@@ -1955,7 +2043,7 @@ async function init() {
   renderSkeletons();
   bindEvents();
   const hashScreen = location.hash.slice(1);
-  setScreen(['home', 'services', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
+  setScreen(['home', 'services', 'store', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
   // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
   restoreApplication().finally(() => {
@@ -1968,7 +2056,7 @@ async function init() {
     const [meta, data] = await Promise.all([api('/api/meta'), api('/api/artisans')]);
     state.live = true;
     state.reviews = data.reviews || [];
-    applyData(meta, data.artisans, data.cities, 'live');
+    applyData(meta, data.artisans, data.cities, 'live', data.products);
     writeCache(meta, data.artisans, data.cities);
     flushOutbox();
   } catch (err) {
@@ -1976,7 +2064,7 @@ async function init() {
     const fallback = offlineData();
     if (fallback) {
       state.reviews = fallback.reviews || state.reviews;
-      applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline');
+      applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline', fallback.products);
       toast('بلا اتصال بالإنترنت — راك تشوف الداتا المحلية', 'error', 4200);
     } else {
       toast('ما قدرناش نجيبو الداتا. واش الإنترنت شغال؟', 'error', 5000);

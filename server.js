@@ -146,6 +146,20 @@ db.exec(`
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS products (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    price       TEXT NOT NULL DEFAULT '',
+    phone       TEXT NOT NULL DEFAULT '',
+    category    TEXT NOT NULL DEFAULT '',
+    url         TEXT NOT NULL DEFAULT '',
+    path        TEXT NOT NULL DEFAULT '',
+    active      INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+  );
 `);
 
 const nowIso = () => new Date().toISOString();
@@ -459,6 +473,9 @@ const stmt = {
   `),
   patchRequest: db.prepare('UPDATE requests SET status = ?, updated_at = ? WHERE id = ?'),
   deleteRequest: db.prepare('DELETE FROM requests WHERE id = ?'),
+  allProducts: db.prepare('SELECT * FROM products ORDER BY created_at DESC'),
+  publicProducts: db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY created_at DESC'),
+  productById: db.prepare('SELECT * FROM products WHERE id = ?'),
 };
 
 const routes = [];
@@ -520,6 +537,7 @@ route('GET', /^\/api\/artisans$/, async (req, res, url) => {
 
   sendJson(res, 200, {
     artisans: rows,
+    products: stmt.publicProducts.all(),
     cities: CITIES,
     reviews: db.prepare(`
       SELECT artisan_id, user_name, rating, comment, created_at
@@ -701,7 +719,10 @@ route('GET', /^\/api\/admin\/stats$/, async (req, res) => {
 }, { auth: true });
 
 route('GET', /^\/api\/admin\/artisans$/, async (req, res) => {
-  sendJson(res, 200, { artisans: stmt.allArtisans.all(), specialties: SPECIALTIES });
+  sendJson(res, 200, {
+    artisans: stmt.allArtisans.all(),
+    specialties: SPECIALTIES,
+  });
 }, { auth: true });
 
 route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
@@ -988,6 +1009,141 @@ route('DELETE', /^\/api\/admin\/works\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
+// ---- المتجر: عتاد ومستلزمات الحرفيين ----
+function sanitizeProduct(input) {
+  const errors = [];
+  const out = {};
+  out.name = str(input.name, 80);
+  if (out.name.length < 2) errors.push('كتب اسم المنتج');
+  out.description = str(input.description, 600);
+  out.price = str(input.price, 40);
+  out.phone = str(input.phone, 24);
+  if (out.phone && !/^\+?[0-9][0-9\s\-()]{5,19}$/.test(out.phone)) errors.push('رقم الهاتف ماشي صحيح');
+  out.category = str(input.category, 60);
+  out.active = input.active === false || input.active === 0 || input.active === '0' ? 0 : 1;
+  return { value: out, errors };
+}
+
+async function cloudUploadProductImage(productId, filename, base64, mime) {
+  const cfg = cloudConfig();
+  if (!cfg) throw new Error('السحابة ما مضبوطاش');
+  const safe = String(filename || 'product.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectPath = `store/${productId}/${Date.now()}-${safe}`;
+  const buffer = Buffer.from(base64, 'base64');
+  const res = await fetch(`${cfg.url}/storage/v1/object/${WORKS_BUCKET}/${objectPath}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.key}`,
+      apikey: cfg.key,
+      'Content-Type': mime || 'image/jpeg',
+      'x-upsert': 'true',
+    },
+    body: buffer,
+  });
+  if (!res.ok) throw new Error('Storage ' + res.status + ': ' + (await res.text()).slice(0, 150));
+  return { url: `${cfg.url}/storage/v1/object/public/${WORKS_BUCKET}/${objectPath}`, objectPath };
+}
+
+async function cloudUpsertProduct(row) {
+  if (!cloudConfig() || !row) return;
+  try {
+    await cloudFetch('products?on_conflict=id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        id: row.id, name: row.name, description: row.description, price: row.price,
+        phone: row.phone, category: row.category, url: row.url, active: row.active,
+        created_at: row.created_at, updated_at: row.updated_at,
+      }),
+    });
+  } catch (err) {
+    console.error('[product push]', err.message);
+  }
+}
+
+function deleteProductImage(pathValue) {
+  const cfg = cloudConfig();
+  if (!cfg || !pathValue) return;
+  fetch(`${cfg.url}/storage/v1/object/${WORKS_BUCKET}/${pathValue}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${cfg.key}`, apikey: cfg.key },
+  }).catch(() => {});
+}
+
+route('GET', /^\/api\/products$/, async (req, res) => {
+  sendJson(res, 200, { products: stmt.publicProducts.all() });
+});
+
+route('GET', /^\/api\/admin\/products$/, async (req, res) => {
+  sendJson(res, 200, { products: stmt.allProducts.all() });
+}, { auth: true });
+
+route('POST', /^\/api\/admin\/products$/, async (req, res) => {
+  const body = await readJson(req, 12 * 1024 * 1024);
+  const { value, errors } = sanitizeProduct(body);
+  if (errors.length) return sendError(res, 422, errors[0], { errors });
+  const id = crypto.randomUUID();
+  const now = nowIso();
+  let url = '';
+  let imagePath = '';
+  const data = String(body.data || '').replace(/^data:[^,]+,/, '');
+  if (data) {
+    try {
+      const up = await cloudUploadProductImage(id, body.filename, data, body.mime);
+      url = up.url;
+      imagePath = up.objectPath;
+    } catch (err) {
+      return sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
+    }
+  }
+  db.prepare(`INSERT INTO products (id, name, description, price, phone, category, url, path, active, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(id, value.name, value.description, value.price, value.phone, value.category, url, imagePath, value.active, now, now);
+  const row = stmt.productById.get(id);
+  cloudUpsertProduct(row);
+  scheduleAutoPublish();
+  sendJson(res, 201, { product: row });
+}, { auth: true });
+
+route('PATCH', /^\/api\/admin\/products\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = stmt.productById.get(params[0]);
+  if (!existing) return sendError(res, 404, 'المنتج ما موجودش');
+  const body = await readJson(req, 12 * 1024 * 1024);
+  const { value, errors } = sanitizeProduct({ ...existing, ...body });
+  if (errors.length) return sendError(res, 422, errors[0], { errors });
+
+  let imageUrl = existing.url;
+  let imagePath = existing.path;
+  const data = String(body.data || '').replace(/^data:[^,]+,/, '');
+  if (data) {
+    try {
+      const up = await cloudUploadProductImage(existing.id, body.filename, data, body.mime);
+      deleteProductImage(existing.path);
+      imageUrl = up.url;
+      imagePath = up.objectPath;
+    } catch (err) {
+      return sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
+    }
+  }
+  db.prepare(`UPDATE products SET name = ?, description = ?, price = ?, phone = ?, category = ?,
+    url = ?, path = ?, active = ?, updated_at = ? WHERE id = ?`)
+    .run(value.name, value.description, value.price, value.phone, value.category, imageUrl, imagePath, value.active, nowIso(), existing.id);
+  const row = stmt.productById.get(existing.id);
+  cloudUpsertProduct(row);
+  scheduleAutoPublish();
+  sendJson(res, 200, { product: row });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/products\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  const existing = stmt.productById.get(params[0]);
+  if (!existing) return sendError(res, 404, 'المنتج ما موجودش');
+  db.prepare('DELETE FROM products WHERE id = ?').run(existing.id);
+  deleteProductImage(existing.path);
+  cloudDelete('products', existing.id);
+  scheduleAutoPublish();
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
 route('PATCH', /^\/api\/admin\/complaints\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
   const existing = db.prepare('SELECT * FROM complaints WHERE id = ?').get(params[0]);
   if (!existing) return sendError(res, 404, 'الشكوى ما موجوداش');
@@ -1046,7 +1202,7 @@ let publishTimer = null;
 const publishState = { inProgress: false, lastSignature: null };
 
 function publicSignature(payload) {
-  return JSON.stringify({ meta: payload.meta, artisans: payload.artisans });
+  return JSON.stringify({ meta: payload.meta, artisans: payload.artisans, products: payload.products });
 }
 
 function buildPublicData() {
@@ -1060,6 +1216,7 @@ function buildPublicData() {
       badges: BADGES,
     },
     artisans: stmt.publicArtisans.all(),
+    products: stmt.publicProducts.all(),
     cities: CITIES,
     reviews: db.prepare(`
       SELECT artisan_id, user_name, rating, comment, created_at
