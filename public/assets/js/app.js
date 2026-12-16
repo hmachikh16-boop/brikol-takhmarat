@@ -1016,7 +1016,7 @@ function renderHome() {
     const rows = state.artisans
       .filter((a) => a.featured)
       .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
-      .slice(0, 6);
+      .slice(0, 50);
 
     // ما كيبانش القسم كامل حتى نفعّلو «مميز» على شي حرفي
     if (!rows.length) {
