@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T13:12:35.174Z",
+  "generatedAt": "2026-12-16T13:12:56.214Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -544,13 +544,13 @@
       "reputation": 0,
       "reviews": 0,
       "status": "available",
-      "verified": 1,
-      "featured": 1,
+      "verified": 0,
+      "featured": 0,
       "badges": "trusted,top_rated,fast,quality",
       "can_sell": 0,
       "bio": "تعديل الابواب",
       "created_at": "2026-12-16T00:42:44.922Z",
-      "updated_at": "2026-12-16T13:12:33.889Z"
+      "updated_at": "2026-12-16T13:12:56.031Z"
     }
   ],
   "products": [
