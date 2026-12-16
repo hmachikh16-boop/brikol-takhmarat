@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T14:10:22.978Z",
+  "generatedAt": "2026-12-16T13:13:15.126Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -8,82 +8,82 @@
       {
         "label": "البناء",
         "emoji": "🧱",
-        "icon": "assets/icons/categories/construction.png"
+        "icon": "assets/icons/categories/construction.svg"
       },
       {
         "label": "الكهرباء",
         "emoji": "⚡",
-        "icon": "assets/icons/categories/electricity.png"
+        "icon": "assets/icons/categories/electricity.svg"
       },
       {
         "label": "السباكة",
         "emoji": "🔧",
-        "icon": "assets/icons/categories/plumbing.png"
+        "icon": "assets/icons/categories/plumbing.svg"
       },
       {
         "label": "الصباغة",
         "emoji": "🎨",
-        "icon": "assets/icons/categories/painting.png"
+        "icon": "assets/icons/categories/painting.svg"
       },
       {
         "label": "النجارة",
         "emoji": "🪚",
-        "icon": "assets/icons/categories/carpentry.png"
+        "icon": "assets/icons/categories/carpentry.svg"
       },
       {
         "label": "البلاط والزليج",
         "emoji": "🟦",
-        "icon": "assets/icons/categories/tiles.png"
+        "icon": "assets/icons/categories/tiles.svg"
       },
       {
         "label": "الجبص والديكور",
         "emoji": "🏛️",
-        "icon": "assets/icons/categories/plaster.png"
+        "icon": "assets/icons/categories/plaster.svg"
       },
       {
         "label": "الحدادة",
         "emoji": "⚒️",
-        "icon": "assets/icons/categories/blacksmith.png"
+        "icon": "assets/icons/categories/blacksmith.svg"
       },
       {
         "label": "الألمنيوم والزجاج",
         "emoji": "🪟",
-        "icon": "assets/icons/categories/aluminum.png"
+        "icon": "assets/icons/categories/aluminum.svg"
       },
       {
         "label": "التكييف والتبريد",
         "emoji": "❄️",
-        "icon": "assets/icons/categories/cooling.png"
+        "icon": "assets/icons/categories/cooling.svg"
       },
       {
         "label": "السقف والطين",
         "emoji": "🏠",
-        "icon": "assets/icons/categories/roofing.png"
+        "icon": "assets/icons/categories/roofing.svg"
       },
       {
         "label": "البستنة",
         "emoji": "🌿",
-        "icon": "assets/icons/categories/gardening.png"
+        "icon": "assets/icons/categories/gardening.svg"
       },
       {
         "label": "التنظيف",
         "emoji": "🧹",
-        "icon": "assets/icons/categories/cleaning.png"
+        "icon": "assets/icons/categories/cleaning.svg"
       },
       {
         "label": "النقل والمناولة",
         "emoji": "🚚",
-        "icon": "assets/icons/categories/transport.png"
+        "icon": "assets/icons/categories/transport.svg"
       },
       {
         "label": "حفر الآبار",
         "emoji": "⛏️",
-        "icon": "assets/icons/categories/wells.png"
+        "icon": "assets/icons/categories/wells.svg"
       },
       {
         "label": "التصليح العام",
         "emoji": "🛠️",
-        "icon": "assets/icons/categories/general.png"
+        "icon": "assets/icons/categories/general.svg"
       }
     ],
     "badges": [
@@ -533,12 +533,12 @@
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
-      "id": "6a03043f-6207-420b-8030-93e17c007bf6",
+      "id": "6b02d356-a387-4f5f-9b01-b4e01821600e",
       "name": "شيخ",
       "phone": "0665003037",
-      "specialty": "الصباغة",
-      "city": "تخمارت",
-      "neighborhood": "النيلو",
+      "specialty": "الألمنيوم والزجاج",
+      "city": "تخمارت البالية",
+      "neighborhood": "الاستقلال",
       "experience": 10,
       "competence": 3,
       "reputation": 0,
@@ -546,11 +546,11 @@
       "status": "available",
       "verified": 1,
       "featured": 1,
-      "badges": "",
+      "badges": "trusted,top_rated,fast,quality",
       "can_sell": 1,
-      "bio": "",
-      "created_at": "2026-12-16T13:24:39.886Z",
-      "updated_at": "2026-12-16T13:29:52.704Z"
+      "bio": "تعديل الابواب",
+      "created_at": "2026-12-16T00:42:44.922Z",
+      "updated_at": "2026-12-16T13:13:13.871Z"
     }
   ],
   "products": [

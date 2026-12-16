@@ -455,10 +455,6 @@ body::before {
   border-color: transparent;
 }
 
-.specialty-card.active .specialty-emoji img {
-  filter: brightness(0) invert(1);
-}
-
 .specialty-emoji {
   width: 46px;
   height: 46px;
@@ -2143,9 +2139,8 @@ body {
   background: transparent;
 }
 
-/* فوق بطاقة العضوية (خلفية غامقة) نخليو الأيقونة الخطية بيضاء */
+/* فوق بطاقة العضوية (خلفية غامقة) نخليو الأيقونة كاملة الألوان */
 .mc-avatar .avatar-cat { background: transparent; }
-.mc-avatar .avatar-cat img { filter: brightness(0) invert(1); }
 
 .avatar-cat img {
   width: 100%;

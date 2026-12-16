@@ -2003,7 +2003,12 @@ async function submitOffer(e) {
     const photo = $('#offer-photo')?.files && $('#offer-photo').files[0];
     if (photo) {
       if (btn) btn.textContent = 'راه يرفع الصورة...';
-      payload.image_url = await uploadOfferImage(photo);
+      // إلا فشلت الصورة، نبعثو العرض بلا صورة بدل ما يضيع كامل
+      try {
+        payload.image_url = await uploadOfferImage(photo);
+      } catch (e) {
+        toast('ما قدرناش نرفعو الصورة — غادي نبعثو العرض بلا صورة', 'error', 4000);
+      }
     }
     await cloudPost('product_offers', payload);
     closeModal($('#offer-modal'));
