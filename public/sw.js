@@ -2,7 +2,7 @@
 
 /* بريكول تخمارت — Service Worker (PWA) */
 
-const CACHE = 'bricol-takhmart-1.0.2';
+const CACHE = 'bricol-takhmart-1.0.3';
 
 const APP_SHELL = [
   '/',
@@ -13,6 +13,8 @@ const APP_SHELL = [
   '/assets/css/app.css',
   '/assets/css/theme.css',
   '/assets/css/admin.css',
+  '/assets/css/admin-pro.css',
+  '/assets/css/theme-admin.css',
   '/assets/js/app.js',
   '/assets/js/admin.js',
   '/assets/icons/icon.svg',

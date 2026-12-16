@@ -1053,44 +1053,69 @@ function renderHome() {
 }
 
 // دوران متواصل بلا توقف (المحتوى خاصو يكون مكرر جوج مرات)
-// الحركة بـ requestAnimationFrame باش تكون سلسة ومنسقة (60 إطار فالثانية)
+// الحركة بالوقت + requestAnimationFrame: سلسة، بلا تراكم أخطاء، وما كتبقاش معلقة
 function startMarquee(track, speed) {
   if (!track) return;
-  if (track._marquee) clearInterval(track._marquee);
   const kids = [...track.children];
   if (kids.length < 4) return;
   const half = Math.floor(kids.length / 2);
-  // المسافة الحقيقية بين بداية النسخة 1 وبداية النسخة 2 (بلا خطأ الكاب/gap)
+  // المسافة الحقيقية بين بداية النسخة 1 وبداية النسخة 2 (بلا خطأ الـgap)
   const loopWidth = Math.abs(kids[half].offsetLeft - kids[0].offsetLeft);
   if (!loopWidth) return;
   track._loopWidth = loopWidth;
 
   if (!track.dataset.marqueeBound) {
     track.dataset.marqueeBound = '1';
-    track.addEventListener('pointerdown', () => { track._paused = true; }, { passive: true });
-    window.addEventListener('pointerup', () => { track._paused = false; }, { passive: true });
-    track.addEventListener('touchstart', () => { track._paused = true; }, { passive: true });
-    track.addEventListener('touchend', () => { track._paused = false; }, { passive: true });
+    const pause = () => {
+      clearTimeout(track._resumeTimer);
+      track._paused = true;
+      track._pauseAt = performance.now();
+    };
+    const resume = () => {
+      clearTimeout(track._resumeTimer);
+      // نعطيو شوية وقت باش تهدا حركة اللمس قبل ما نكملو
+      track._resumeTimer = setTimeout(() => { track._paused = false; }, 350);
+    };
+    track.addEventListener('pointerdown', pause, { passive: true });
+    track.addEventListener('touchstart', pause, { passive: true });
+    window.addEventListener('pointerup', resume, { passive: true });
+    window.addEventListener('pointercancel', resume, { passive: true });
+    window.addEventListener('touchend', resume, { passive: true });
+    window.addEventListener('touchcancel', resume, { passive: true });
+    window.addEventListener('blur', resume);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
   }
 
   if (track._marqueeRAF) cancelAnimationFrame(track._marqueeRAF);
-  // نرجعو البلاصة لنطاق لفة وحدة (باش ما تكونش نقزة من بعد إعادة الرسم)
-  const raw = track.scrollLeft;
-  let pos = -((((-raw) % loopWidth) + loopWidth) % loopWidth);
-  track.scrollLeft = pos;
-  let last = performance.now();
+
+  // scrollLeft فـ RTL: ناس بسالبة وناس موجبة — نعرفو واش نستعملو
+  const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+  let negative = true;
+  try {
+    track.scrollLeft = -1;
+    negative = track.scrollLeft < 0;
+  } catch { /* ignore */ }
+  const readPos = () => Math.min(maxScroll, Math.max(0, negative ? -track.scrollLeft : track.scrollLeft));
+  const writePos = (p) => {
+    const v = Math.max(0, Math.min(maxScroll, p));
+    track.scrollLeft = negative ? -v : v;
+  };
+
+  // نبداو من البلاصة الحالية ونرجعوها لنطاق لفة وحدة
+  let base = readPos() % loopWidth;
+  let startedAt = performance.now();
 
   const step = (now) => {
-    const dt = Math.min(64, now - last);
-    last = now;
+    // أمان: إلا بقى اللمس معلق، نرجعو من بعد 5 ثواني
+    if (track._paused && now - (track._pauseAt || 0) > 5000) track._paused = false;
+
     if (track._paused || document.hidden) {
-      pos = track.scrollLeft;
+      base = readPos() % loopWidth;
+      startedAt = now;
     } else {
-      pos -= (speed * dt) / 1000;
-      // كمّلنا لفة كاملة؟ نرجعو بنفس الشكل بلا ما يبان
-      if (pos <= -loopWidth) pos += loopWidth;
-      else if (pos > 0) pos -= loopWidth;
-      track.scrollLeft = pos;
+      const elapsed = (now - startedAt) / 1000;
+      const p = ((base - (speed * elapsed) % loopWidth) + loopWidth) % loopWidth;
+      writePos(p);
     }
     track._marqueeRAF = requestAnimationFrame(step);
   };

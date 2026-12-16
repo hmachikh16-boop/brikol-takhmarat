@@ -15,7 +15,7 @@
 - Electron من مشروع Souq POS عبر `desktop/build-desktop.js`.
 
 ## الإصدارات
-- آخر نسخة منشورة: **1.6.23** (check `public/downloads/version.json`).
+- آخر نسخة منشورة: **1.6.24** (check `public/downloads/version.json`).
 - المستودع: https://github.com/hmachikh16-boop/brikol-takhmarat
 - المتجر: https://hmachikh16-boop.github.io/
 
@@ -50,6 +50,7 @@
   - **مهم:** خاص يتشغّل SQL فـ Supabase قبل النشر: `alter table public.artisans add column if not exists avatar text not null default '';` و `alter table public.applications add column if not exists avatar text not null default '';` (موجودين فـ `supabase/schema.sql`).
 - نشر **1.6.22** (16/12/2026) فمستودع التطبيق: APK جديد + `version.json`، التحديث كيوصل للهاتف من داخل التطبيق.
 - نشر **1.6.23** (16/12/2026): التصميم الجديد كامل + الدوران المتواصل + الأيقونات الشفافة + صور البروفيل. الـAPK فـ `public/downloads/bricol-takhmart.apk` والتحديث من داخل التطبيق.
+- نشر **1.6.24** (16/12/2026): إصلاح دوران الكروت (كان كيتعلق من بعد اللمس) + هوية لوحة التحكم الجديدة (`theme-admin.css`).
 - نشر **1.6.9**: أيقونات احترافية جديدة للخدمات وبروفايل الحرفي + تحسينات الواجهة.
 - تصحيح وصف التطبيق في كتالوغ المتجر (كان مازال وصف تطبيق «إدارة محل مواد غذائية»).
 - البحث الذكي (تطبيع الحروف العربية).
