@@ -18,6 +18,7 @@ create table if not exists public.artisans (
   status       text not null default 'available',
   verified     integer not null default 0,
   featured     integer not null default 0,
+  can_sell     integer not null default 0,
   badges       text not null default '',
   bio          text not null default '',
   created_at   timestamptz not null default now(),
@@ -27,6 +28,7 @@ create table if not exists public.artisans (
 -- إلا كان الجدول قديم: نزيدو عمود التميز والامتيازات
 alter table public.artisans add column if not exists featured integer not null default 0;
 alter table public.artisans add column if not exists badges text not null default '';
+alter table public.artisans add column if not exists can_sell integer not null default 0;
 -- التقييمات (من التطبيق)
 create table if not exists public.ratings (
   id         uuid primary key default gen_random_uuid(),
@@ -251,10 +253,18 @@ create table if not exists public.products (
   phone       text not null default '',
   category    text not null default '',
   url         text not null default '',
+  images      text not null default '[]',
   active      integer not null default 1,
+  sold        integer not null default 0,
+  seller_id   text not null default '',
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+
+-- إلا كان الجدول قديم: نزيدو عمود الصور الإضافية وحالة البيع
+alter table public.products add column if not exists images text not null default '[]';
+alter table public.products add column if not exists sold integer not null default 0;
+alter table public.products add column if not exists seller_id text not null default '';
 
 alter table public.products enable row level security;
 

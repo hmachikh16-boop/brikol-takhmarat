@@ -70,6 +70,7 @@ db.exec(`
     reviews     INTEGER NOT NULL DEFAULT 0,
     status      TEXT NOT NULL DEFAULT 'available',
     verified    INTEGER NOT NULL DEFAULT 0,
+    can_sell    INTEGER NOT NULL DEFAULT 0,
     bio         TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
@@ -156,7 +157,10 @@ db.exec(`
     category    TEXT NOT NULL DEFAULT '',
     url         TEXT NOT NULL DEFAULT '',
     path        TEXT NOT NULL DEFAULT '',
+    images      TEXT NOT NULL DEFAULT '[]',
     active      INTEGER NOT NULL DEFAULT 1,
+    sold        INTEGER NOT NULL DEFAULT 0,
+    seller_id   TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
   );
@@ -177,6 +181,26 @@ try {
 // ترحيل: امتيازات الحرفي
 try {
   db.exec("ALTER TABLE artisans ADD COLUMN badges TEXT NOT NULL DEFAULT ''");
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: صور إضافية ديال المنتج (حتى 3 فوق الصورة الرئيسية)
+try {
+  db.exec("ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: حالة المنتج (متوفر / مباع)
+try {
+  db.exec('ALTER TABLE products ADD COLUMN sold INTEGER NOT NULL DEFAULT 0');
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: السماح للحرفي بالبيع فالمتجر
+try {
+  db.exec('ALTER TABLE artisans ADD COLUMN can_sell INTEGER NOT NULL DEFAULT 0');
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: البائع (حرفي) المرتبط بالمنتج
+try {
+  db.exec("ALTER TABLE products ADD COLUMN seller_id TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
 
 function getSetting(key) {
@@ -424,6 +448,7 @@ function sanitizeArtisan(input) {
 
   out.verified = input.verified ? 1 : 0;
   out.featured = input.featured ? 1 : 0;
+  out.can_sell = input.can_sell ? 1 : 0;
   out.badges = str(input.badges, 300);
   out.bio = str(input.bio, 500);
 
@@ -448,7 +473,7 @@ function sanitizeRequest(input) {
 // مسارات API
 // ---------------------------------------------------------------------------
 const artisanCols = `id, name, phone, specialty, city, neighborhood, experience, competence,
-  reputation, reviews, status, verified, featured, badges, bio, created_at, updated_at`;
+  reputation, reviews, status, verified, featured, badges, can_sell, bio, created_at, updated_at`;
 
 const stmt = {
   publicArtisans: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE status != 'hidden' ORDER BY reputation DESC, reviews DESC`),
@@ -456,13 +481,13 @@ const stmt = {
   artisanById: db.prepare(`SELECT ${artisanCols} FROM artisans WHERE id = ?`),
   insertArtisan: db.prepare(`
     INSERT INTO artisans (id, name, phone, specialty, city, neighborhood, experience, competence,
-      reputation, reviews, status, verified, featured, badges, bio, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      reputation, reviews, status, verified, featured, badges, can_sell, bio, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
   updateArtisan: db.prepare(`
     UPDATE artisans SET name = ?, phone = ?, specialty = ?, city = ?, neighborhood = ?,
       experience = ?, competence = ?, reputation = ?, reviews = ?, status = ?, verified = ?,
-      featured = ?, badges = ?, bio = ?, updated_at = ? WHERE id = ?
+      featured = ?, badges = ?, can_sell = ?, bio = ?, updated_at = ? WHERE id = ?
   `),
   deleteArtisan: db.prepare('DELETE FROM artisans WHERE id = ?'),
   patchArtisan: db.prepare('UPDATE artisans SET status = ?, updated_at = ? WHERE id = ?'),
@@ -734,7 +759,7 @@ route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
   stmt.insertArtisan.run(
     id, value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.featured, value.badges, value.bio, now, now
+    value.status, value.verified, value.featured, value.badges, value.can_sell, value.bio, now, now
   );
   scheduleAutoPublish();
   sendJson(res, 201, { artisan: stmt.artisanById.get(id) });
@@ -749,7 +774,7 @@ route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   stmt.updateArtisan.run(
     value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
-    value.status, value.verified, value.featured, value.badges, value.bio, nowIso(), existing.id
+    value.status, value.verified, value.featured, value.badges, value.can_sell, value.bio, nowIso(), existing.id
   );
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
@@ -773,6 +798,9 @@ route('PATCH', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res
   }
   if ('badges' in body) {
     db.prepare('UPDATE artisans SET badges = ? WHERE id = ?').run(str(body.badges, 300), existing.id);
+  }
+  if ('can_sell' in body) {
+    db.prepare('UPDATE artisans SET can_sell = ? WHERE id = ?').run(body.can_sell ? 1 : 0, existing.id);
   }
   scheduleAutoPublish();
   sendJson(res, 200, { artisan: stmt.artisanById.get(existing.id) });
@@ -885,7 +913,7 @@ route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, asy
   const artisanId = crypto.randomUUID();
   stmt.insertArtisan.run(
     artisanId, app.name, app.phone, app.specialty || 'التصليح العام', app.city, app.neighborhood,
-    app.experience, 3, 0, 0, 'available', 0, 0, '', app.bio, now, now
+    app.experience, 3, 0, 0, 'available', 0, 0, '', 0, app.bio, now, now
   );
   db.prepare('UPDATE applications SET status = ?, artisan_id = ?, updated_at = ? WHERE id = ?')
     .run('approved', artisanId, now, app.id);
@@ -1021,6 +1049,8 @@ function sanitizeProduct(input) {
   if (out.phone && !/^\+?[0-9][0-9\s\-()]{5,19}$/.test(out.phone)) errors.push('رقم الهاتف ماشي صحيح');
   out.category = str(input.category, 60);
   out.active = input.active === false || input.active === 0 || input.active === '0' ? 0 : 1;
+  out.sold = input.sold === true || input.sold === 1 || input.sold === '1' ? 1 : 0;
+  out.seller_id = str(input.seller_id, 64);
   return { value: out, errors };
 }
 
@@ -1052,7 +1082,8 @@ async function cloudUpsertProduct(row) {
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({
         id: row.id, name: row.name, description: row.description, price: row.price,
-        phone: row.phone, category: row.category, url: row.url, active: row.active,
+        phone: row.phone, category: row.category, url: row.url, images: row.images || '[]',
+        active: row.active, sold: row.sold || 0, seller_id: row.seller_id || '',
         created_at: row.created_at, updated_at: row.updated_at,
       }),
     });
@@ -1068,6 +1099,43 @@ function deleteProductImage(pathValue) {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${cfg.key}`, apikey: cfg.key },
   }).catch(() => {});
+}
+
+// صور المنتج الإضافية (JSON): [{ url, path }] — حتى 3
+function parseProductImages(row) {
+  try {
+    const arr = JSON.parse((row && row.images) || '[]');
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .map((x) => (typeof x === 'string'
+        ? { url: x, path: '' }
+        : { url: String((x && x.url) || ''), path: String((x && x.path) || '') }))
+      .filter((x) => x.url)
+      .slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
+async function saveExtraImages(productId, input, current) {
+  const keep = [];
+  const fresh = [];
+  const items = Array.isArray(input) ? input.slice(0, 3) : [];
+  for (const item of items) {
+    if (typeof item === 'string') {
+      const found = current.find((x) => x.url === item);
+      if (found) keep.push(found);
+    } else if (item && item.data) {
+      const data = String(item.data).replace(/^data:[^,]+,/, '');
+      const up = await cloudUploadProductImage(productId, item.filename, data, item.mime);
+      fresh.push({ url: up.url, path: up.objectPath });
+    }
+  }
+  // الصور اللي تحيدو من الفورم كيتمسحو من التخزين
+  for (const old of current) {
+    if (!keep.some((k) => k.url === old.url)) deleteProductImage(old.path);
+  }
+  return [...keep, ...fresh].slice(0, 3);
 }
 
 route('GET', /^\/api\/products$/, async (req, res) => {
@@ -1096,9 +1164,15 @@ route('POST', /^\/api\/admin\/products$/, async (req, res) => {
       return sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
     }
   }
-  db.prepare(`INSERT INTO products (id, name, description, price, phone, category, url, path, active, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, value.name, value.description, value.price, value.phone, value.category, url, imagePath, value.active, now, now);
+  let extras = [];
+  try {
+    extras = await saveExtraImages(id, body.images, []);
+  } catch (err) {
+    return sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
+  }
+  db.prepare(`INSERT INTO products (id, name, description, price, phone, category, url, path, images, active, sold, seller_id, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(id, value.name, value.description, value.price, value.phone, value.category, url, imagePath, JSON.stringify(extras), value.active, value.sold, value.seller_id, now, now);
   const row = stmt.productById.get(id);
   cloudUpsertProduct(row);
   scheduleAutoPublish();
@@ -1125,9 +1199,17 @@ route('PATCH', /^\/api\/admin\/products\/([0-9a-zA-Z_-]{8,64})$/, async (req, re
       return sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
     }
   }
+  let extras = parseProductImages(existing);
+  if (body.images !== undefined) {
+    try {
+      extras = await saveExtraImages(existing.id, body.images, extras);
+    } catch (err) {
+      return sendError(res, 502, 'ما قدرناش نرفعو الصورة', { details: err.message });
+    }
+  }
   db.prepare(`UPDATE products SET name = ?, description = ?, price = ?, phone = ?, category = ?,
-    url = ?, path = ?, active = ?, updated_at = ? WHERE id = ?`)
-    .run(value.name, value.description, value.price, value.phone, value.category, imageUrl, imagePath, value.active, nowIso(), existing.id);
+    url = ?, path = ?, images = ?, active = ?, sold = ?, seller_id = ?, updated_at = ? WHERE id = ?`)
+    .run(value.name, value.description, value.price, value.phone, value.category, imageUrl, imagePath, JSON.stringify(extras), value.active, value.sold, value.seller_id, nowIso(), existing.id);
   const row = stmt.productById.get(existing.id);
   cloudUpsertProduct(row);
   scheduleAutoPublish();
@@ -1139,6 +1221,7 @@ route('DELETE', /^\/api\/admin\/products\/([0-9a-zA-Z_-]{8,64})$/, async (req, r
   if (!existing) return sendError(res, 404, 'المنتج ما موجودش');
   db.prepare('DELETE FROM products WHERE id = ?').run(existing.id);
   deleteProductImage(existing.path);
+  for (const extra of parseProductImages(existing)) deleteProductImage(extra.path);
   cloudDelete('products', existing.id);
   scheduleAutoPublish();
   sendJson(res, 200, { ok: true });

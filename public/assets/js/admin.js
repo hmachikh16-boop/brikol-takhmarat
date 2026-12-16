@@ -457,6 +457,7 @@ const trashSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" st
 const checkSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>';
 const editSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const xSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const bagSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
 const starSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
 function renderArtisans() {
@@ -469,7 +470,7 @@ function renderArtisans() {
         <div class="cell-person">
           ${artisanAvatar(a)}
           <div>
-            <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)" title="موثق">✓</span>' : ''} ${a.featured ? '<span title="مميز" style="color:var(--amber)">★</span>' : ''}</strong>
+            <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)" title="موثق">✓</span>' : ''} ${a.featured ? '<span title="مميز" style="color:var(--amber)">★</span>' : ''}${a.can_sell ? '<span title="يبيع فالمتجر" style="color:var(--brand)">🛍</span>' : ''}</strong>
             <small>${esc(a.phone)}</small>
           </div>
         </div>
@@ -493,7 +494,7 @@ function renderArtisans() {
       <div class="mobile-artisan-top">
         ${artisanAvatar(a)}
         <div class="meta">
-          <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''} ${a.featured ? '<span style="color:var(--amber)">★</span>' : ''}</strong>
+          <strong>${esc(a.name)} ${a.verified ? '<span style="color:var(--brand)">✓</span>' : ''} ${a.featured ? '<span style="color:var(--amber)">★</span>' : ''}${a.can_sell ? '<span title="يبيع فالمتجر" style="color:var(--brand)">🛍</span>' : ''}</strong>
           <small>${esc(a.phone)}</small>
         </div>
         ${statusSelect(a)}
@@ -784,22 +785,55 @@ function renderProducts() {
         </div>
         <div class="pac-line">
           ${p.category ? `<span class="cell-muted">${esc(p.category)}</span>` : ''}
-          ${p.phone ? `<span class="cell-muted" dir="ltr">${esc(p.phone)}</span>` : ''}
+          ${p.phone ? `<span class="cell-muted" dir="ltr">${esc(p.phone)}</span>` : ''}${p.seller_id ? `<span class="cell-muted">🛍️ ${esc((state.artisans.find((a) => a.id === p.seller_id) || {}).name || '')}</span>` : ''}
           <span class="status-select ${p.active ? 'st-available' : 'st-hidden'}">${p.active ? 'ظاهر' : 'مخفي'}</span>
+          <span class="status-select ${p.sold ? 'st-hidden' : 'st-available'}">${p.sold ? 'مباع' : 'متوفر'}</span>
+          ${p.created_at ? `<span class="cell-muted">${esc(relTime(p.created_at))}</span>` : ''}
         </div>
         ${p.description ? `<p class="pac-desc">${esc(p.description)}</p>` : ''}
       </div>
       <div class="pac-actions">
         <button class="ac-btn" type="button" data-action="edit" title="تعديل المنتج" aria-label="تعديل المنتج">${editSvg}</button>
+        <button class="ac-btn ${p.sold ? 'ok' : ''}" type="button" data-action="sold" title="${p.sold ? 'رجّعه متوفر' : 'علّمه كمباع'}" aria-label="${p.sold ? 'رجّعه متوفر' : 'علّمه كمباع'}">${p.sold ? checkSvg : bagSvg}</button>
         <button class="ac-btn ${p.active ? 'no' : 'ok'}" type="button" data-action="toggle" title="${p.active ? 'خبي من التطبيق' : 'ظهر فالتطبيق'}" aria-label="${p.active ? 'خبي من التطبيق' : 'ظهر فالتطبيق'}">${p.active ? xSvg : checkSvg}</button>
         <button class="ac-btn danger" type="button" data-action="delete" title="حذف المنتج" aria-label="حذف المنتج">${trashSvg}</button>
       </div>
     </article>`).join('');
 }
 
+// الصور الإضافية ديال المنتج (حتى 3): كل خانة إما رابط قديم ولا ملف جديد
+function parseExtraImages(p) {
+  const out = [null, null, null];
+  try {
+    const arr = JSON.parse((p && p.images) || '[]');
+    if (Array.isArray(arr)) {
+      arr.slice(0, 3).forEach((x, i) => {
+        const url = typeof x === 'string' ? x : (x && x.url);
+        if (url) out[i] = { url };
+      });
+    }
+  } catch { /* ignore */ }
+  return out;
+}
+
+function extraSlotHtml(i) {
+  const item = state.productImages[i];
+  if (!item) {
+    return `<button class="pe-slot" type="button" data-pe-add="${i}" aria-label="زيد صورة ${i + 1}">+</button>`;
+  }
+  return `<span class="pe-slot filled"><img src="${esc(item.url || item.preview)}" alt=""><button class="pe-del" type="button" data-pe-remove="${i}" aria-label="حيد الصورة">×</button></span>`;
+}
+
+function renderExtraSlots() {
+  const grid = $('#product-extra-slots');
+  if (grid) grid.innerHTML = [0, 1, 2].map(extraSlotHtml).join('');
+}
+
 function openProductForm(p) {
   state.editingProductId = p ? p.id : null;
   state.productImage = null;
+  state.productImages = p ? parseExtraImages(p) : [null, null, null];
+  state.extraSlot = null;
   $('#product-modal-title').textContent = p ? 'تعديل المنتج' : 'منتج جديد';
   const cats = state.specialties.map((s) => `<option value="${esc(s.label)}"></option>`).join('');
   $('#product-form-body').innerHTML = `
@@ -807,9 +841,15 @@ function openProductForm(p) {
     <label class="glass-field"><span>السعر</span><input name="price" value="${p ? esc(p.price) : ''}" maxlength="40" placeholder="مثال: 12000 دج"></label>
     <label class="glass-field"><span>التيليفون</span><input name="phone" value="${p ? esc(p.phone) : ''}" maxlength="24" inputmode="tel" placeholder="0665003037"></label>
     <label class="glass-field"><span>التصنيف</span><input name="category" list="product-categories" value="${p ? esc(p.category) : ''}" maxlength="60" placeholder="مثال: الكهرباء"><datalist id="product-categories">${cats}</datalist></label>
+    <label class="glass-field"><span>البائع (حرفي)</span>
+      <select name="seller_id">
+        <option value="">بلا بائع محدد</option>
+        ${state.artisans.filter((a) => a.can_sell).map((a) => `<option value="${esc(a.id)}" ${p && p.seller_id === a.id ? 'selected' : ''}>${esc(a.name)}${a.specialty ? ' — ' + esc(a.specialty) : ''}</option>`).join('')}
+      </select>
+    </label>
     <label class="glass-field field-full"><span>الوصف</span><textarea name="description" rows="3" maxlength="600" placeholder="واش هاد المنتج، حالة، موديل...">${p ? esc(p.description) : ''}</textarea></label>
     <div class="glass-field field-full">
-      <span>الصورة</span>
+      <span>الصورة الرئيسية</span>
       <div class="product-img-field">
         <span class="product-img-preview" id="product-img-preview">${p && p.url ? `<img src="${esc(p.url)}" alt="">` : '<small>ما كاين حتى صورة</small>'}</span>
         <label class="btn-glass product-img-btn">
@@ -818,13 +858,55 @@ function openProductForm(p) {
         </label>
       </div>
     </div>
+    <div class="glass-field field-full">
+      <span>صور إضافية (حتى 3)</span>
+      <div class="product-extra-grid" id="product-extra-slots">${[0, 1, 2].map(extraSlotHtml).join('')}</div>
+      <input type="file" id="product-extra-file" accept="image/jpeg,image/png,image/webp" hidden>
+      <small class="settings-hint">كيبانو مصغّرين تحت الصورة فالمتجر، والضغط عليهم كيبدل الصورة الكبيرة.</small>
+    </div>
     <label class="switch field-full">
       <input type="checkbox" name="active" ${!p || p.active ? 'checked' : ''}>
       <span class="track"></span>
       ظاهر فالمتجر
+    </label>
+    <label class="switch field-full">
+      <input type="checkbox" name="sold" ${p && p.sold ? 'checked' : ''}>
+      <span class="track"></span>
+      مباع (ما كيبقاش معروض كمتوفر)
     </label>`;
   $('#product-image-file').addEventListener('change', onProductImageChange);
+  $('#product-extra-slots').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-pe-add]');
+    const rm = e.target.closest('[data-pe-remove]');
+    if (add) {
+      state.extraSlot = Number(add.dataset.peAdd);
+      $('#product-extra-file').click();
+    } else if (rm) {
+      state.productImages[Number(rm.dataset.peRemove)] = null;
+      renderExtraSlots();
+    }
+  });
+  $('#product-extra-file').addEventListener('change', onExtraImageChange);
   openModal('product-modal');
+}
+
+function onExtraImageChange(e) {
+  const file = e.target.files && e.target.files[0];
+  const slot = state.extraSlot;
+  if (!file || slot === null || slot === undefined) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result || '');
+    state.productImages[slot] = {
+      data: dataUrl.replace(/^data:[^,]+,/, ''),
+      mime: file.type || 'image/jpeg',
+      filename: file.name,
+      preview: dataUrl,
+    };
+    renderExtraSlots();
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
 }
 
 function onProductImageChange(e) {
@@ -849,11 +931,16 @@ async function onSubmitProduct(e) {
     price: String(fd.get('price') || '').trim(),
     phone: String(fd.get('phone') || '').trim(),
     category: String(fd.get('category') || '').trim(),
+    seller_id: String(fd.get('seller_id') || ''),
     description: String(fd.get('description') || '').trim(),
     active: !!fd.get('active'),
+    sold: !!fd.get('sold'),
   };
   if (payload.name.length < 2) return toast('كتب اسم المنتج', 'error');
   if (state.productImage) Object.assign(payload, state.productImage);
+  // الصور الإضافية: القديمة كتبقى كرابط، والجديدة كتترفع
+  payload.images = (state.productImages || []).filter(Boolean).map((s) =>
+    s.url ? s.url : { data: s.data, mime: s.mime, filename: s.filename });
 
   const btn = $('#product-form-submit');
   btn.disabled = true;
@@ -888,6 +975,21 @@ async function toggleProduct(p) {
     if (i > -1) state.products[i] = product;
     renderProducts();
     toast(product.active ? 'المنتج ولا ظاهر فالمتجر' : 'المنتج تخبى من المتجر');
+  } catch (err) {
+    handleApiError(err);
+  }
+}
+
+async function toggleProductSold(p) {
+  try {
+    const { product } = await api('/api/admin/products/' + p.id, {
+      method: 'PATCH',
+      body: JSON.stringify({ sold: !p.sold }),
+    });
+    const i = state.products.findIndex((x) => x.id === product.id);
+    if (i > -1) state.products[i] = product;
+    renderProducts();
+    toast(product.sold ? 'المنتج تعيّن كمباع' : 'المنتج رجع متوفر');
   } catch (err) {
     handleApiError(err);
   }
@@ -996,6 +1098,11 @@ function openArtisanForm(a = null) {
       <input type="checkbox" name="featured" ${v.featured ? 'checked' : ''}>
       <span class="track"></span>
       ⭐ حرفي مميز (كيبان فالواجهة الرئيسية)
+    </label>
+    <label class="switch field-full">
+      <input type="checkbox" name="can_sell" ${v.can_sell ? 'checked' : ''}>
+      <span class="track"></span>
+      🛍️ يبيع فالمتجر (يقدر يكون بائع ديال المنتجات)
     </label>
     <div class="glass-field field-full">
       <span>الامتيازات</span>
@@ -1143,6 +1250,7 @@ async function onSubmitArtisan(e) {
     status: String(fd.get('status') || 'available'),
     verified: fd.get('verified') ? 1 : 0,
     featured: fd.get('featured') ? 1 : 0,
+    can_sell: fd.get('can_sell') ? 1 : 0,
     badges: fd.getAll('badges').join(','),
     bio: String(fd.get('bio') || '').trim(),
   };
@@ -1551,6 +1659,7 @@ function bindEvents() {
     if (!p) return;
     if (btn.dataset.action === 'edit') openProductForm(p);
     else if (btn.dataset.action === 'toggle') toggleProduct(p);
+    else if (btn.dataset.action === 'sold') toggleProductSold(p);
     else if (btn.dataset.action === 'delete') deleteProduct(p);
   });
 

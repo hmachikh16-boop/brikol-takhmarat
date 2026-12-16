@@ -57,6 +57,9 @@ const state = {
 // رقم صاحب المتجر (الحرفي كيعيّط عليه إلا بغا يبيع عتادو)
 const STORE_CONTACT = '0665003037';
 
+// مؤقّت تبديل صور المنتجات
+let storeImgTimer = null;
+
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
 // ---------------------------------------------------------------------------
@@ -822,6 +825,30 @@ function renderArtisans() {
 // ---------------------------------------------------------------------------
 // المتجر (عتاد ومستلزمات الحرفيين)
 // ---------------------------------------------------------------------------
+// كل صور المنتج: الرئيسية + الإضافية (حتى 4)
+function productImageList(p) {
+  const list = [];
+  if (p && p.url) list.push(p.url);
+  let extra = [];
+  try {
+    extra = typeof p.images === 'string' ? JSON.parse(p.images || '[]') : (p.images || []);
+  } catch { extra = []; }
+  if (Array.isArray(extra)) {
+    for (const x of extra) {
+      const u = typeof x === 'string' ? x : (x && x.url);
+      if (u && !list.includes(u) && list.length < 4) list.push(u);
+    }
+  }
+  return list;
+}
+
+// السعر مع رمز العملة (دج) إلا ما كانش مكتوب فيه رمز
+function formatPrice(price) {
+  const text = String(price || '').trim();
+  if (!text) return '';
+  return /[a-zA-Z\u0600-\u06FF]/.test(text) ? text : text + ' دج';
+}
+
 function renderStore() {
   const grid = $('#store-grid');
   if (!grid) return;
@@ -834,20 +861,28 @@ function renderStore() {
   if (contact) contact.href = telHref(STORE_CONTACT);
 
   grid.innerHTML = rows.map((p) => {
-    const phone = p.phone || STORE_CONTACT;
+    const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
+    const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
+    const pics = productImageList(p);
     return `
-    <article class="product-card" data-id="${esc(p.id)}">
+    <article class="product-card ${p.sold ? 'sold' : ''}" data-id="${esc(p.id)}">
       <div class="product-img">
-        ${p.url
-          ? `<img src="${esc(p.url)}" alt="${esc(p.name)}" loading="lazy">`
+        ${pics.length
+          ? `<img class="product-main-img" src="${esc(pics[0])}" alt="${esc(p.name)}" loading="lazy">`
           : `<span class="product-ph" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></span>`}
+        ${pics.length > 1 ? `<div class="product-thumbs">${pics.map((u, i) => `<button class="product-thumb ${i === 0 ? 'active' : ''}" type="button" data-full="${esc(u)}" aria-label="شوف الصورة ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>
       <div class="product-body">
         <div class="product-top">
           <strong class="product-name">${esc(p.name)}</strong>
-          ${p.price ? `<span class="product-price">${esc(p.price)}</span>` : ''}
+          ${p.price ? `<span class="product-price">${esc(formatPrice(p.price))}</span>` : ''}
         </div>
-        ${p.category ? `<span class="product-cat">${esc(p.category)}</span>` : ''}
+        <div class="product-meta-row">
+          <span class="product-state ${p.sold ? 'sold' : 'available'}"><span class="dot"></span>${p.sold ? 'مباع' : 'متوفر'}</span>
+          ${seller ? `<span class="product-seller" title="البائع">🛍️ ${esc(seller.name)}</span>` : ''}
+          ${p.category ? `<span class="product-cat">${esc(p.category)}</span>` : ''}
+          ${p.created_at ? `<span class="product-date">${esc(relTime(p.created_at))}</span>` : ''}
+        </div>
         ${p.description ? `<p class="product-desc">${esc(p.description)}</p>` : ''}
         <div class="product-actions">
           <a class="btn-call" href="${esc(telHref(phone))}" aria-label="اتصل ببائع ${esc(p.name)}">
@@ -868,6 +903,39 @@ function renderStore() {
   if (isMobile() && rows.length > 1) {
     grid.innerHTML += grid.innerHTML;
     startMarquee(grid, 20);
+  }
+
+  // تبديل أوتوماتيكي للصور فكل كارت (كل 3 ثواني)
+  if (storeImgTimer) clearInterval(storeImgTimer);
+  storeImgTimer = null;
+  const multi = [...grid.querySelectorAll('.product-card')].filter((c) => c.querySelectorAll('.product-thumb').length > 1);
+  if (multi.length) {
+    let tick = 0;
+    storeImgTimer = setInterval(() => {
+      if (document.hidden || state.screen !== 'store') return;
+      tick++;
+      multi.forEach((card) => {
+        const thumbs = [...card.querySelectorAll('.product-thumb')];
+        const main = card.querySelector('.product-main-img');
+        if (!thumbs.length || !main) return;
+        const idx = tick % thumbs.length;
+        main.src = thumbs[idx].dataset.full;
+        thumbs.forEach((t, i) => t.classList.toggle('active', i === idx));
+      });
+    }, 3000);
+  }
+
+  // الضغط على صورة مصغّرة كيبدل الصورة الكبيرة (تفويض الحدث باش يخدم حتى بعد التكرار)
+  if (!grid.dataset.thumbsBound) {
+    grid.dataset.thumbsBound = '1';
+    grid.addEventListener('click', (e) => {
+      const thumb = e.target.closest('.product-thumb');
+      if (!thumb) return;
+      const card = thumb.closest('.product-card');
+      const main = card && card.querySelector('.product-main-img');
+      if (main) main.src = thumb.dataset.full;
+      card.querySelectorAll('.product-thumb').forEach((x) => x.classList.toggle('active', x === thumb));
+    });
   }
 }
 
@@ -1584,6 +1652,7 @@ function renderJoin() {
           <div class="mc-id">
             <strong>${esc((artisan && artisan.name) || userName() || 'حرفي')}</strong>
             ${artisan && artisan.verified ? '<span class="mc-verified">✓ موثق</span>' : ''}
+            ${artisan && artisan.can_sell ? '<span class="mc-seller">🛍️ بائع فالمتجر</span>' : ''}
             <small>${esc((artisan && artisan.specialty) || '')}${artisan && artisan.city ? ' · ' + esc(artisan.city) : ''}</small>
           </div>
           ${isVerified ? '<span class="mc-medal" title="حرفي موثق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></span>' : ''}
@@ -2065,7 +2134,6 @@ async function init() {
     if (fallback) {
       state.reviews = fallback.reviews || state.reviews;
       applyData(fallback.meta, fallback.artisans, fallback.cities, 'offline', fallback.products);
-      toast('بلا اتصال بالإنترنت — راك تشوف الداتا المحلية', 'error', 4200);
     } else {
       toast('ما قدرناش نجيبو الداتا. واش الإنترنت شغال؟', 'error', 5000);
     }
