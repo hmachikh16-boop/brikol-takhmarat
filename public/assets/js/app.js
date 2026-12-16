@@ -335,7 +335,10 @@ async function fetchPublishedData(preferApi) {
   // 2) API بلا كاش: دايماً فالتحديث اليدوي، ولا إلا الـ raw بان قديم
   let lastSeen = '';
   try { lastSeen = localStorage.getItem(LAST_SEEN_KEY) || ''; } catch { /* ignore */ }
-  const needApi = preferApi || !raw || (raw.generatedAt && raw.generatedAt === lastSeen);
+  // إلا كان الرابط الخام كيعرض نسخة أقدم من اللي شفنا (كاش GitHub) نطلبو من الـ API بلا كاش
+  const rawOlderThanSeen = raw && raw.generatedAt && lastSeen
+    && new Date(raw.generatedAt).getTime() < new Date(lastSeen).getTime();
+  const needApi = preferApi || !raw || (raw.generatedAt && raw.generatedAt === lastSeen) || rawOlderThanSeen;
   if (!needApi) return raw;
 
   try {
@@ -874,6 +877,12 @@ function renderStore() {
   if (count) count.textContent = rows.length ? rows.length + ' منتج' : '';
   const contact = $('#store-contact');
   if (contact) contact.href = telHref(STORE_CONTACT);
+  // الحرفي المفعّل ليه البيع: زر «عرض منتج» فبلاصة «عيّط»
+  const myApp = myApplication();
+  const me = myApp ? findMyArtisan(myApp) : null;
+  const canOffer = !!(me && me.can_sell);
+  contact?.classList.toggle('hidden', canOffer);
+  $('#store-offer')?.classList.toggle('hidden', !canOffer);
 
   grid.innerHTML = rows.map((p) => {
     const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
@@ -1022,29 +1031,40 @@ function renderHome() {
 let spotlightRAF = null;
 
 // دوران متواصل بلا توقف (المحتوى خاصو يكون مكرر جوج مرات)
+// الحركة بـ requestAnimationFrame باش تكون سلسة ومنسقة (60 إطار فالثانية)
 function startMarquee(track, speed) {
   if (!track) return;
   if (track._marquee) clearInterval(track._marquee);
   const loopWidth = track.scrollWidth / 2;
   if (!loopWidth || track.children.length < 2) return;
 
-  let paused = false;
   if (!track.dataset.marqueeBound) {
     track.dataset.marqueeBound = '1';
-    track.addEventListener('pointerdown', () => { paused = true; }, { passive: true });
-    window.addEventListener('pointerup', () => { paused = false; }, { passive: true });
-    track.addEventListener('touchstart', () => { paused = true; }, { passive: true });
-    track.addEventListener('touchend', () => { paused = false; }, { passive: true });
+    track.addEventListener('pointerdown', () => { track._paused = true; }, { passive: true });
+    window.addEventListener('pointerup', () => { track._paused = false; }, { passive: true });
+    track.addEventListener('touchstart', () => { track._paused = true; }, { passive: true });
+    track.addEventListener('touchend', () => { track._paused = false; }, { passive: true });
   }
 
-  track._marquee = setInterval(() => {
-    if (paused || document.hidden) return;
-    track.scrollLeft -= speed * 0.04;
-    // كمّلنا لفة كاملة؟ نرجعو بنفس الشكل بلا ما يبان
-    if (Math.abs(track.scrollLeft) >= loopWidth) {
-      track.scrollLeft += track.scrollLeft < 0 ? loopWidth : -loopWidth;
+  if (track._marqueeRAF) cancelAnimationFrame(track._marqueeRAF);
+  let pos = track.scrollLeft;
+  let last = performance.now();
+
+  const step = (now) => {
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (track._paused || document.hidden) {
+      pos = track.scrollLeft;
+    } else {
+      pos -= (speed * dt) / 1000;
+      // كمّلنا لفة كاملة؟ نرجعو بنفس الشكل بلا ما يبان
+      if (Math.abs(pos) >= loopWidth) pos += pos < 0 ? loopWidth : -loopWidth;
+      track.scrollLeft = pos;
     }
-  }, 40);
+    track._marqueeRAF = requestAnimationFrame(step);
+  };
+
+  track._marqueeRAF = requestAnimationFrame(step);
 }
 
 function startSpotlight() {
@@ -1846,14 +1866,117 @@ async function submitJoin(e) {
   }
 }
 
+// منطقة رفع صورة المنتج: اختيار / سحب وإفلات / معاينة / حذف
+function initOfferUpload() {
+  const input = $('#offer-photo');
+  const box = $('#offer-upload-box');
+  if (!input || !box) return;
+
+  const showFile = (file) => {
+    const preview = $('#offer-photo-preview');
+    const title = $('#offer-upload-title');
+    const remove = $('#offer-photo-remove');
+    if (!file) {
+      preview?.classList.add('hidden');
+      remove?.classList.add('hidden');
+      box.classList.remove('has-image');
+      if (title) title.textContent = 'زيد صورة المنتج';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = preview?.querySelector('img');
+      if (img) img.src = String(reader.result || '');
+      preview?.classList.remove('hidden');
+      remove?.classList.remove('hidden');
+      box.classList.add('has-image');
+      if (title) title.textContent = 'بدّل الصورة';
+    };
+    reader.readAsDataURL(file);
+  };
+
+  input.addEventListener('change', (e) => showFile(e.target.files && e.target.files[0]));
+
+  ['dragenter', 'dragover'].forEach((ev) => box.addEventListener(ev, (e) => {
+    e.preventDefault();
+    box.classList.add('drag');
+  }));
+  ['dragleave', 'drop'].forEach((ev) => box.addEventListener(ev, (e) => {
+    e.preventDefault();
+    box.classList.remove('drag');
+  }));
+  box.addEventListener('drop', (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    try { input.files = e.dataTransfer.files; } catch { /* ignore */ }
+    showFile(file);
+  });
+
+  $('#offer-photo-remove')?.addEventListener('click', () => {
+    input.value = '';
+    showFile(null);
+  });
+}
+
 // عرض منتج للبيع من الحرفي (كيتشاف فلوحة التحكم قبل النشر)
 function openOfferModal() {
   const form = $('#offer-form');
   if (form) form.reset();
+  $('#offer-photo-preview')?.classList.add('hidden');
+  $('#offer-photo-remove')?.classList.add('hidden');
+  $('#offer-upload-box')?.classList.remove('has-image');
+  const uploadTitle = $('#offer-upload-title');
+  if (uploadTitle) uploadTitle.textContent = 'زيد صورة المنتج';
   const artisan = findMyArtisan(myApplication() || {});
   const phone = $('#offer-phone');
   if (phone && artisan && artisan.phone) phone.value = artisan.phone;
   openModal('offer-modal');
+}
+
+// تصغير الصورة قبل الرفع (باش ما تكونش ثقيلة فالتليفون)
+function resizeImage(file, maxSize = 1000, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        const scale = Math.min(1, maxSize / Math.max(width, height));
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = String(reader.result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadOfferImage(file) {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('ما كاين حتى اتصال بالسحابة');
+  const dataUrl = await resizeImage(file);
+  const base64 = dataUrl.replace(/^data:[^,]+,/, '');
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const objectPath = 'offers/' + Date.now() + '-' + Math.random().toString(16).slice(2, 8) + '.jpg';
+  const base = CLOUD.url.replace(/\/+$/, '');
+  const res = await fetch(base + '/storage/v1/object/works/' + objectPath, {
+    method: 'POST',
+    headers: {
+      apikey: CLOUD.key,
+      Authorization: 'Bearer ' + CLOUD.key,
+      'Content-Type': 'image/jpeg',
+      'x-upsert': 'true',
+    },
+    body: bytes,
+  });
+  if (!res.ok) throw new Error('ما قدرناش نرفعو الصورة');
+  return base + '/storage/v1/object/public/works/' + objectPath;
 }
 
 async function submitOffer(e) {
@@ -1869,6 +1992,7 @@ async function submitOffer(e) {
     name: String(fd.get('name') || '').trim(),
     price: String(fd.get('price') || '').trim(),
     description: String(fd.get('description') || '').trim(),
+    image_url: '',
     status: 'new',
   };
   if (payload.name.length < 2) return toast('كتب اسم المنتج', 'error');
@@ -1876,13 +2000,18 @@ async function submitOffer(e) {
   const btn = form.querySelector('button[type="submit"]');
   if (btn) { btn.disabled = true; }
   try {
+    const photo = $('#offer-photo')?.files && $('#offer-photo').files[0];
+    if (photo) {
+      if (btn) btn.textContent = 'راه يرفع الصورة...';
+      payload.image_url = await uploadOfferImage(photo);
+    }
     await cloudPost('product_offers', payload);
     closeModal($('#offer-modal'));
     toast('تبعث العرض — راح نراجعوه وننشروه فالمتجر', 'success', 4500);
   } catch (err) {
     toast('ما قدرناش نبعثو العرض. تحقق من الإنترنت.', 'error');
   } finally {
-    if (btn) btn.disabled = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'أرسل العرض'; }
   }
 }
 
@@ -2050,6 +2179,8 @@ function bindEvents() {
 
   $('#request-form').addEventListener('submit', submitRequest);
   $('#offer-form')?.addEventListener('submit', submitOffer);
+  $('#store-offer')?.addEventListener('click', openOfferModal);
+  initOfferUpload();
 
   $('#name-form').addEventListener('submit', (e) => {
     e.preventDefault();

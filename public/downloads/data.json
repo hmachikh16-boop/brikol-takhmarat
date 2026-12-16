@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T13:29:53.934Z",
+  "generatedAt": "2026-12-16T13:13:15.126Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -533,12 +533,12 @@
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
-      "id": "6a03043f-6207-420b-8030-93e17c007bf6",
+      "id": "6b02d356-a387-4f5f-9b01-b4e01821600e",
       "name": "شيخ",
       "phone": "0665003037",
-      "specialty": "الصباغة",
-      "city": "تخمارت",
-      "neighborhood": "النيلو",
+      "specialty": "الألمنيوم والزجاج",
+      "city": "تخمارت البالية",
+      "neighborhood": "الاستقلال",
       "experience": 10,
       "competence": 3,
       "reputation": 0,
@@ -546,11 +546,11 @@
       "status": "available",
       "verified": 1,
       "featured": 1,
-      "badges": "",
+      "badges": "trusted,top_rated,fast,quality",
       "can_sell": 1,
-      "bio": "",
-      "created_at": "2026-12-16T13:24:39.886Z",
-      "updated_at": "2026-12-16T13:29:52.704Z"
+      "bio": "تعديل الابواب",
+      "created_at": "2026-12-16T00:42:44.922Z",
+      "updated_at": "2026-12-16T13:13:13.871Z"
     }
   ],
   "products": [

@@ -1027,7 +1027,7 @@ function renderProductOffers() {
   panel.classList.toggle('hidden', rows.length === 0);
   list.innerHTML = rows.map((o) => `
     <article class="product-admin-card glass" data-offer-id="${esc(o.id)}">
-      <div class="pac-img"><span aria-hidden="true">🛍️</span></div>
+      <div class="pac-img">${o.image_url ? `<img src="${esc(o.image_url)}" alt="${esc(o.name)}" loading="lazy">` : '<span aria-hidden="true">🛍️</span>'}</div>
       <div class="pac-body">
         <div class="pac-top">
           <strong>${esc(o.name)}</strong>

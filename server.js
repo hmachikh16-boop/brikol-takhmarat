@@ -156,6 +156,7 @@ db.exec(`
     name         TEXT NOT NULL,
     description  TEXT NOT NULL DEFAULT '',
     price        TEXT NOT NULL DEFAULT '',
+    image_url    TEXT NOT NULL DEFAULT '',
     status       TEXT NOT NULL DEFAULT 'new',
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL
@@ -214,6 +215,11 @@ try {
 // ترحيل: البائع (حرفي) المرتبط بالمنتج
 try {
   db.exec("ALTER TABLE products ADD COLUMN seller_id TEXT NOT NULL DEFAULT ''");
+} catch { /* العمود موجود من قبل */ }
+
+// ترحيل: صورة العرض ديال المنتج
+try {
+  db.exec("ALTER TABLE product_offers ADD COLUMN image_url TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
 
 function getSetting(key) {
@@ -1260,8 +1266,8 @@ route('POST', /^\/api\/admin\/product-offers\/([0-9a-zA-Z_-]{1,64})\/accept$/, a
   const id = crypto.randomUUID();
   const now = nowIso();
   db.prepare(`INSERT INTO products (id, name, description, price, phone, category, url, path, images, active, sold, seller_id, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, '', '', '', '[]', 1, 0, ?, ?, ?)`)
-    .run(id, offer.name, offer.description, offer.price, offer.phone, offer.artisan_id || '', now, now);
+    VALUES (?, ?, ?, ?, ?, '', ?, '', '[]', 1, 0, ?, ?, ?)`)
+    .run(id, offer.name, offer.description, offer.price, offer.phone, offer.image_url || '', offer.artisan_id || '', now, now);
   db.prepare('DELETE FROM product_offers WHERE id = ?').run(offer.id);
   cloudDelete('product_offers', offer.id);
   const row = stmt.productById.get(id);
@@ -1604,11 +1610,11 @@ async function cloudPullFeedback() {
     // عروض المنتجات اللي كيبعثوها الحرفيين من التطبيق
     const offers = await get('product_offers?select=*&order=created_at.asc');
     const insertOffer = db.prepare(`
-      INSERT OR IGNORE INTO product_offers (id, artisan_id, artisan_name, phone, name, description, price, status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR IGNORE INTO product_offers (id, artisan_id, artisan_name, phone, name, description, price, image_url, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const o of offers) {
-      insertOffer.run(o.id, o.artisan_id || '', o.artisan_name || '', o.phone || '', o.name || '', o.description || '', o.price || '', o.status || 'new', o.created_at || nowIso(), o.updated_at || nowIso());
+      insertOffer.run(o.id, o.artisan_id || '', o.artisan_name || '', o.phone || '', o.name || '', o.description || '', o.price || '', o.image_url || '', o.status || 'new', o.created_at || nowIso(), o.updated_at || nowIso());
     }
 
     if (touched.size) scheduleAutoPublish();

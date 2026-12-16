@@ -286,10 +286,13 @@ create table if not exists public.product_offers (
   name         text not null,
   description  text not null default '',
   price        text not null default '',
+  image_url    text not null default '',
   status       text not null default 'new',
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+
+alter table public.product_offers add column if not exists image_url text not null default '';
 
 alter table public.product_offers enable row level security;
 
@@ -300,6 +303,11 @@ create policy "public insert product offers" on public.product_offers
 
 grant insert on public.product_offers to anon;
 grant all on public.product_offers to service_role;
+
+-- التطبيق كيقدر يرفع صور العروض غير تحت مجلد offers/
+drop policy if exists "public upload offer images" on storage.objects;
+create policy "public upload offer images" on storage.objects
+  for insert to anon with check (bucket_id = 'works' and name like 'offers/%');
 
 -- ============================================================================
 -- تم! من بعد:
