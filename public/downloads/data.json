@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T13:23:49.501Z",
+  "generatedAt": "2026-12-16T13:24:41.158Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -531,6 +531,26 @@
       "bio": "إصلاحات منزلية متنوعة وتركيب الرفوف.",
       "created_at": "2026-11-18T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
+    },
+    {
+      "id": "6a03043f-6207-420b-8030-93e17c007bf6",
+      "name": "شيخ",
+      "phone": "0665003037",
+      "specialty": "الصباغة",
+      "city": "تخمارت",
+      "neighborhood": "النيلو",
+      "experience": 10,
+      "competence": 3,
+      "reputation": 0,
+      "reviews": 0,
+      "status": "available",
+      "verified": 0,
+      "featured": 0,
+      "badges": "",
+      "can_sell": 0,
+      "bio": "",
+      "created_at": "2026-12-16T13:24:39.886Z",
+      "updated_at": "2026-12-16T13:24:39.886Z"
     }
   ],
   "products": [
