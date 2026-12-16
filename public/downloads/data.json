@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T12:16:57.591Z",
+  "generatedAt": "2026-12-16T12:17:34.808Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -589,12 +589,12 @@
       "price": "1200",
       "phone": "0665003037",
       "category": "الكهرباء",
-      "url": "https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797381427978-945735096_4338629339692745_6652636765561602598_n.jpg",
-      "path": "store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797381427978-945735096_4338629339692745_6652636765561602598_n.jpg",
+      "url": "https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423452668-2.jpg",
+      "path": "store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423452668-2.jpg",
       "active": 1,
       "created_at": "2026-12-16T00:37:07.978Z",
-      "updated_at": "2026-12-16T11:55:26.866Z",
-      "images": "[{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797422126046-946658358_1642623636947772_1536077944745547469_n.jpg\",\"path\":\"store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797422126046-946658358_1642623636947772_1536077944745547469_n.jpg\"},{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797422126454-945924472_3211256805747058_9107413614673287094_n.jpg\",\"path\":\"store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797422126454-945924472_3211256805747058_9107413614673287094_n.jpg\"},{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797422126679-945684650_1891424402012646_6042265092003495400_n.jpg\",\"path\":\"store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797422126679-945684650_1891424402012646_6042265092003495400_n.jpg\"}]",
+      "updated_at": "2026-12-16T12:17:33.556Z",
+      "images": "[{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423452915-2.jpg\",\"path\":\"store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423452915-2.jpg\"},{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423453139-4.jpg\",\"path\":\"store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423453139-4.jpg\"},{\"url\":\"https://upqrsedqlfibuxvcsqbk.supabase.co/storage/v1/object/public/works/store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423453353-3.jpg\",\"path\":\"store/b99bd0b9-2029-42da-a3f5-4dff71e37441/1797423453353-3.jpg\"}]",
       "sold": 0
     }
   ],
