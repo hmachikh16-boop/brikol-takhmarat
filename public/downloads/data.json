@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T14:02:19.999Z",
+  "generatedAt": "2026-12-17T14:02:23.588Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -172,27 +172,6 @@
       "bio": "تركيب وصيانة التمديدات الكهربائية للمنازل والمحلات.",
       "avatar": "",
       "created_at": "2026-11-05T21:49:25.812Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
-      "id": "a7622f22-bc86-4481-b4d8-6ee88fd2c86e",
-      "name": "حسين مرابط",
-      "phone": "0669345678",
-      "specialty": "الكهرباء",
-      "city": "ولاد بليل",
-      "neighborhood": "المدرسة",
-      "experience": 15,
-      "competence": 4,
-      "reputation": 4.6,
-      "reviews": 13,
-      "status": "available",
-      "verified": 1,
-      "featured": 0,
-      "badges": "quality",
-      "can_sell": 0,
-      "bio": "التمديدات الكهربائية الصناعية والمنزلية.",
-      "avatar": "",
-      "created_at": "2026-11-21T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
