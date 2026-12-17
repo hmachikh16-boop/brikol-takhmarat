@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T14:02:33.796Z",
+  "generatedAt": "2026-12-17T14:02:39.279Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -151,27 +151,6 @@
       "bio": "تركيب وصيانة التمديدات الكهربائية للمنازل والمحلات.",
       "avatar": "",
       "created_at": "2026-11-05T21:49:25.812Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
-      "id": "431a7f9f-7fec-4e67-aa93-e03e01a10f4d",
-      "name": "جمال زروقي",
-      "phone": "0662567890",
-      "specialty": "السقف والطين",
-      "city": "قرية دقداق",
-      "neighborhood": "القلعة",
-      "experience": 18,
-      "competence": 4,
-      "reputation": 4.3,
-      "reviews": 7,
-      "status": "available",
-      "verified": 1,
-      "featured": 0,
-      "badges": "trusted",
-      "can_sell": 0,
-      "bio": "ترميم الأسقف التقليدية والعزل الحراري.",
-      "avatar": "",
-      "created_at": "2026-11-15T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
