@@ -186,6 +186,23 @@ exception when others then
   raise notice 'ما تصاوبش الفهرس الفريد (كاينين طلبات مكررة) - حيد التكرار وعاود شغل هاد الجزء';
 end $$;
 
+-- ما كاينش جوج حسابات بنفس رقم الهاتف
+do $$
+begin
+  create unique index if not exists artisans_phone_unique
+    on public.artisans (phone) where phone <> '';
+exception when others then
+  raise notice 'كاينين حرفيين بنفس رقم الهاتف - صلحهم وعاود شغل هاد الجزء';
+end $$;
+
+do $$
+begin
+  create unique index if not exists applications_phone_unique
+    on public.applications (phone) where phone <> '' and status <> 'rejected';
+exception when others then
+  raise notice 'كاينين طلبات بنفس رقم الهاتف - حيد التكرار وعاود شغل هاد الجزء';
+end $$;
+
 -- ============================================================================
 -- حذف التقييم ديالي (فـ 5 دقايق فقط)
 -- ============================================================================
@@ -955,6 +972,26 @@ as $$
 $$;
 revoke execute on function public._actor_name(text, text) from public;
 
+-- إشعار المتابعين بجديد الحرفي (منشور / منتج)
+create or replace function public._notify_followers(p_artisan text, p_kind text, p_body text, p_post uuid default null)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+begin
+  select coalesce(nullif(a.name, ''), 'حرفي') into v_name from public.artisans a where a.id = p_artisan;
+  insert into public.notifications (recipient_ref, kind, actor_ref, actor_name, body, post_id)
+  select fo.follower_ref, p_kind, p_artisan, v_name, left(coalesce(p_body, ''), 80), p_post
+  from public.follows fo
+  where fo.artisan_id = p_artisan;
+end;
+$$;
+revoke execute on function public._notify_followers(text, text, text, uuid) from public;
+grant execute on function public._notify_followers(text, text, text, uuid) to service_role;
+
 -- نشر منشور (الحرفيين فقط)
 create or replace function public.post_create(p_device text, p_body text, p_image text)
 returns uuid
@@ -1254,6 +1291,8 @@ begin
   insert into public.posts (artisan_id, body, image_url, images, price, service_link)
   values (v_me, v_body, v_cover, v_images, left(coalesce(p_price, ''), 40), left(coalesce(p_service, ''), 500))
   returning id into v_id;
+  -- إشعار المتابعين بالمنشور الجديد
+  perform public._notify_followers(v_me, 'post', v_body, v_id);
   return v_id;
 end;
 $$;

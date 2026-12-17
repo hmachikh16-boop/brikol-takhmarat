@@ -787,6 +787,9 @@ route('POST', /^\/api\/admin\/artisans$/, async (req, res) => {
   if (errors.length) return sendError(res, 422, errors[0], { errors });
   const id = crypto.randomUUID();
   const now = nowIso();
+  if (db.prepare('SELECT id FROM artisans WHERE phone = ? LIMIT 1').get(value.phone)) {
+    return sendError(res, 409, 'هاد رقم الهاتف مستعمل من حساب آخر');
+  }
   stmt.insertArtisan.run(
     id, value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
@@ -802,6 +805,9 @@ route('PUT', /^\/api\/admin\/artisans\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   const body = await readJson(req);
   const { value, errors } = sanitizeArtisan(body);
   if (errors.length) return sendError(res, 422, errors[0], { errors });
+  if (db.prepare('SELECT id FROM artisans WHERE phone = ? AND id <> ? LIMIT 1').get(value.phone, existing.id)) {
+    return sendError(res, 409, 'هاد رقم الهاتف مستعمل من حساب آخر');
+  }
   stmt.updateArtisan.run(
     value.name, value.phone, value.specialty, value.city, value.neighborhood,
     value.experience, value.competence, value.reputation, value.reviews,
@@ -947,10 +953,17 @@ route('POST', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})\/approve$/, asy
     return sendJson(res, 200, { application: app, artisan: stmt.artisanById.get(app.artisan_id) });
   }
   const now = nowIso();
-  // ما نعاودوش نسجلو نفس الحرفي: إلا كان بنفس رقم الهاتف نحدّثو القديم ونربطو الطلب بيه
-  const samePhone = db.prepare('SELECT id FROM artisans WHERE phone = ? LIMIT 1').get(app.phone);
-  const artisanId = samePhone ? samePhone.id : crypto.randomUUID();
-  if (samePhone) {
+  // الحرفي كيتعرف عليه غير من طلبو هو شخصياً: ما كاين حتى دمج بالاسم ولا بالرقم
+  const existingArtisan = app.artisan_id ? stmt.artisanById.get(app.artisan_id) : null;
+  const artisanId = existingArtisan ? existingArtisan.id : crypto.randomUUID();
+  // ما كاينش جوج حسابات بنفس رقم الهاتف
+  const phoneOwner = app.phone
+    ? db.prepare('SELECT id, name FROM artisans WHERE phone = ? AND id <> ? LIMIT 1').get(app.phone, artisanId)
+    : null;
+  if (phoneOwner) {
+    return sendError(res, 409, `رقم الهاتف ${app.phone} مستعمل من حساب آخر (${phoneOwner.name})`);
+  }
+  if (existingArtisan) {
     db.prepare(`UPDATE artisans SET name = ?, specialty = ?, city = coalesce(nullif(?,''), city),
       neighborhood = coalesce(nullif(?,''), neighborhood), experience = max(experience, ?),
       avatar = coalesce(nullif(?,''), avatar), updated_at = ? WHERE id = ?`)
@@ -1220,6 +1233,7 @@ route('POST', /^\/api\/admin\/products$/, async (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(id, value.name, value.description, value.price, value.phone, value.category, url, imagePath, JSON.stringify(extras), value.active, value.sold, value.seller_id, now, now);
   const row = stmt.productById.get(id);
+  if (value.active && value.seller_id) notifyFollowers(value.seller_id, 'product', value.name);
   cloudUpsertProduct(row);
   scheduleAutoPublish();
   sendJson(res, 201, { product: row });
@@ -1257,6 +1271,7 @@ route('PATCH', /^\/api\/admin\/products\/([0-9a-zA-Z_-]{8,64})$/, async (req, re
     url = ?, path = ?, images = ?, active = ?, sold = ?, seller_id = ?, updated_at = ? WHERE id = ?`)
     .run(value.name, value.description, value.price, value.phone, value.category, imageUrl, imagePath, JSON.stringify(extras), value.active, value.sold, value.seller_id, nowIso(), existing.id);
   const row = stmt.productById.get(existing.id);
+  if (value.active && !existing.active && value.seller_id) notifyFollowers(value.seller_id, 'product', value.name);
   cloudUpsertProduct(row);
   scheduleAutoPublish();
   sendJson(res, 200, { product: row });
@@ -1527,6 +1542,20 @@ async function cloudFetch(path, options = {}) {
     return text ? JSON.parse(text) : null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// إشعار المتابعين بجديد الحرفي (منتج جديد فالمتجر...)
+async function notifyFollowers(artisanId, kind, body) {
+  if (!artisanId || !cloudConfig()) return;
+  try {
+    await cloudFetch('rpc/_notify_followers', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ p_artisan: artisanId, p_kind: kind, p_body: body }),
+    });
+  } catch (err) {
+    console.error('[notify followers]', err.message);
   }
 }
 

@@ -150,7 +150,10 @@ async function cloudPost(table, payload, options) {
     },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error('سحابة ' + res.status);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error('سحابة ' + res.status + (detail ? ' ' + detail.slice(0, 160) : ''));
+  }
   return true;
 }
 
@@ -881,17 +884,27 @@ async function collectNotifications() {
       }
     } catch { /* بلا إنترنت */ }
   }
-  // إشعارات الأخبار: متابعة / إعجاب / تعليق
+  // إشعارات الأخبار: متابعة / إعجاب / تعليق / منشور جديد / منتج جديد
   try {
     const rows = await cloudRpc('my_notifications', { p_device: deviceId() });
-    (Array.isArray(rows) ? rows : []).filter((n) => !n.seen).slice(0, 5).forEach((n) => {
-      list.push({
-        ico: n.kind === 'follow' ? '👤' : n.kind === 'like' ? '❤️' : '💬',
-        title: n.kind === 'follow' ? 'متابع جديد' : n.kind === 'like' ? 'إعجاب جديد' : 'تعليق جديد',
-        text: `${n.actor_name || 'واحد'} ${n.kind === 'follow' ? 'بدا كيتابعك' : n.kind === 'like' ? 'عجبو منشورك' : 'علّق: ' + (n.body || '')}`,
-        action: 'news',
-        actionText: 'شوف الأخبار',
-      });
+    const map = {
+      follow: { ico: '👤', title: 'متابع جديد', text: (n) => `${n.actor_name || 'واحد'} بدا كيتابعك`, action: 'news' },
+      like: { ico: '❤️', title: 'إعجاب جديد', text: (n) => `${n.actor_name || 'واحد'} عجبو منشورك`, action: 'news' },
+      comment: { ico: '💬', title: 'تعليق جديد', text: (n) => `${n.actor_name || 'واحد'} علّق: ${n.body || ''}`, action: 'news' },
+      post: { ico: '📰', title: 'منشور جديد', text: (n) => `${n.actor_name || 'حرفي'} نشر منشور جديد`, action: 'news' },
+      product: { ico: '🛍️', title: 'جديد فالمتجر', text: (n) => `${n.actor_name || 'حرفي'} زاد منتج فالمتجر`, action: 'store' },
+    };
+    (Array.isArray(rows) ? rows : []).filter((n) => !n.seen).slice(0, 6).forEach((n) => {
+      const m = map[n.kind] || { ico: '🔔', title: 'إشعار', text: () => n.body || '', action: 'news' };
+      list.push({ ico: m.ico, title: m.title, text: m.text(n), action: m.action, actionText: m.action === 'store' ? 'شوف المتجر' : 'شوف الأخبار' });
+    });
+  } catch { /* ignore */ }
+
+  // طلبات الصداقة
+  try {
+    const reqs = await cloudRpc('my_friend_requests', { p_device: deviceId() });
+    (Array.isArray(reqs) ? reqs : []).filter((r) => r.direction === 'in').slice(0, 3).forEach((r) => {
+      list.push({ ico: '👥', title: 'طلب صداقة', text: `${r.name || 'واحد'} بغا يتصادق معاك`, action: 'friends', actionText: 'شوف الطلب' });
     });
   } catch { /* ignore */ }
   return list;
@@ -2383,24 +2396,17 @@ function myApplication() {
 // الحرفي المرتبط بهاد الهاتف (من اللائحة ولا من السحابة مباشرة)
 let resolvedArtisan = null;
 
+// الحرفي المرتبط بهاد الهاتف: غير بالمعرّف اللي جا من الطلب (بلا مطابقة الأسماء)
 function findMyArtisan(app) {
-  const name = normalizeText(userName());
-  const nameMatch = (x) => name && (
-    normalizeText(x.name) === name ||
-    normalizeText(x.name).includes(name) ||
-    name.includes(normalizeText(x.name))
-  );
+  if (!app || !app.artisan_id) return null;
   return state.artisans.find((x) => x.id === app.artisan_id)
-    || state.artisans.find(nameMatch)
-    || (resolvedArtisan && (resolvedArtisan.id === app.artisan_id || nameMatch(resolvedArtisan)) ? resolvedArtisan : null)
+    || (resolvedArtisan && resolvedArtisan.id === app.artisan_id ? resolvedArtisan : null)
     || null;
 }
 
 async function resolveMyArtisanFromCloud(app) {
-  if (!CLOUD || !CLOUD.url || !CLOUD.key) return;
-  const urls = [];
-  if (app && app.artisan_id) urls.push('artisans?id=eq.' + encodeURIComponent(app.artisan_id) + '&select=*');
-  if (userName()) urls.push('artisans?name=ilike.*' + encodeURIComponent(userName()) + '*&select=*');
+  if (!CLOUD || !CLOUD.url || !CLOUD.key || !app || !app.artisan_id) return;
+  const urls = ['artisans?id=eq.' + encodeURIComponent(app.artisan_id) + '&select=*'];
   for (const u of urls) {
     try {
       const res = await fetch(cloudUrl(u), { headers: cloudHeaders(), cache: 'no-store' });
@@ -2440,10 +2446,13 @@ async function findApplicationByDevice() {
 }
 
 async function restoreApplication() {
-  if (myApplication()) return;
+  const saved = myApplication();
   const row = await findApplicationByDevice();
   if (!row) return;
-  saveApplication({ id: row.id, at: Date.now(), status: row.status, artisan_id: row.artisan_id });
+  // نزامنو الحالة والحرفي المرتبط (باش ما يبقاش الهاتف مربوط بحساب قديم)
+  const same = saved && saved.status === row.status && (saved.artisan_id || null) === (row.artisan_id || null);
+  if (same) return;
+  saveApplication({ ...(saved || {}), id: row.id, at: (saved && saved.at) || Date.now(), status: row.status, artisan_id: row.artisan_id });
   // الاسم اللي كان مسبقاً فالهاتف (ملي تتمسح الداتا)
   if (!userName() && row.name) setUserName(row.name);
   renderJoin();
@@ -2454,9 +2463,12 @@ async function checkApplicationUpdate() {
   const app = myApplication();
   if (!app || app.status === 'approved' || document.hidden) return;
   const row = await findApplicationByDevice();
-  if (!row || !row.status || row.status === app.status) return;
+  if (!row || !row.status) return;
+  if (row.status === app.status && (row.artisan_id || null) === (app.artisan_id || null)) return;
+  const statusChanged = row.status !== app.status;
   saveApplication({ ...app, status: row.status, artisan_id: row.artisan_id || app.artisan_id });
   renderJoin();
+  if (!statusChanged) return;
   if (row.status === 'approved') toast('🎉 تقبل طلبك — ولّيت حرفي فبريكول تخمارت!', 'success', 6000);
   else if (row.status === 'rejected') toast('للأسف ما تقبلش طلبك. تقدر تعاود من شاشة «حرفي».', 'error', 6000);
   else toast('تبدلت حالة طلبك', 'info', 4000);
@@ -3103,7 +3115,9 @@ async function submitJoin(e) {
     renderJoin();
     toast('تبعث طلبك — راح نراجعوه', 'success');
   } catch (err) {
-    toast('ما قدرناش نبعثو الطلب. تحقق من الإنترنت.', 'error');
+    const msg = String((err && err.message) || '');
+    if (/duplicate key|unique|23505/i.test(msg)) toast('هاد رقم الهاتف مستعمل من حساب آخر', 'error', 5000);
+    else toast('ما قدرناش نبعثو الطلب. تحقق من الإنترنت.', 'error');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'أرسل الطلب'; }
   }
@@ -3471,8 +3485,8 @@ function bindEvents() {
       const bridge = window.AndroidBridge;
       if (bridge && bridge.installUpdate && url) bridge.installUpdate(url);
       else if (url) window.open(url, '_blank');
-    } else if (action === 'news') {
-      setScreen('news');
+    } else if (action === 'news' || action === 'store' || action === 'friends') {
+      setScreen(action);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setScreen('request');

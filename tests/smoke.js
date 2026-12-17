@@ -114,7 +114,7 @@ async function main() {
 
     const payload = {
       name: 'اختبار الحرفي',
-      phone: '06 12 34 56 78',
+      phone: '07 00 11 22 33',
       specialty: 'الكهرباء',
       city: 'تيزنيت',
       neighborhood: 'حي الاختبار',

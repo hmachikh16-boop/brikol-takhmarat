@@ -1634,7 +1634,7 @@ function bindEvents() {
     state.filters.status = e.target.value;
     renderArtisans();
   });
-  $('#add-artisan-btn').addEventListener('click', () => openArtisanForm(null));
+  $('#add-artisan-btn')?.addEventListener('click', () => openArtisanForm(null));
 
   // أحداث جدول الحرفيين (سطح المكتب والموبايل)
   ['#artisan-rows', '#artisan-cards'].forEach((sel) => {
