@@ -162,7 +162,10 @@ async function cloudRpc(fn, body) {
     headers: cloudHeaders(),
     body: JSON.stringify(body || {}),
   });
-  if (!res.ok) throw new Error('rpc ' + fn + ' ' + res.status);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error('rpc ' + fn + ' ' + res.status + (detail ? ' ' + detail.slice(0, 160) : ''));
+  }
   const text = await res.text();
   return text ? JSON.parse(text) : null;
 }
@@ -1157,8 +1160,44 @@ const ICO_CHAT = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" st
 const ICO_USERS = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
 const ICO_SHARE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
 
+const ICO_LINK = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
+
+const REACTIONS = { love: '❤️', like: '👍', fire: '🔥' };
+const REACTION_LABELS = { love: 'إعجاب', like: 'مزيان', fire: 'نار' };
+
+const newsState = { before: null, loading: false, done: false, sort: 'new', q: '', firstId: null, count: 0 };
+let composeFiles = [];
+let newsLiveTimer = null;
+
+function postImageList(p) {
+  let list = [];
+  try { list = typeof p.images === 'string' ? JSON.parse(p.images || '[]') : (p.images || []); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
+  if (p.image_url && !list.includes(p.image_url)) list.unshift(p.image_url);
+  return list.filter(Boolean).slice(0, 4);
+}
+
+function postGalleryHtml(p) {
+  const imgs = postImageList(p);
+  if (!imgs.length) return '';
+  if (imgs.length === 1) return `<div class="post-image"><img src="${esc(imgs[0])}" alt="" loading="lazy"></div>`;
+  return `<div class="post-gallery count-${imgs.length}">${imgs.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`;
+}
+
+function skeletonPosts(n) {
+  return Array.from({ length: n }, () => `
+    <div class="post-skel" aria-hidden="true">
+      <div class="ps-head"><span class="ps-av"></span><span class="ps-lines"><i></i><i></i></span></div>
+      <div class="ps-row"></div>
+      <div class="ps-row short"></div>
+      <div class="ps-img"></div>
+    </div>`).join('');
+}
+
 function postCardHtml(p, myId) {
   const id = esc(p.id);
+  const mine = myId && myId === p.artisan_id;
+  const reaction = p.my_reaction || '';
   return `
     <article class="post-card" data-post="${id}">
       <header class="post-head">
@@ -1167,36 +1206,43 @@ function postCardHtml(p, myId) {
           <strong>${esc(p.name || 'حرفي')}</strong>
           <small>${esc(p.specialty || '')} · ${relTime(p.created_at)}</small>
         </div>
-        ${myId && myId === p.artisan_id ? '' : `
+        ${mine ? '' : `
           <button class="follow-btn ${p.following ? 'on' : ''}" type="button" data-follow="${esc(p.artisan_id)}">
             ${p.following ? '✓ متابع' : '+ متابعة'}
           </button>`}
       </header>
       ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
-      ${p.image_url ? `<div class="post-image"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>` : ''}
+      ${postGalleryHtml(p)}
+      ${(p.price || p.service_link) ? `
+        <div class="post-extra">
+          ${p.price ? `<span class="post-price">${esc(p.price)}</span>` : ''}
+          ${p.service_link ? `<a class="post-service" href="${esc(p.service_link)}" target="_blank" rel="noopener">${ICO_LINK} شوف الخدمة</a>` : ''}
+        </div>` : ''}
       <div class="post-stats">
         <span title="مشاهدات">${ICO_EYE} <b data-views="${id}">${Number(p.views) || 0}</b></span>
-        <span title="إعجابات">${ICO_HEART} <b data-likes="${id}">${Number(p.likes) || 0}</b></span>
+        <span title="تفاعلات">${ICO_HEART} <b data-likes="${id}">${Number(p.likes) || 0}</b></span>
         <span title="تعليقات">${ICO_CHAT} <b data-comments="${id}">${Number(p.comments) || 0}</b></span>
         <span class="post-followers" title="متابعين الحرفي">${ICO_USERS} <b data-followers="${esc(p.artisan_id)}">${Number(p.followers) || 0}</b></span>
       </div>
       <div class="post-actions">
-        <button class="post-act ${p.liked ? 'on' : ''}" type="button" data-like="${id}">${ICO_HEART} إعجاب</button>
+        <div class="react-wrap">
+          <button class="post-act react-btn ${reaction ? 'on' : ''}" type="button" data-react="${id}" data-mine="${esc(reaction)}">
+            <span class="react-emoji">${reaction ? REACTIONS[reaction] : ICO_HEART}</span> ${reaction ? REACTION_LABELS[reaction] : 'إعجاب'}
+          </button>
+          <div class="react-bar hidden" data-react-bar="${id}">
+            <button type="button" data-pick="love" data-post="${id}" aria-label="إعجاب">❤️</button>
+            <button type="button" data-pick="like" data-post="${id}" aria-label="مزيان">👍</button>
+            <button type="button" data-pick="fire" data-post="${id}" aria-label="نار">🔥</button>
+          </div>
+        </div>
         <button class="post-act" type="button" data-comment="${id}" data-name="${esc(p.name || '')}">${ICO_CHAT} تعليق</button>
         <button class="post-act" type="button" data-share-post data-name="${esc(p.name || '')}" data-body="${esc(String(p.body || '').slice(0, 120))}">${ICO_SHARE} مشاركة</button>
+        <button class="post-act post-flag" type="button" data-report="${id}" aria-label="تبليغ">⚑</button>
       </div>
     </article>`;
 }
 
-function renderFeed(list) {
-  const box = $('#news-feed');
-  if (!box) return;
-  const app = myApplication();
-  const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
-  box.innerHTML = list.map((p) => postCardHtml(p, me && me.id)).join('');
-  $('#news-empty')?.classList.toggle('hidden', list.length > 0);
-  if (!list.length) return;
-  // تسجيل المشاهدات (مرة لكل واحد)
+function markViews(list) {
   cloudRpc('post_views_mark', { p_device: deviceId(), p_ids: list.map((p) => p.id) })
     .then((counts) => {
       (Array.isArray(counts) ? counts : []).forEach((row) => {
@@ -1207,17 +1253,56 @@ function renderFeed(list) {
     .catch(() => {});
 }
 
-async function loadNews() {
+async function loadNews(reset = true) {
   const box = $('#news-feed');
-  if (!box) return;
+  if (!box || newsState.loading) return;
+  if (!reset && newsState.done) return;
   renderCompose();
-  box.innerHTML = '<p class="news-note">راه يجيب...</p>';
-  try {
-    const rows = await cloudRpc('feed_list', { p_device: deviceId(), p_limit: 20 });
-    renderFeed(Array.isArray(rows) ? rows : []);
-  } catch {
-    box.innerHTML = '<p class="news-note">ما قدرناش نحمّلو الأخبار. تحقق من الإنترنت.</p>';
+  newsState.loading = true;
+  if (reset) {
+    newsState.before = null;
+    newsState.done = false;
+    newsState.count = 0;
+    newsState.firstId = null;
+    box.innerHTML = skeletonPosts(3);
     $('#news-empty')?.classList.add('hidden');
+    $('#news-new-pill')?.classList.add('hidden');
+    const more = $('#news-more');
+    if (more) more.innerHTML = '';
+  }
+  try {
+    const rows = await cloudRpc('feed_list', {
+      p_device: deviceId(),
+      p_limit: 10,
+      p_before: newsState.before,
+      p_sort: newsState.sort === 'top' ? 'top' : 'new',
+      p_q: newsState.q,
+      p_following: newsState.sort === 'following',
+    });
+    const list = Array.isArray(rows) ? rows : [];
+    if (reset) box.innerHTML = '';
+    if (!list.length) {
+      newsState.done = true;
+      if (!newsState.count) {
+        box.innerHTML = '';
+        $('#news-empty')?.classList.remove('hidden');
+      }
+    } else {
+      const app = myApplication();
+      const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
+      box.insertAdjacentHTML('beforeend', list.map((p) => postCardHtml(p, me && me.id)).join(''));
+      newsState.count += list.length;
+      newsState.before = list[list.length - 1].created_at;
+      if (!newsState.firstId) newsState.firstId = list[0].id;
+      if (list.length < 10) newsState.done = true;
+      markViews(list);
+    }
+    const more = $('#news-more');
+    if (more) more.innerHTML = newsState.done && newsState.count ? '<span>وصلت للنهاية</span>' : '';
+  } catch {
+    if (reset) box.innerHTML = '<p class="news-note">ما قدرناش نحمّلو الأخبار. تحقق من الإنترنت.</p>';
+  } finally {
+    newsState.loading = false;
   }
 }
 
@@ -1246,38 +1331,79 @@ async function uploadPostImage(file) {
   return base + '/storage/v1/object/public/works/' + objectPath;
 }
 
+function renderComposePreviews() {
+  const box = $('#compose-previews');
+  if (!box) return;
+  box.innerHTML = composeFiles.map((file, i) => `
+    <span class="nc-thumb">
+      <img src="${file._url}" alt="">
+      <button type="button" data-nc-remove="${i}" aria-label="حيد الصورة">✕</button>
+    </span>`).join('');
+}
+
 async function submitPost() {
   const body = ($('#post-body')?.value || '').trim();
-  const file = $('#post-photo')?.files && $('#post-photo').files[0];
-  if (!body && !file) return toast('كتب شي حاجة ولا زيد صورة', 'error');
+  const price = ($('#post-price')?.value || '').trim();
+  const service = ($('#post-service')?.value || '').trim();
+  if (!body && !composeFiles.length) return toast('كتب شي حاجة ولا زيد صورة', 'error');
+  if (service && !/^https?:\/\//i.test(service)) return toast('رابط الخدمة خاصو يبدا بـ https://', 'error');
   const btn = $('#post-submit');
   if (btn) btn.disabled = true;
   try {
-    let imageUrl = '';
-    if (file) imageUrl = await uploadPostImage(file);
-    await cloudRpc('post_create', { p_device: deviceId(), p_body: body, p_image: imageUrl });
+    const urls = [];
+    for (const file of composeFiles) urls.push(await uploadPostImage(file));
+    await cloudRpc('post_create', {
+      p_device: deviceId(),
+      p_body: body,
+      p_image: urls[0] || '',
+      p_images: urls,
+      p_price: price,
+      p_service: service,
+    });
     const ta = $('#post-body');
     if (ta) ta.value = '';
-    const input = $('#post-photo');
-    if (input) input.value = '';
-    $('#compose-preview')?.classList.add('hidden');
+    const priceEl = $('#post-price');
+    if (priceEl) priceEl.value = '';
+    const serviceEl = $('#post-service');
+    if (serviceEl) serviceEl.value = '';
+    composeFiles.forEach((file) => URL.revokeObjectURL(file._url));
+    composeFiles = [];
+    renderComposePreviews();
     toast('تنشر المنشور ✅', 'success');
-    loadNews();
-  } catch {
-    toast('ما قدرناش ننشرو. عاود.', 'error');
+    loadNews(true);
+  } catch (err) {
+    toast(/daily limit/i.test(String(err.message)) ? 'وصلت للحد الأقصى ديال النشر اليوم' : 'ما قدرناش ننشرو. عاود.', 'error');
   } finally {
     if (btn) btn.disabled = false;
   }
 }
 
-async function toggleLike(btn) {
-  const id = btn.dataset.like;
+async function setReaction(postId, reaction) {
   try {
-    const n = await cloudRpc('post_like', { p_device: deviceId(), p_post: id });
-    btn.classList.toggle('on');
-    const el = document.querySelector(`[data-likes="${id}"]`);
+    const n = await cloudRpc('post_like', { p_device: deviceId(), p_post: postId, p_reaction: reaction });
+    const btn = document.querySelector(`[data-react="${postId}"]`);
+    if (btn) {
+      const next = btn.dataset.mine === reaction ? '' : reaction;
+      btn.dataset.mine = next;
+      btn.classList.toggle('on', !!next);
+      btn.innerHTML = `<span class="react-emoji">${next ? REACTIONS[next] : ICO_HEART}</span> ${next ? REACTION_LABELS[next] : 'إعجاب'}`;
+    }
+    const el = document.querySelector(`[data-likes="${postId}"]`);
     if (el) el.textContent = n;
-  } catch { toast('وقع مشكل', 'error'); }
+  } catch {
+    toast('وقع مشكل', 'error');
+  }
+}
+
+async function reportPost(btn) {
+  const id = btn.dataset.report;
+  try {
+    await cloudRpc('post_report', { p_device: deviceId(), p_post: id, p_reason: 'محتوى غير مناسب' });
+    btn.closest('.post-card')?.remove();
+    toast('تبلغنا على المنشور، شكراً', 'success');
+  } catch {
+    toast('وقع مشكل', 'error');
+  }
 }
 
 async function toggleFollow(btn) {
@@ -1343,6 +1469,50 @@ async function submitComment(e) {
     if (cnt) cnt.textContent = (Number(cnt.textContent) || 0) + 1;
     loadComments();
   } catch { toast('ما تبعثش التعليق', 'error'); }
+}
+
+// تحديث شبه لحظي: إلا كاين منشور جديد نبانو زر بدل ما نقفزو الفيد
+function startNewsLive() {
+  clearInterval(newsLiveTimer);
+  newsLiveTimer = setInterval(async () => {
+    if (document.hidden) return;
+    if (isMobile() && state.screen !== 'news') return;
+    if (newsState.loading) return;
+    try {
+      const rows = await cloudRpc('feed_list', { p_device: deviceId(), p_limit: 1, p_before: null, p_sort: 'new', p_q: newsState.q, p_following: false });
+      const latest = Array.isArray(rows) && rows[0];
+      if (latest && newsState.firstId && latest.id !== newsState.firstId) {
+        $('#news-new-pill')?.classList.remove('hidden');
+      }
+    } catch { /* ignore */ }
+  }, 20000);
+}
+
+// سحب للأسفل باش تحدّث (فالهاتف)
+let newsPullStart = null;
+function bindNewsPull() {
+  const screen = $('#news');
+  if (!screen || screen.dataset.pullBound) return;
+  screen.dataset.pullBound = '1';
+  const ind = $('#news-pull');
+  screen.addEventListener('touchstart', (e) => {
+    if (window.scrollY > 0 || e.touches.length !== 1) { newsPullStart = null; return; }
+    newsPullStart = e.touches[0].clientY;
+  }, { passive: true });
+  screen.addEventListener('touchmove', (e) => {
+    if (newsPullStart == null || !ind) return;
+    const dy = e.touches[0].clientY - newsPullStart;
+    if (dy > 0) {
+      ind.classList.add('show');
+      ind.style.height = Math.min(56, dy) + 'px';
+    }
+  }, { passive: true });
+  screen.addEventListener('touchend', () => {
+    const h = parseInt((ind && ind.style.height) || '0', 10);
+    if (ind) { ind.classList.remove('show'); ind.style.height = ''; }
+    if (h >= 48) loadNews(true);
+    newsPullStart = null;
+  }, { passive: true });
 }
 
 // ---------------- أزرار الصداقة فبروفيل الحرفي (بحال فيسبوك) ----------------
@@ -3348,32 +3518,73 @@ function bindEvents() {
   $('#chat-form')?.addEventListener('submit', sendChat);
 
   // الأخبار
-  $('#news-refresh')?.addEventListener('click', loadNews);
+  $('#news-refresh')?.addEventListener('click', () => loadNews(true));
   $('#post-submit')?.addEventListener('click', submitPost);
   $('#post-photo')?.addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    const preview = $('#compose-preview');
-    const img = preview?.querySelector('img');
-    if (!file || !preview || !img) return;
-    img.src = URL.createObjectURL(file);
-    preview.classList.remove('hidden');
+    [...(e.target.files || [])].forEach((file) => {
+      if (composeFiles.length >= 3 || !file.type.startsWith('image/')) return;
+      file._url = URL.createObjectURL(file);
+      composeFiles.push(file);
+    });
+    e.target.value = '';
+    renderComposePreviews();
   });
-  $('#compose-remove')?.addEventListener('click', () => {
-    const input = $('#post-photo');
-    if (input) input.value = '';
-    $('#compose-preview')?.classList.add('hidden');
+  $('#compose-previews')?.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-nc-remove]');
+    if (!rm) return;
+    const [removed] = composeFiles.splice(Number(rm.dataset.ncRemove), 1);
+    if (removed && removed._url) URL.revokeObjectURL(removed._url);
+    renderComposePreviews();
   });
   $('#news-feed')?.addEventListener('click', (e) => {
-    const like = e.target.closest('[data-like]');
-    if (like) return toggleLike(like);
+    const react = e.target.closest('[data-react]');
+    if (react) {
+      if (react.dataset.mine) { setReaction(react.dataset.react, react.dataset.mine); return; }
+      const bar = document.querySelector(`[data-react-bar="${react.dataset.react}"]`);
+      if (bar) {
+        bar.classList.toggle('hidden');
+        if (!bar.classList.contains('hidden')) setTimeout(() => bar.classList.add('hidden'), 3500);
+      }
+      return;
+    }
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      document.querySelector(`[data-react-bar="${pick.dataset.post}"]`)?.classList.add('hidden');
+      setReaction(pick.dataset.post, pick.dataset.pick);
+      return;
+    }
     const follow = e.target.closest('[data-follow]');
     if (follow) return toggleFollow(follow);
     const comment = e.target.closest('[data-comment]');
     if (comment) return openComments(comment.dataset.comment, comment.dataset.name);
     const share = e.target.closest('[data-share-post]');
     if (share) return sharePost(share);
+    const report = e.target.closest('[data-report]');
+    if (report) return reportPost(report);
   });
   $('#comment-form')?.addEventListener('submit', submitComment);
+  let newsSearchTimer = null;
+  $('#news-search')?.addEventListener('input', (e) => {
+    clearTimeout(newsSearchTimer);
+    newsSearchTimer = setTimeout(() => {
+      newsState.q = e.target.value.trim();
+      loadNews(true);
+    }, 350);
+  });
+  $('#news-sort')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sort]');
+    if (!b) return;
+    $$('#news-sort button').forEach((x) => x.classList.toggle('active', x === b));
+    newsState.sort = b.dataset.sort;
+    loadNews(true);
+  });
+  $('#news-new-pill')?.addEventListener('click', () => loadNews(true));
+  window.addEventListener('scroll', () => {
+    if (isMobile() && state.screen !== 'news') return;
+    if (newsState.loading || newsState.done) return;
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500) loadNews(false);
+  }, { passive: true });
+  bindNewsPull();
 
   $('#request-form').addEventListener('submit', submitRequest);
   $('#offer-form')?.addEventListener('submit', submitOffer);
@@ -3566,6 +3777,9 @@ async function init() {
     beat();
     setInterval(beat, 60000);
   }
+
+  // تحديث الأخبار شبه اللحظي
+  startNewsLive();
 
   updateSyncLabel();
 

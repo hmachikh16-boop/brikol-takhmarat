@@ -273,16 +273,32 @@
         </button>
       </div>
 
+      <div class="news-tools">
+        <div class="news-search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="news-search" type="search" placeholder="حوس فالمنشورات..." autocomplete="off" aria-label="البحث فالأخبار">
+        </div>
+        <div class="news-sort" id="news-sort" role="tablist" aria-label="ترتيب الأخبار">
+          <button class="active" type="button" data-sort="new">الأحدث</button>
+          <button type="button" data-sort="top">الأكثر تفاعلاً</button>
+          <button type="button" data-sort="following">متابعينك</button>
+        </div>
+      </div>
+
+      <div class="news-pull" id="news-pull"><span class="spinner"></span> حدّث...</div>
+      <button class="news-new-pill hidden" id="news-new-pill" type="button">منشورات جديدة ↑</button>
+
       <div class="news-compose hidden" id="news-compose">
         <div class="nc-head">
           <span id="compose-avatar"></span>
           <textarea id="post-body" rows="2" maxlength="1000" placeholder="واش من خدمة جديدة عندك؟"></textarea>
         </div>
-        <div class="nc-preview hidden" id="compose-preview">
-          <img alt="">
-          <button class="nc-remove" type="button" id="compose-remove" aria-label="حيد الصورة">✕</button>
+        <div class="nc-previews" id="compose-previews"></div>
+        <input type="file" id="post-photo" accept="image/*" multiple class="sr-only">
+        <div class="nc-fields">
+          <input id="post-price" maxlength="40" placeholder="السعر (اختياري)" inputmode="decimal">
+          <input id="post-service" maxlength="300" placeholder="رابط الخدمة (اختياري)" inputmode="url">
         </div>
-        <input type="file" id="post-photo" accept="image/*" class="sr-only">
         <div class="nc-actions">
           <label class="nc-photo-btn" for="post-photo">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
@@ -293,6 +309,7 @@
       </div>
 
       <div class="news-feed" id="news-feed"></div>
+      <div class="news-more" id="news-more"></div>
       <div class="news-empty hidden" id="news-empty">
         <span aria-hidden="true">📰</span>
         <p>ما كاين حتى منشور بعد</p>

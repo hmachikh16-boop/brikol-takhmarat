@@ -1193,6 +1193,170 @@ create policy "public upload post images" on storage.objects
   for insert to anon with check (bucket_id = 'works' and name like 'posts/%');
 
 -- ============================================================================
+-- الأخبار v2: صور متعددة + سعر + رابط الخدمة + تفاعلات + ترتيب/بحث + تبليغ
+-- ============================================================================
+alter table public.posts add column if not exists images text not null default '[]';
+alter table public.posts add column if not exists price text not null default '';
+alter table public.posts add column if not exists service_link text not null default '';
+alter table public.post_likes add column if not exists reaction text not null default 'like';
+
+create table if not exists public.post_reports (
+  id           uuid primary key default gen_random_uuid(),
+  post_id      uuid not null references public.posts(id) on delete cascade,
+  reporter_ref text not null default '',
+  reason       text not null default '',
+  created_at   timestamptz not null default now()
+);
+alter table public.post_reports enable row level security;
+grant all on public.post_reports to service_role;
+
+-- نشر منشور (حتى 3 صور + سعر + رابط خدمة + حد يومي)
+drop function if exists public.post_create(text, text, text);
+create or replace function public.post_create(p_device text, p_body text, p_image text, p_images text[], p_price text, p_service text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+  v_body text;
+  v_cover text := '';
+  v_images text := '[]';
+  v_one text;
+  v_count int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if v_kind <> 'artisan' then raise exception 'artisans only'; end if;
+
+  select count(*) into v_count from public.posts p where p.artisan_id = v_me and p.created_at > now() - interval '1 day';
+  if v_count >= 10 then raise exception 'daily limit'; end if;
+
+  v_body := left(trim(coalesce(p_body, '')), 1000);
+
+  if p_images is not null and coalesce(array_length(p_images, 1), 0) > 0 then
+    if array_length(p_images, 1) > 3 then raise exception 'too many images'; end if;
+    foreach v_one in array p_images loop
+      if v_one !~ '^https://' then raise exception 'bad image'; end if;
+    end loop;
+    v_images := array_to_json(p_images)::text;
+    v_cover := p_images[1];
+  else
+    v_cover := left(coalesce(p_image, ''), 500);
+    if v_cover <> '' and v_cover !~ '^https://' then raise exception 'bad image'; end if;
+    if v_cover <> '' then v_images := array_to_json(array[v_cover])::text; end if;
+  end if;
+
+  if length(v_body) < 1 and v_cover = '' then raise exception 'empty post'; end if;
+
+  insert into public.posts (artisan_id, body, image_url, images, price, service_link)
+  values (v_me, v_body, v_cover, v_images, left(coalesce(p_price, ''), 40), left(coalesce(p_service, ''), 500))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- الفيد (مع الترتيب والبحث والمتابعين)
+drop function if exists public.feed_list(text, integer, timestamptz);
+create or replace function public.feed_list(p_device text, p_limit integer default 10, p_before timestamptz default null, p_sort text default 'new', p_q text default '', p_following boolean default false)
+returns table(id uuid, artisan_id text, name text, specialty text, avatar text, body text, image_url text, images text, price text, service_link text, created_at timestamptz, likes integer, comments integer, views integer, liked boolean, my_reaction text, following boolean, followers integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_limit int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_limit := least(greatest(coalesce(p_limit, 10), 1), 30);
+  return query
+  select p.id, p.artisan_id, ar.name, ar.specialty, ar.avatar, p.body, p.image_url, p.images, p.price, p.service_link, p.created_at,
+    (select count(*)::int from public.post_likes l where l.post_id = p.id),
+    (select count(*)::int from public.post_comments c where c.post_id = p.id),
+    (select count(*)::int from public.post_views v where v.post_id = p.id),
+    exists (select 1 from public.post_likes l where l.post_id = p.id and l.viewer_ref = v_me),
+    (select l.reaction from public.post_likes l where l.post_id = p.id and l.viewer_ref = v_me limit 1),
+    exists (select 1 from public.follows fo where fo.artisan_id = p.artisan_id and fo.follower_ref = v_me),
+    (select count(*)::int from public.follows fo where fo.artisan_id = p.artisan_id)
+  from public.posts p
+  join public.artisans ar on ar.id = p.artisan_id
+  where (p_before is null or p.created_at < p_before)
+    and (p_q is null or p_q = '' or p.body ilike '%' || p_q || '%' or ar.name ilike '%' || p_q || '%' or ar.specialty ilike '%' || p_q || '%')
+    and (not coalesce(p_following, false) or exists (select 1 from public.follows fo where fo.artisan_id = p.artisan_id and fo.follower_ref = v_me))
+  order by
+    case when p_sort = 'top'
+      then (select count(*) from public.post_likes l where l.post_id = p.id) + (select count(*) from public.post_comments c where c.post_id = p.id)
+    end desc nulls last,
+    p.created_at desc
+  limit v_limit;
+end;
+$$;
+
+-- إعجاب / تفاعل (toggle)
+drop function if exists public.post_like(text, uuid);
+create or replace function public.post_like(p_device text, p_post uuid, p_reaction text default 'like')
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_n int;
+  v_owner text;
+  v_old text;
+  v_react text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_react := case when p_reaction in ('like', 'love', 'fire') then p_reaction else 'like' end;
+  select l.reaction into v_old from public.post_likes l where l.post_id = p_post and l.viewer_ref = v_me;
+  if v_old is not null and v_old = v_react then
+    delete from public.post_likes where post_id = p_post and viewer_ref = v_me;
+  else
+    insert into public.post_likes (post_id, viewer_ref, reaction)
+    values (p_post, v_me, v_react)
+    on conflict (post_id, viewer_ref) do update set reaction = excluded.reaction;
+    if v_old is null then
+      select p.artisan_id into v_owner from public.posts p where p.id = p_post;
+      if v_owner is not null and v_owner <> v_me then
+        insert into public.notifications (recipient_ref, kind, actor_ref, actor_name, post_id)
+        values (v_owner, 'like', v_me, public._actor_name(v_kind, v_me), p_post);
+      end if;
+    end if;
+  end if;
+  select count(*)::int into v_n from public.post_likes where post_id = p_post;
+  return v_n;
+end;
+$$;
+
+-- تبليغ على منشور
+create or replace function public.post_report(p_device text, p_post uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  insert into public.post_reports (post_id, reporter_ref, reason)
+  values (p_post, v_me, left(coalesce(p_reason, ''), 200));
+end;
+$$;
+
+grant execute on function public.post_create(text, text, text, text[], text, text) to anon;
+grant execute on function public.feed_list(text, integer, timestamptz, text, text, boolean) to anon;
+grant execute on function public.post_like(text, uuid, text) to anon;
+grant execute on function public.post_report(text, uuid, text) to anon;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).
