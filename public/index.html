@@ -226,6 +226,7 @@
     <section class="container section" id="request" data-screen="request">
       <div class="me-card" id="me-card"></div>
       <div id="join-area"></div>
+      <div id="my-requests"></div>
     </section>
 
     <section class="container section" id="about" data-screen="home">
@@ -387,9 +388,96 @@
     </div>
   </div>
 
+  <!-- نافذة التسجيل كحرفي -->
+  <div class="modal" id="join-modal" role="dialog" aria-modal="true" aria-labelledby="join-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🛠️</span>
+        <div>
+          <h3 id="join-modal-title">سجل كحرفي</h3>
+          <p>عمّر معلوماتك وحنا نراجعو الطلب.</p>
+        </div>
+      </div>
+      <div id="join-form-slot"></div>
+    </div>
+  </div>
+
+  <!-- نافذة تبديل صورة البروفيل -->
+  <div class="modal" id="avatar-modal" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🖼️</span>
+        <div>
+          <h3 id="avatar-modal-title">صورة البروفيل</h3>
+          <p>اختار الصورة اللي كتبان بيها.</p>
+        </div>
+      </div>
+      <div class="avatar-picker" id="avatar-modal-picker" role="radiogroup" aria-label="اختار صورة البروفيل"></div>
+      <input type="hidden" id="avatar-modal-value" class="avatar-value">
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="avatar-save-btn">حفظ الصورة</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة صورة المستخدم: رجل / امرأة -->
+  <div class="modal" id="user-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="user-avatar-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🙋</span>
+        <div>
+          <h3 id="user-avatar-title">صورة البروفيل</h3>
+          <p>اختار رجل ولا امرأة باش تبان الصور المناسبة.</p>
+        </div>
+      </div>
+      <div class="gender-step" id="gender-step">
+        <button class="gender-btn" type="button" data-pick-gender="men"><span aria-hidden="true">👨</span> رجل</button>
+        <button class="gender-btn" type="button" data-pick-gender="women"><span aria-hidden="true">👩</span> امرأة</button>
+      </div>
+      <div class="gender-picker hidden" id="gender-picker">
+        <div class="gender-picker-head">
+          <button class="text-btn" type="button" id="gender-back">‹ بدّل النوع</button>
+          <span id="gender-label"></span>
+        </div>
+        <div class="avatar-picker" id="user-avatar-picker" role="radiogroup" aria-label="اختار صورة"></div>
+      </div>
+      <input type="hidden" id="user-avatar-value" class="avatar-value">
+      <div class="form-actions hidden" id="gender-actions">
+        <button class="btn btn-primary" type="button" id="user-avatar-save">حفظ الصورة</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة شهادة الحرفي -->
+  <div class="modal" id="cert-modal" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🎖️</span>
+        <div>
+          <h3 id="cert-modal-title">شهادة الحرفي</h3>
+          <p>حمّلها ولا شاركها مع الناس.</p>
+        </div>
+      </div>
+      <div id="cert-preview"></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="cert-download">تحميل الصورة</button>
+        <button class="btn btn-ghost" type="button" id="cert-share">مشاركة</button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة الاسم (أول مرة) -->
-  <div class="modal" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
-    <div class="modal-backdrop"></div>
+  <div class="modal" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">    <div class="modal-backdrop"></div>
     <div class="modal-card">
       <div class="modal-head">
         <span class="modal-emoji" aria-hidden="true">👋</span>

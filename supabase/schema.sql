@@ -220,6 +220,38 @@ $$;
 grant execute on function public.delete_my_rating(uuid, text) to anon;
 
 -- ============================================================================
+-- تبديل صورة البروفيل من التطبيق (الحرفي)
+-- ============================================================================
+create or replace function public.set_my_avatar(p_device text, p_avatar text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_artisan text;
+begin
+  -- غير الصور اللي فالتطبيق
+  if p_avatar !~ '^assets/avatars/av-[0-9]{2}\.jpg$' then
+    return;
+  end if;
+  select a.artisan_id into v_artisan
+  from public.applications a
+  where a.device_id = p_device and a.artisan_id is not null
+  order by a.created_at desc
+  limit 1;
+  if v_artisan is null then
+    return;
+  end if;
+  update public.artisans
+  set avatar = p_avatar, updated_at = now()
+  where id = v_artisan;
+end;
+$$;
+
+grant execute on function public.set_my_avatar(text, text) to anon;
+
+-- ============================================================================
 -- صور الأعمال (Storage + جدول)
 -- ============================================================================
 insert into storage.buckets (id, name, public)

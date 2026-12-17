@@ -14,6 +14,53 @@ const PHONE_RE = /^\+?[0-9][0-9\s\-()]{5,19}$/;
 
 // صور البروفيل اللي كيختار منها الحرفي
 const AVATARS = Array.from({ length: 20 }, (_, i) => `assets/avatars/av-${String(i + 1).padStart(2, '0')}.jpg`);
+// صور المستخدمين العاديين: رجال ونساء
+const AVATARS_MEN = Array.from({ length: 15 }, (_, i) => `assets/avatars/men/m-${String(i + 1).padStart(2, '0')}.jpg`);
+const AVATARS_WOMEN = Array.from({ length: 15 }, (_, i) => `assets/avatars/women/w-${String(i + 1).padStart(2, '0')}.jpg`);
+const USER_AVATAR_KEY = 'bricol_user_avatar';
+
+// المفضلة + سجل الطلبات (محليين فالهاتف)
+const FAV_KEY = 'bricol_favorites';
+const MY_REQUESTS_KEY = 'bricol_my_requests';
+
+function readJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || '') ?? fallback; } catch { return fallback; }
+}
+function writeJson(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ }
+}
+function favorites() {
+  const v = readJson(FAV_KEY, []);
+  return Array.isArray(v) ? v : [];
+}
+function isFav(id) { return favorites().includes(id); }
+function toggleFav(id) {
+  const list = favorites();
+  const i = list.indexOf(id);
+  if (i > -1) list.splice(i, 1); else list.push(id);
+  writeJson(FAV_KEY, list);
+  return i === -1;
+}
+function myRequests() {
+  const v = readJson(MY_REQUESTS_KEY, []);
+  return Array.isArray(v) ? v : [];
+}
+function saveMyRequest(row) {
+  const list = myRequests();
+  list.unshift(row);
+  writeJson(MY_REQUESTS_KEY, list.slice(0, 30));
+  renderMyRequests();
+}
+// حرفي جديد (أقل من 30 يوم)
+function isNewArtisan(a) {
+  const t = Date.parse(a && a.created_at);
+  return Number.isFinite(t) && Date.now() - t < 30 * 24 * 3600 * 1000;
+}
+// صورة المستخدم العادي (محلية فالهاتف)
+function userAvatar() {
+  const v = readJson(USER_AVATAR_KEY, null);
+  return v && v.src ? v : null;
+}
 
 const EMBEDDED = window.BRICOL_EMBEDDED || null;
 const CLOUD = window.BRICOL_CLOUD || null;
@@ -55,6 +102,7 @@ const state = {
   reviews: [],
   works: [],
   products: [],
+  favOnly: false,
 };
 
 // رقم صاحب المتجر (الحرفي كيعيّط عليه إلا بغا يبيع عتادو)
@@ -737,6 +785,33 @@ function renderPending() {
     : '<p class="pending-empty">ما عندك حتى طلب معلق.</p>';
 }
 
+// سجل الطلبات اللي بعثها المستخدم من هاد الهاتف
+function renderMyRequests() {
+  const box = $('#my-requests');
+  if (!box) return;
+  const rows = myRequests();
+  if (!rows.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = `
+    <div class="myreq-card">
+      <div class="myreq-head">
+        <h3>طلباتي</h3>
+        <span>${rows.length}</span>
+      </div>
+      ${rows.map((r) => `
+        <div class="myreq-row">
+          <span class="myreq-ico" aria-hidden="true">${emojiFor(r.specialty)}</span>
+          <span class="myreq-body">
+            <strong>${esc(r.specialty || 'طلب خدمة')}</strong>
+            <small>${esc(r.city || '')}${r.city ? ' · ' : ''}${relTime(new Date(r.at || Date.now()).toISOString())}</small>
+          </span>
+          <span class="myreq-state ${r.status === 'pending' ? 'pending' : 'sent'}">${r.status === 'pending' ? 'راه يتبعث' : 'تبعث'}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
 // ---------------------------------------------------------------------------
 // العرض
 // ---------------------------------------------------------------------------
@@ -782,7 +857,9 @@ function renderSpecialties() {
 
   const allIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
   const chip = (label, icon, active) => `<button type="button" class="chip ${active ? 'active' : ''}" data-specialty="${esc(label)}"><span class="chip-ico">${icon}</span><span class="chip-label">${esc(label || 'الكل')}</span></button>`;
-  const chips = [chip('', allIcon, !state.specialty)];
+  const chips = [chip('', allIcon, !state.specialty && !state.favOnly)];
+  const favIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.4 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.2.8-4.5 2.3C10.7 3.8 9.2 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 6.5z"/></svg>';
+  chips.push(`<button type="button" class="chip fav-chip ${state.favOnly ? 'active' : ''}" data-fav-filter="1"><span class="chip-ico">${favIcon}</span><span class="chip-label">المفضلة</span></button>`);
   state.specialties.forEach((s) => {
     if (!counts[s.label]) return;
     chips.push(chip(s.label, s.icon ? `<img class="cat-img sm" src="${esc(s.icon)}" alt="">` : s.emoji, state.specialty === s.label));
@@ -808,6 +885,7 @@ function visibleArtisans() {
   }
   if (state.specialty) rows = rows.filter((a) => a.specialty === state.specialty);
   if (state.city) rows = rows.filter((a) => a.city === state.city);
+  if (state.favOnly) rows = rows.filter((a) => isFav(a.id));
 
   const sorters = {
     reputation: (a, b) => b.reputation - a.reputation || b.reviews - a.reviews,
@@ -839,7 +917,7 @@ function renderArtisans() {
       <div class="artisan-top">
         ${artisanAvatar(a)}
         <div class="artisan-headline">
-          <div class="artisan-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</div>
+          <div class="artisan-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}${isNewArtisan(a) ? '<span class="tag-new">جديد</span>' : ''}</div>
           <div class="artisan-meta">
             <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
             ${a.city ? `<span>${uiIcon('pin', 11)} ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
@@ -855,6 +933,9 @@ function renderArtisans() {
         </span>
         <span class="artisan-fact">${a.experience} عام خبرة</span>
         <span class="artisan-fact">كفاءة ${a.competence}/5</span>
+        <button class="fav-btn ${isFav(a.id) ? 'on' : ''}" type="button" data-fav="${esc(a.id)}" aria-label="${isFav(a.id) ? 'حيد من المفضلة' : 'زيد فالمفضلة'}">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="${isFav(a.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.4 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.2.8-4.5 2.3C10.7 3.8 9.2 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 6.5z"/></svg>
+        </button>
       </div>
       <div class="artisan-actions">
         <a class="btn-call" href="${esc(telHref(a.phone))}" aria-label="اتصل ب ${esc(a.name)}">
@@ -1055,8 +1136,10 @@ function renderHome() {
           <span class="spot-fav" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.4 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.2.8-4.5 2.3C10.7 3.8 9.2 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 6.5z"/></svg>
           </span>
-          ${a.city ? `<span class="spot-loc">${uiIcon('pin', 12)} ${esc(a.city)}</span>` : ''}
-          <span class="spot-exp">${a.experience} عام خبرة</span>
+          <span class="spot-info">
+            ${a.city ? `<span class="spot-loc">${uiIcon('pin', 12)} ${esc(a.city)}</span>` : ''}
+            <span class="spot-exp">${a.experience} عام خبرة</span>
+          </span>
           <span class="spot-cta">احجز الآن</span>
         </span>
       </button>`).join('');
@@ -1104,13 +1187,23 @@ function startMarquee(track, speed) {
     track.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       track._suppressClick = false;
-      drag = { id: e.pointerId, x: e.clientX, offset: track._offset || 0, moved: 0 };
+      track._fling = 0;
+      drag = { id: e.pointerId, x: e.clientX, offset: track._offset || 0, moved: 0, lastX: e.clientX, lastT: performance.now(), v: 0 };
       track._dragging = true;
       track.classList.add('dragging');
       try { track.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     }, { passive: true });
     track.addEventListener('pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id) return;
+      const now = performance.now();
+      const dt = now - drag.lastT;
+      if (dt >= 4) {
+        // سرعة اليد (px/ms) بنعومة وبلا قفزات
+        const inst = Math.max(-3, Math.min(3, (e.clientX - drag.lastX) / dt));
+        drag.v = drag.v * 0.65 + inst * 0.35;
+        drag.lastX = e.clientX;
+        drag.lastT = now;
+      }
       const dx = e.clientX - drag.x;
       drag.moved = Math.max(drag.moved, Math.abs(dx));
       if (drag.moved > 8) track._suppressClick = true;
@@ -1119,6 +1212,10 @@ function startMarquee(track, speed) {
     }, { passive: true });
     const end = () => {
       if (!drag) return;
+      // نكملو السحب بسرعة اليد كتتلاشى تدريجياً (إفلات طبيعي)
+      if (performance.now() - drag.lastT < 120 && Math.abs(drag.v) > 0.05) {
+        track._fling = Math.max(-1200, Math.min(1200, drag.v * 1000));
+      }
       drag = null;
       track._dragging = false;
       track.classList.remove('dragging');
@@ -1143,7 +1240,13 @@ function startMarquee(track, speed) {
     const dt = Math.min(64, now - last);
     last = now;
     if (!track._dragging && !document.hidden) {
-      track._offset = (track._offset + (speed * dt) / 1000) % loopWidth;
+      if (track._fling) {
+        track._offset = mod(track._offset + (track._fling * dt) / 1000, loopWidth);
+        track._fling *= Math.pow(0.92, dt / 16.7);
+        if (Math.abs(track._fling) < speed) track._fling = 0;
+      } else {
+        track._offset = (track._offset + (speed * dt) / 1000) % loopWidth;
+      }
       if (track._inner) track._inner.style.transform = `translate3d(${track._offset}px, 0, 0)`;
     }
     track._marqueeRAF = requestAnimationFrame(step);
@@ -1154,7 +1257,7 @@ function startMarquee(track, speed) {
 
 // دوران متواصل لكروت الحرفيين المميزين
 function startSpotlight() {
-  startMarquee($('#featured-artisans'), 28);
+  startMarquee($('#featured-artisans'), 34);
 }
 
 // ---------------------------------------------------------------------------
@@ -1206,6 +1309,12 @@ function openArtisan(id) {
         ${uiIcon('whatsapp', 17)}
         واتساب
       </a>
+      <button class="btn-fav ${isFav(a.id) ? 'on' : ''}" type="button" data-fav="${esc(a.id)}" aria-label="${isFav(a.id) ? 'حيد من المفضلة' : 'زيد فالمفضلة'}">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="${isFav(a.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.4 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.2.8-4.5 2.3C10.7 3.8 9.2 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 6.5z"/></svg>
+      </button>
+      <button class="btn-fav" type="button" id="share-artisan" aria-label="شارك الحرفي">
+        ${uiIcon('send', 16)}
+      </button>
     </div>
     ${reviewsHtml(a)}
 
@@ -1261,6 +1370,13 @@ function openArtisan(id) {
   });
   $('#profile-works-btn')?.addEventListener('click', (e) => {
     openWorks(e.currentTarget.dataset.id, e.currentTarget.dataset.name);
+  });
+  $('#share-artisan')?.addEventListener('click', async () => {
+    const text = `🔨 ${a.name}${a.specialty ? ' - ' + a.specialty : ''}${a.city ? ' · ' + a.city : ''}\n📞 ${a.phone}\nمن بريكول تخمارت`;
+    if (navigator.share) {
+      try { await navigator.share({ title: a.name, text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
   });
 }
 
@@ -1559,10 +1675,24 @@ async function restoreApplication() {
   renderJoin();
 }
 
+// تتبع حالة الطلب: تنبيه ملي تبدل (قبول / رفض) بلا ما يعاود يحل التطبيق
+async function checkApplicationUpdate() {
+  const app = myApplication();
+  if (!app || app.status === 'approved' || document.hidden) return;
+  const row = await findApplicationByDevice();
+  if (!row || !row.status || row.status === app.status) return;
+  saveApplication({ ...app, status: row.status, artisan_id: row.artisan_id || app.artisan_id });
+  renderJoin();
+  if (row.status === 'approved') toast('🎉 تقبل طلبك — ولّيت حرفي فبريكول تخمارت!', 'success', 6000);
+  else if (row.status === 'rejected') toast('للأسف ما تقبلش طلبك. تقدر تعاود من شاشة «حرفي».', 'error', 6000);
+  else toast('تبدلت حالة طلبك', 'info', 4000);
+}
+
 function renderJoin() {
   const me = $('#me-card');
   const area = $('#join-area');
   if (!me || !area) return;
+  renderMyRequests();
 
   const LEVELS = [
     { min: 0, name: 'مبتدئ', icon: '🌱' },
@@ -1585,11 +1715,28 @@ function renderJoin() {
   const approved = !!(app && app.status === 'approved');
   if (!approved) $('#request')?.classList.remove('approved-view');
 
+  const meSub = approved
+    ? 'حرفي معتمد فبريكول تخمارت'
+    : app && app.status === 'new'
+      ? 'طلبك قيد المراجعة'
+      : app && app.status === 'rejected'
+        ? 'طلبك مرفوض'
+        : 'مرحبا بيك فبريكول تخمارت';
+
+  const ua = userAvatar();
+  const mePhoto = (ua && ua.src) || (app && app.avatar) || '';
   me.innerHTML = `
-    <span class="avatar ${palette(name)}" aria-hidden="true">${esc(initials(name))}</span>
+    <span class="me-avatar-wrap">
+      ${mePhoto
+        ? `<span class="avatar avatar-photo me-avatar" aria-hidden="true"><img src="${esc(mePhoto)}" alt=""></span>`
+        : `<span class="avatar me-avatar ${palette(name)}" aria-hidden="true">${esc(initials(name))}</span>`}
+      <button class="me-avatar-edit" type="button" id="user-avatar-btn" aria-label="بدّل صورة البروفيل">
+        <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+      </button>
+    </span>
     <span class="me-info">
       <strong>${esc(name)}</strong>
-      <small>${approved ? 'حرفي معتمد فبريكول تخمارت' : 'مستخدم عادي'}</small>
+      <small>${esc(meSub)}</small>
     </span>
     <span class="role-badge ${approved ? 'artisan' : ''}">
       ${approved
@@ -1669,13 +1816,23 @@ function renderJoin() {
     );
 
     $('#join-view-profile')?.addEventListener('click', () => openArtisan(artisanId));
-    $('#artisan-share')?.addEventListener('click', () => {
+    $('#artisan-share')?.addEventListener('click', async () => {
       const text = `🔨 ${myArtisan ? myArtisan.name : (userName() || 'حرفي')}${myArtisan ? ' - ' + myArtisan.specialty : ''}${myArtisan && myArtisan.city ? ' - ' + myArtisan.city : ''}\nمن بريكول تخمارت`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'بريكول تخمارت', text });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
     });
     $('#artisan-works-btn')?.addEventListener('click', () => {
       if (myArtisan) openWorks(myArtisan.id, myArtisan.name);
     });
+    $('#change-avatar-btn')?.addEventListener('click', openAvatarModal);
+    $('#certificate-btn')?.addEventListener('click', openCertificate);
 
     $$('#join-area .at').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1777,6 +1934,7 @@ function renderJoin() {
           <span class="mc-avatar">
             ${artisan ? artisanAvatar(artisan) : ''}
             ${artisan && artisan.verified ? '<span class="mc-check" title="موثق"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></span>' : ''}
+            ${artisan ? '<button class="mc-avatar-edit" type="button" id="change-avatar-btn" aria-label="بدّل صورة البروفيل"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>' : ''}
           </span>
           <div class="mc-id">
             <strong>${esc((artisan && artisan.name) || userName() || 'حرفي')}</strong>
@@ -1798,6 +1956,7 @@ function renderJoin() {
           : ((artisan && artisan.phone) ? `<a class="pcta call" href="${esc(telHref(artisan.phone))}" aria-label="اتصل ب ${esc(artisan.name)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg> اتصل بالحرفي</a>` : '')}
         <button class="pcta request" type="button" id="artisan-request-service"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> اطلب خدمة</button>
         <button class="pcta share" type="button" id="artisan-share"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg> شارك</button>
+        <button class="pcta cert" type="button" id="certificate-btn">🎖️ شهادة</button>
       </div>
 
       <div class="level-card">
@@ -1879,22 +2038,49 @@ function renderJoin() {
 
   if (app && app.status === 'new') {
     area.innerHTML = `
-      <div class="join-pending">
-        <span class="join-icon">⏳</span>
-        <h3>طلبك في المراجعة</h3>
-        <p>تبعثنا طلبك${app.at ? ' ' + relTime(new Date(app.at).toISOString()) : ''}. راح نراجعوه ونرد عليك.</p>
+      <div class="join-status">
+        <div class="js-head">
+          <span class="avatar js-avatar ${app.avatar ? 'avatar-photo' : palette(name)}" aria-hidden="true">${app.avatar ? `<img src="${esc(app.avatar)}" alt="">` : esc(initials(name))}</span>
+          <span class="js-id">
+            <strong>${esc(name)}</strong>
+            <small>طلبك في المراجعة</small>
+          </span>
+          <span class="js-badge"><span class="dot"></span> قيد المراجعة</span>
+        </div>
+        <ol class="js-steps">
+          <li class="done"><span class="js-dot"></span> أرسلت الطلب${app.at ? ` · <b>${relTime(new Date(app.at).toISOString())}</b>` : ''}</li>
+          <li class="active"><span class="js-dot"></span> الإدارة كتراجع</li>
+          <li><span class="js-dot"></span> القبول والتوثيق</li>
+        </ol>
+        <p class="js-note">غادي نتواصلو معاك إلا احتجنا شي معلومة. الطلب محفوظ حتى إلا سديت التطبيق.</p>
       </div>` + diag;
     return;
   }
 
   const rejected = !!(app && app.status === 'rejected');
   area.innerHTML = `
-    ${rejected ? '<div class="join-rejected"><strong>ما تقبلش الطلب.</strong> تقدر تعاود تبعثو بمعلومات أحسن.</div>' : ''}
-    <form id="join-form" class="join-form" novalidate>
-      <h3>سجل كحرفي</h3>
-      <p class="join-sub">عمّر معلوماتك وحنا نراجعو الطلب.</p>
+    <div class="join-cta">
+      <span class="join-cta-art" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
+      </span>
+      <h3>${rejected ? 'عاود أرسل طلبك' : 'ولّي حرفي فبريكول تخمارت'}</h3>
+      <p>${rejected ? 'ما تقبلش الطلب السابق. تقدر تعاود بمعلومات أحسن.' : 'سجل بروفيلك باش الناس فولايتك يلقاوك ويتواصلو معاك مباشرة.'}</p>
+      <ul class="join-benefits">
+        <li><span>✓</span> بروفيل بالاسم والحرفة والمدينة</li>
+        <li><span>✓</span> اتصال وواتساب مباشر</li>
+        <li><span>✓</span> تقييمات، امتيازات ومستوى</li>
+      </ul>
+      <button class="btn btn-primary btn-block" type="button" data-join-open>${rejected ? 'عاود أرسل الطلب' : 'طلب سجل كحرفي'}</button>
+    </div>` + diag;
+}
+
+// استمارة التسجيل — كتفتح فالنافذة
+function joinFormHtml(rejected) {
+  return `
+    ${rejected ? '<div class="join-rejected"><strong>ما تقبلش الطلب السابق.</strong> صحح المعلومات وأعد الإرسال.</div>' : ''}
+    <form id="join-form" class="join-form join-form-modal" novalidate>
       <div class="form-grid">
-        <label class="field"><span>الاسم <em>*</em></span><input name="name" maxlength="80" value="${esc(name === 'مستخدم' ? '' : name)}" placeholder="سميتك الكاملة"></label>
+        <label class="field"><span>الاسم <em>*</em></span><input name="name" maxlength="80" value="${esc(userName() || '')}" placeholder="سميتك الكاملة"></label>
         <label class="field"><span>التيليفون <em>*</em></span><input name="phone" inputmode="tel" maxlength="24" placeholder="06 00 00 00 00"></label>
         <label class="field"><span>الحرفة <em>*</em></span><select name="specialty"><option value="">اختار الحرفة</option>${state.specialties.map((s) => `<option value="${esc(s.label)}">${esc(s.label)}</option>`).join('')}</select></label>
         <label class="field"><span>المدينة</span><select name="city"><option value="">اختار المدينة</option>${state.cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
@@ -1905,14 +2091,202 @@ function renderJoin() {
           <div class="avatar-picker" role="radiogroup" aria-label="اختار صورة البروفيل">
             ${AVATARS.map((src, i) => `<button type="button" class="avatar-choice" role="radio" aria-checked="false" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}
           </div>
-          <input type="hidden" name="avatar" value="">
+          <input type="hidden" name="avatar" class="avatar-value" value="">
         </div>
         <label class="field field-full"><span>وصف قصير</span><textarea name="bio" rows="3" maxlength="500" placeholder="واش تعرف تدير، واش من الخدمات..."></textarea></label>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">أرسل الطلب</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
       </div>
-    </form>` + diag;
+    </form>`;
+}
+
+function openJoinForm() {
+  const slot = $('#join-form-slot');
+  if (!slot) return;
+  const app = myApplication();
+  slot.innerHTML = joinFormHtml(!!(app && app.status === 'rejected'));
+  openModal('join-modal');
+}
+
+// تبديل صورة البروفيل من الحساب
+function openAvatarModal() {
+  const me = findMyArtisan(myApplication() || {});
+  const current = (me && me.avatar) || '';
+  const picker = $('#avatar-modal-picker');
+  const value = $('#avatar-modal-value');
+  if (!picker || !value) return;
+  value.value = current;
+  picker.innerHTML = AVATARS.map((src, i) => `<button type="button" class="avatar-choice ${src === current ? 'selected' : ''}" role="radio" aria-checked="${src === current}" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('');
+  openModal('avatar-modal');
+}
+
+async function saveAvatarChoice() {
+  const chosen = $('#avatar-modal-value')?.value || '';
+  if (!chosen) return toast('اختار صورة', 'error');
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) return toast('ما كاين حتى اتصال بالسحابة', 'error');
+  const btn = $('#avatar-save-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(cloudUrl('rpc/set_my_avatar'), {
+      method: 'POST',
+      headers: cloudHeaders(),
+      body: JSON.stringify({ p_device: deviceId(), p_avatar: chosen }),
+    });
+    if (!res.ok) throw new Error('سحابة ' + res.status);
+    const me = findMyArtisan(myApplication() || {});
+    if (me) me.avatar = chosen;
+    closeModal($('#avatar-modal'));
+    renderJoin();
+    toast('تبدلت صورة البروفيل ✅', 'success');
+  } catch (err) {
+    toast('ما قدرناش نبدلو الصورة. عاود من بعد.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// صورة المستخدم العادي: نختارو رجل/مرأة ومن بعد الصورة
+function openUserAvatarPicker() {
+  $('#gender-step')?.classList.remove('hidden');
+  $('#gender-picker')?.classList.add('hidden');
+  $('#gender-actions')?.classList.add('hidden');
+  const value = $('#user-avatar-value');
+  if (value) value.value = '';
+  openModal('user-avatar-modal');
+}
+
+function showGenderPicker(gender) {
+  const list = gender === 'women' ? AVATARS_WOMEN : AVATARS_MEN;
+  const current = userAvatar();
+  $('#gender-step')?.classList.add('hidden');
+  $('#gender-picker')?.classList.remove('hidden');
+  $('#gender-actions')?.classList.remove('hidden');
+  const label = $('#gender-label');
+  if (label) label.textContent = gender === 'women' ? 'صور النساء' : 'صور الرجال';
+  const picker = $('#user-avatar-picker');
+  if (!picker) return;
+  picker.dataset.gender = gender;
+  picker.innerHTML = list.map((src, i) => {
+    const on = !!(current && current.src === src);
+    return `<button type="button" class="avatar-choice ${on ? 'selected' : ''}" role="radio" aria-checked="${on}" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`;
+  }).join('');
+  const value = $('#user-avatar-value');
+  if (value) value.value = current && list.includes(current.src) ? current.src : '';
+}
+
+function saveUserAvatar() {
+  const src = $('#user-avatar-value')?.value || '';
+  if (!src) return toast('اختار صورة', 'error');
+  const gender = $('#user-avatar-picker')?.dataset.gender || 'men';
+  writeJson(USER_AVATAR_KEY, { src, gender });
+  closeModal($('#user-avatar-modal'));
+  renderJoin();
+  toast('تبدلت صورة البروفيل ✅', 'success');
+}
+
+// شهادة الحرفي
+function certData() {
+  const app = myApplication() || {};
+  const artisan = findMyArtisan(app);
+  const name = (artisan && artisan.name) || userName() || 'حرفي';
+  const specialty = (artisan && artisan.specialty) || '';
+  const city = (artisan && artisan.city) || '';
+  const reviews = (state.reviews || []).filter((r) => artisan && r.artisan_id === artisan.id).length;
+  const score = reviews * 2 + Number((artisan && artisan.experience) || 0);
+  const level = score >= 40 ? 'أسطورة' : score >= 16 ? 'خبير' : score >= 6 ? 'محترف' : 'مبتدئ';
+  const icon = score >= 40 ? '👑' : score >= 16 ? '🏅' : score >= 6 ? '🔧' : '🌱';
+  const serial = artisan ? String(parseInt(artisan.id.replace(/-/g, '').slice(0, 4), 16) % 1000).padStart(3, '0') : '000';
+  return { name, specialty, city, level, icon, serial, date: new Date().toLocaleDateString('ar-DZ') };
+}
+
+function openCertificate() {
+  const data = certData();
+  const box = $('#cert-preview');
+  if (box) {
+    box.innerHTML = `
+      <div class="cert-card">
+        <span class="cert-brand">بريكول تخمارت</span>
+        <span class="cert-title">شهادة حرفي معتمد</span>
+        <span class="cert-name">${esc(data.name)}</span>
+        <span class="cert-spec">${esc(data.specialty)}${data.city ? ' · ' + esc(data.city) : ''}</span>
+        <span class="cert-level">${data.icon} ${esc(data.level)}</span>
+        <span class="cert-foot"><b>N° ${esc(data.serial)}</b><span>${esc(data.date)}</span></span>
+      </div>`;
+  }
+  openModal('cert-modal');
+}
+
+function certCanvas(data) {
+  const c = document.createElement('canvas');
+  c.width = 1080;
+  c.height = 1350;
+  const x = c.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, 1080, 1350);
+  bg.addColorStop(0, '#1E3A5F');
+  bg.addColorStop(1, '#0F2440');
+  x.fillStyle = bg;
+  x.fillRect(0, 0, 1080, 1350);
+  x.strokeStyle = '#FF7A00';
+  x.lineWidth = 10;
+  x.strokeRect(40, 40, 1000, 1270);
+  x.strokeStyle = 'rgba(255,255,255,.18)';
+  x.lineWidth = 3;
+  x.strokeRect(70, 70, 940, 1210);
+  x.textAlign = 'center';
+  x.direction = 'rtl';
+  x.fillStyle = '#FF7A00';
+  x.font = 'bold 44px "Segoe UI", Tahoma, sans-serif';
+  x.fillText('بريكول تخمارت', 540, 220);
+  x.fillStyle = '#FFFFFF';
+  x.font = 'bold 74px "Segoe UI", Tahoma, sans-serif';
+  x.fillText('شهادة حرفي معتمد', 540, 360);
+  x.fillStyle = '#FFB067';
+  x.font = 'bold 96px "Segoe UI", Tahoma, sans-serif';
+  x.fillText(data.name, 540, 620);
+  x.strokeStyle = '#FF7A00';
+  x.lineWidth = 4;
+  x.beginPath();
+  x.moveTo(340, 700);
+  x.lineTo(740, 700);
+  x.stroke();
+  x.fillStyle = '#FFFFFF';
+  x.font = '48px "Segoe UI", Tahoma, sans-serif';
+  x.fillText(data.specialty + (data.city ? ' · ' + data.city : ''), 540, 800);
+  x.fillStyle = '#FF7A00';
+  x.font = 'bold 52px "Segoe UI", Tahoma, sans-serif';
+  x.fillText(data.level, 540, 920);
+  x.fillStyle = 'rgba(255,255,255,.66)';
+  x.font = '34px "Segoe UI", Tahoma, sans-serif';
+  x.fillText('N° ' + data.serial + ' · ' + data.date, 540, 1180);
+  x.fillText('منصة الحرفيين والخدمات · تخمارت، الجزائر', 540, 1240);
+  return c;
+}
+
+function downloadCert() {
+  const c = certCanvas(certData());
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = 'bricol-certificate.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function shareCert() {
+  const c = certCanvas(certData());
+  const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+  const file = blob && new File([blob], 'bricol-certificate.png', { type: 'image/png' });
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'شهادة بريكول تخمارت' });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  toast('المشاركة ما متوفرةش فهاد التطبيق — حمّل الصورة', 'error');
 }
 
 async function submitJoin(e) {
@@ -1941,7 +2315,8 @@ async function submitJoin(e) {
   // ممنوع جوج طلبات من نفس الهاتف
   const existingRow = await findApplicationByDevice();
   if (existingRow) {
-    saveApplication({ id: existingRow.id, at: Date.now(), status: existingRow.status, artisan_id: existingRow.artisan_id });
+    saveApplication({ id: existingRow.id, at: Date.now(), status: existingRow.status, artisan_id: existingRow.artisan_id, avatar: existingRow.avatar || '' });
+    closeModal($('#join-modal'));
     renderJoin();
     toast('عندك طلب من قبل من هاد الهاتف', 'error', 4500);
     return;
@@ -1951,7 +2326,8 @@ async function submitJoin(e) {
   if (btn) { btn.disabled = true; btn.textContent = 'راه يبعث...'; }
   try {
     await cloudPost('applications', data);
-    saveApplication({ id: data.id, at: Date.now(), status: 'new', artisan_id: null });
+    saveApplication({ id: data.id, at: Date.now(), status: 'new', artisan_id: null, avatar: data.avatar });
+    closeModal($('#join-modal'));
     renderJoin();
     toast('تبعث طلبك — راح نراجعوه', 'success');
   } catch (err) {
@@ -2168,6 +2544,7 @@ async function submitRequest(e) {
   btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
   try {
     await api('/api/requests', { method: 'POST', body: JSON.stringify(data) });
+    saveMyRequest({ at: Date.now(), specialty: data.specialty, city: data.city, status: 'sent' });
     form.reset();
     closeModal($('#request-modal'));
     toast('وصلنا الطلب تاعك! راح نتواصلو معاك قريب.', 'success', 4200);
@@ -2179,6 +2556,7 @@ async function submitRequest(e) {
         sent = true;
       } catch { /* نسجلوه محلياً */ }
       if (!sent) queueOffline('request', data);
+      saveMyRequest({ at: Date.now(), specialty: data.specialty, city: data.city, status: sent ? 'sent' : 'pending' });
       renderPending();
       form.reset();
       closeModal($('#request-modal'));
@@ -2249,10 +2627,18 @@ function bindEvents() {
 
   // النقر على تخصص (شبكة أو شيبس)
   document.addEventListener('click', (e) => {
+    const favFilter = e.target.closest('[data-fav-filter]');
+    if (favFilter) {
+      state.favOnly = !state.favOnly;
+      renderSpecialties();
+      renderArtisans();
+      return;
+    }
     const target = e.target.closest('[data-specialty]');
     if (!target || target.closest('#request-modal')) return;
     if (!target.classList.contains('specialty-card') && !target.classList.contains('chip') && !target.classList.contains('quick-item')) return;
     state.specialty = target.dataset.specialty;
+    if (!state.specialty) state.favOnly = false;
     renderSpecialties();
     renderArtisans();
     if (target.classList.contains('specialty-card')) {
@@ -2261,10 +2647,29 @@ function bindEvents() {
     }
   });
 
+  // المفضلة: القلب فالكروت وفالنافذة
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-fav]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = btn.dataset.fav;
+    const on = toggleFav(id);
+    $$('[data-fav]').forEach((b) => {
+      if (b.dataset.fav !== id) return;
+      b.classList.toggle('on', on);
+      const svg = b.querySelector('svg');
+      if (svg) svg.setAttribute('fill', on ? 'currentColor' : 'none');
+    });
+    toast(on ? 'تزاد فالمفضلة ❤️' : 'تحيد من المفضلة', 'success', 1800);
+    if (state.favOnly) renderArtisans();
+  });
+
   // فتح بطاقة حرفي
   const list = $('#artisan-list');
   list.addEventListener('click', (e) => {
     if (e.target.closest('a')) return;
+    if (e.target.closest('[data-fav]')) return;
     const card = e.target.closest('.artisan-card');
     if (card) openArtisan(card.dataset.id);
   });
@@ -2303,19 +2708,38 @@ function bindEvents() {
 
   $('#complaint-form').addEventListener('submit', submitComplaint);
 
-  $('#join-area')?.addEventListener('submit', submitJoin);
   $('#join-area')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-join-open]')) openJoinForm();
+  });
+  $('#join-modal')?.addEventListener('submit', submitJoin);
+  // اختيار صورة البروفيل (فالتسجيل ولا فتبديل الصورة)
+  document.addEventListener('click', (e) => {
     const choice = e.target.closest('.avatar-choice');
     if (!choice) return;
     const picker = choice.closest('.avatar-picker');
+    if (!picker) return;
     $$('.avatar-choice', picker).forEach((b) => {
       const on = b === choice;
       b.classList.toggle('selected', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    const input = picker.parentElement.querySelector('input[name="avatar"]');
+    const holder = picker.parentElement;
+    const input = holder.querySelector('.avatar-value') || picker.closest('.modal')?.querySelector('.avatar-value');
     if (input) input.value = choice.dataset.avatar;
   });
+  $('#avatar-save-btn')?.addEventListener('click', saveAvatarChoice);
+  $('#cert-download')?.addEventListener('click', downloadCert);
+  $('#cert-share')?.addEventListener('click', shareCert);
+  // صورة المستخدم العادي: رجل / امرأة
+  $('#me-card')?.addEventListener('click', (e) => {
+    if (e.target.closest('#user-avatar-btn')) openUserAvatarPicker();
+  });
+  document.addEventListener('click', (e) => {
+    const genderBtn = e.target.closest('[data-pick-gender]');
+    if (genderBtn) showGenderPicker(genderBtn.dataset.pickGender);
+  });
+  $('#gender-back')?.addEventListener('click', openUserAvatarPicker);
+  $('#user-avatar-save')?.addEventListener('click', saveUserAvatar);
 
   $('#complaint-wa').addEventListener('click', () => {
     const form = $('#complaint-form');
@@ -2441,6 +2865,9 @@ async function init() {
   restoreApplication().finally(() => {
     if (!userName()) openNamePrompt();
   });
+
+  // تتبع حالة الطلب كل دقيقة (تنبيه ملي تقبل ولا ترفض)
+  setInterval(() => { checkApplicationUpdate(); }, 60000);
 
   updateSyncLabel();
 
