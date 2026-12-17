@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T13:51:00.631Z",
+  "generatedAt": "2026-12-17T13:51:08.201Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -193,27 +193,6 @@
       "bio": "تركيب وصيانة التمديدات الكهربائية للمنازل والمحلات.",
       "avatar": "",
       "created_at": "2026-11-05T21:49:25.812Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
-      "id": "3a2f62e4-4730-43f5-bb1e-668116d57269",
-      "name": "ياسين منصوري",
-      "phone": "0770123456",
-      "specialty": "النجارة",
-      "city": "القرشة",
-      "neighborhood": "الطراز",
-      "experience": 14,
-      "competence": 4,
-      "reputation": 4.7,
-      "reviews": 16,
-      "status": "available",
-      "verified": 1,
-      "featured": 1,
-      "badges": "professional,quality",
-      "can_sell": 0,
-      "bio": "صناعة الأبواب والخزائن والنوافذ الخشبية.",
-      "avatar": "",
-      "created_at": "2026-11-09T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
