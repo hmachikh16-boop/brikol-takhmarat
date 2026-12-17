@@ -928,18 +928,23 @@ function renderFriendRequests(rows) {
   if (!box) return;
   box.innerHTML = rows.length ? `
     <h3 class="friends-sub">طلبات الصداقة (${rows.length})</h3>
-    ${rows.map((r) => `
+    ${rows.map((r) => {
+      const outgoing = r.direction === 'out';
+      return `
       <div class="friend-req">
         ${friendPhoto(r)}
         <span class="friend-req-body">
           <strong>${esc(r.name || 'مستخدم')}</strong>
-          <small>${r.specialty ? esc(r.specialty) + ' · ' : ''}بغا يتصادق معاك</small>
+          <small>${outgoing ? 'طلب مرسل — في الانتظار' : (r.specialty ? esc(r.specialty) + ' · ' : '') + 'بغا يتصادق معاك'}</small>
         </span>
         <span class="friend-req-actions">
-          <button class="fr-btn ok" type="button" data-fr-accept="${esc(r.id)}" aria-label="قبول">✓</button>
-          <button class="fr-btn no" type="button" data-fr-decline="${esc(r.id)}" aria-label="رفض">✕</button>
+          ${outgoing
+            ? `<button class="fr-btn no" type="button" data-fr-cancel="${esc(r.from_ref)}" aria-label="إلغاء الطلب">✕</button>`
+            : `<button class="fr-btn ok" type="button" data-fr-accept="${esc(r.id)}" aria-label="قبول">✓</button>
+               <button class="fr-btn no" type="button" data-fr-decline="${esc(r.id)}" aria-label="رفض">✕</button>`}
         </span>
-      </div>`).join('')}` : '';
+      </div>`;
+    }).join('')}` : '';
 }
 
 function renderFriendsList(rows) {
@@ -948,14 +953,20 @@ function renderFriendsList(rows) {
   box.innerHTML = rows.length ? `
     <h3 class="friends-sub">أصدقاؤك (${rows.length})</h3>
     ${rows.map((fr) => `
-      <button class="friend-row" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
-        ${friendPhoto(fr)}
-        <span class="friend-row-body">
-          <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
-          <small>${esc(fr.last_message || fr.specialty || 'صديق جديد')}</small>
+      <div class="friend-row">
+        <button class="friend-main" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
+          ${friendPhoto(fr)}
+          <span class="friend-row-body">
+            <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
+            <small>${esc(fr.last_message || fr.specialty || 'صديق جديد')}</small>
+          </span>
+          <span class="friend-row-time">${fr.last_at ? relTime(fr.last_at) : ''}</span>
+        </button>
+        <span class="friend-row-acts">
+          <button class="friend-act" type="button" data-remove-ref="${esc(fr.friend_ref)}" aria-label="حذف الصديق" title="حذف الصديق">✕</button>
+          <button class="friend-act" type="button" data-block-ref="${esc(fr.friend_ref)}" aria-label="حظر" title="حظر">⛔</button>
         </span>
-        <span class="friend-row-time">${fr.last_at ? relTime(fr.last_at) : ''}</span>
-      </button>`).join('')}`
+      </div>`).join('')}`
     : '<p class="friends-note">ما عندك حتى صديق بعد. شارك الكود ديالك ولا اكتب كود صاحبك فوق.</p>';
 }
 
@@ -1009,6 +1020,14 @@ async function respondFriend(id, accept) {
     toast(accept ? 'ولّى صديقك ✅' : 'ترفض الطلب', accept ? 'success' : 'info');
     loadFriends();
   } catch { toast('وقع مشكل، عاود', 'error'); }
+}
+
+async function cancelFriendRequest(ref) {
+  try {
+    await cloudRpc('cancel_friend_request', { p_device: deviceId(), p_ref: ref });
+    toast('تلغى الطلب', 'success', 2000);
+    loadFriends();
+  } catch { toast('وقع مشكل', 'error'); }
 }
 
 async function loadChat(scroll) {
@@ -1082,6 +1101,74 @@ async function shareFriendCode() {
     try { await navigator.share({ title: 'بريكول تخمارت', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
   }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ---------------- أزرار الصداقة فبروفيل الحرفي (بحال فيسبوك) ----------------
+
+function friendActionsHtml(st, ref) {
+  const b = (act, cls, label) => `<button class="fa-btn ${cls}" type="button" data-fa="${act}" data-ref="${esc(ref)}">${label}</button>`;
+  if (st === 'friends') return b('remove', 'ok', '✓ أصدقاء') + b('block', 'ghost', 'حظر');
+  if (st === 'outgoing') return b('cancel', 'warn', 'إلغاء الطلب') + b('block', 'ghost', 'حظر');
+  if (st === 'incoming') return b('accept', 'primary', 'قبول الصداقة') + b('decline', 'ghost', 'رفض');
+  if (st === 'blocked') return b('unblock', 'warn', 'إلغاء الحظر');
+  if (st === 'blocked_by') return '<span class="fa-note">محظور</span>';
+  return b('add', 'primary', '👤+ أضف صديق');
+}
+
+async function renderProfileFriendActions(a) {
+  const box = $('#friend-actions');
+  if (!box || !a) return;
+  const app = myApplication();
+  const mine = app && app.status === 'approved' ? findMyArtisan(app) : null;
+  // الصداقة بين الحرفيين فقط، وما كتظهرش فبروفيلك نتا
+  if (!mine || mine.id === a.id) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = '<span class="fa-loading">···</span>';
+  try {
+    const st = await cloudRpc('friend_state', { p_device: deviceId(), p_ref: a.id });
+    box.innerHTML = friendActionsHtml(st, a.id);
+  } catch {
+    box.innerHTML = '';
+  }
+}
+
+async function runFriendAction(btn) {
+  const act = btn.dataset.fa;
+  const ref = btn.dataset.ref;
+  if (!act || !ref) return;
+  const calls = {
+    add: ['send_friend_request_artisan', { p_device: deviceId(), p_artisan: ref }],
+    cancel: ['cancel_friend_request', { p_device: deviceId(), p_ref: ref }],
+    accept: ['respond_friend_by_ref', { p_device: deviceId(), p_ref: ref, p_accept: true }],
+    decline: ['respond_friend_by_ref', { p_device: deviceId(), p_ref: ref, p_accept: false }],
+    block: ['block_friend', { p_device: deviceId(), p_ref: ref }],
+    unblock: ['unblock_friend', { p_device: deviceId(), p_ref: ref }],
+    remove: ['remove_friend', { p_device: deviceId(), p_ref: ref }],
+  };
+  const call = calls[act];
+  if (!call) return;
+  btn.disabled = true;
+  try {
+    const result = await cloudRpc(call[0], call[1]);
+    if (act === 'add') {
+      const msg = result === 'sent' ? 'تبعثت طلب الصداقة ✅'
+        : result === 'already' ? 'كاين طلب ولا صداقة من قبل'
+          : result === 'blocked' ? 'ما تقدرش: كاين حظر'
+            : result === 'mixed' ? 'الصداقة بين الحرفيين فقط' : 'وقع مشكل';
+      toast(msg, result === 'sent' ? 'success' : 'error', 3500);
+    } else {
+      toast('تم ✅', 'success', 2000);
+    }
+    const artisan = state.artisans.find((x) => x.id === ref);
+    if (artisan) renderProfileFriendActions(artisan);
+    loadFriends();
+  } catch {
+    toast('ما قدرناش نكملو العملية', 'error');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 
@@ -1553,6 +1640,7 @@ function openArtisan(id) {
         </div>
       </div>
     </div>
+    <div class="friend-actions" id="friend-actions"></div>
     <div class="profile-stats">
       <div class="profile-stat"><span class="pstat-ic tone-emerald">${uiIcon('briefcase', 15)}</span><strong>${a.experience}</strong><span>عام خبرة</span></div>
       <div class="profile-stat"><span class="pstat-ic tone-slate">${uiIcon('gauge', 15)}</span><strong>${a.competence}/5</strong><span>الكفاءة</span></div>
@@ -1608,6 +1696,7 @@ function openArtisan(id) {
 
     <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
+  renderProfileFriendActions(a);
 
   let selectedRating = 0;
   $$('#rate-stars .rate-star').forEach((btn) => {
@@ -2983,15 +3072,32 @@ function bindEvents() {
   });
   $('[data-copy-code]')?.addEventListener('click', copyFriendCode);
   $('[data-share-code]')?.addEventListener('click', shareFriendCode);
-  $('#friends-list')?.addEventListener('click', (e) => {
+  $('#friends-list')?.addEventListener('click', async (e) => {
+    const rm = e.target.closest('[data-remove-ref]');
+    const bl = e.target.closest('[data-block-ref]');
+    if (rm || bl) {
+      const ref = (rm || bl).dataset.removeRef || (rm || bl).dataset.blockRef;
+      try {
+        await cloudRpc(rm ? 'remove_friend' : 'block_friend', { p_device: deviceId(), p_ref: ref });
+        toast(rm ? 'تحيد الصديق' : 'تحظر الصديق', 'success', 2200);
+        loadFriends();
+      } catch { toast('وقع مشكل', 'error'); }
+      return;
+    }
     const row = e.target.closest('[data-chat]');
     if (row) openChat(row);
   });
   $('#friend-requests')?.addEventListener('click', (e) => {
     const ok = e.target.closest('[data-fr-accept]');
     const no = e.target.closest('[data-fr-decline]');
+    const cancel = e.target.closest('[data-fr-cancel]');
     if (ok) respondFriend(ok.dataset.frAccept, true);
     else if (no) respondFriend(no.dataset.frDecline, false);
+    else if (cancel) cancelFriendRequest(cancel.dataset.frCancel);
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-fa]');
+    if (btn) runFriendAction(btn);
   });
   $('#chat-form')?.addEventListener('submit', sendChat);
 

@@ -3248,6 +3248,72 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   padding: 14px 8px;
 }
 
+/* أزرار الصداقة فبروفيل الحرفي */
+.friend-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.fa-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.fa-btn:active {
+  transform: scale(0.97);
+}
+
+.fa-btn.primary {
+  background: #FF7A00;
+  color: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(255, 122, 0, 0.22);
+}
+
+.fa-btn.primary:hover {
+  background: #F06F00;
+}
+
+.fa-btn.ok {
+  background: #E9EEF5;
+  color: #1E3A5F;
+}
+
+.fa-btn.warn {
+  background: #FFF1E5;
+  color: #B45600;
+  border-color: #FFE2C7;
+}
+
+.fa-btn.ghost {
+  background: #FFFFFF;
+  color: #7A7A7A;
+  border-color: #E8ECF2;
+}
+
+.fa-btn.ghost:hover {
+  color: #B42318;
+  border-color: #F2CBC7;
+  background: #FDF0EF;
+}
+
+.fa-note {
+  font-size: 0.74rem;
+  color: #9AA1A9;
+  font-weight: 700;
+}
+
+.fa-loading {
+  font-size: 0.8rem;
+  color: #9AA1A9;
+  letter-spacing: 2px;
+}
+
 .friend-req,
 .friend-row {
   display: flex;
@@ -3264,13 +3330,54 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 }
 
 .friend-row {
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  box-shadow: 0 2px 8px rgba(30, 58, 95, 0.04);
 }
 
-.friend-row:hover {
-  border-color: #FFD9B8;
-  box-shadow: 0 8px 18px rgba(30, 58, 95, 0.08);
+.friend-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  text-align: start;
+  transition: background 0.15s ease;
+}
+
+.friend-main:hover {
+  background: #F8FAFC;
+}
+
+.friend-row-acts {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.friend-act {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #F2F4F7;
+  color: #7A7A7A;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.friend-act:hover {
+  background: #FDF0EF;
+  color: #B42318;
 }
 
 .friend-avatar {

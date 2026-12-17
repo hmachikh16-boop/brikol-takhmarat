@@ -479,6 +479,12 @@ begin
     select 1 from public.friendships f
     where f.kind = v_kind
       and ((f.requester = v_me and f.addressee = v_target) or (f.requester = v_target and f.addressee = v_me))
+      and f.status = 'blocked'
+  ) then return 'blocked'; end if;
+  if exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind
+      and ((f.requester = v_me and f.addressee = v_target) or (f.requester = v_target and f.addressee = v_me))
       and f.status in ('pending', 'accepted')
   ) then return 'already'; end if;
   insert into public.friendships (kind, requester, addressee, status)
@@ -503,6 +509,12 @@ begin
   if v_kind <> 'artisan' then return 'mixed'; end if;
   if p_artisan = v_me then return 'self'; end if;
   if not exists (select 1 from public.artisans a where a.id = p_artisan) then return 'not_found'; end if;
+  if exists (
+    select 1 from public.friendships f
+    where f.kind = 'artisan'
+      and ((f.requester = v_me and f.addressee = p_artisan) or (f.requester = p_artisan and f.addressee = v_me))
+      and f.status = 'blocked'
+  ) then return 'blocked'; end if;
   if exists (
     select 1 from public.friendships f
     where f.kind = 'artisan'
@@ -573,9 +585,10 @@ begin
 end;
 $$;
 
--- طلبات الصداقة الواردة
+-- طلبات الصداقة (الواردة والمرسلة)
+drop function if exists public.my_friend_requests(text);
 create or replace function public.my_friend_requests(p_device text)
-returns table(id uuid, kind text, from_ref text, name text, avatar text, specialty text, created_at timestamptz)
+returns table(id uuid, kind text, direction text, from_ref text, name text, avatar text, specialty text, created_at timestamptz)
 language plpgsql
 security definer
 set search_path = public
@@ -586,16 +599,155 @@ declare
 begin
   select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
   return query
-  select f.id, f.kind, f.requester,
+  select f.id, f.kind,
+    case when f.addressee = v_me then 'in' else 'out' end,
+    case when f.addressee = v_me then f.requester else f.addressee end,
     coalesce(nullif(ar.name, ''), nullif(u.name, ''), 'حرفي'),
     coalesce(nullif(ar.avatar, ''), u.avatar, ''),
     coalesce(ar.specialty, ''),
     f.created_at
   from public.friendships f
-  left join public.artisans ar on f.kind = 'artisan' and ar.id = f.requester
-  left join public.app_users u on f.kind = 'user' and u.device_id = f.requester
-  where f.addressee = v_me and f.kind = v_kind and f.status = 'pending'
+  left join public.artisans ar on f.kind = 'artisan' and ar.id = case when f.addressee = v_me then f.requester else f.addressee end
+  left join public.app_users u on f.kind = 'user' and u.device_id = case when f.addressee = v_me then f.requester else f.addressee end
+  where (f.addressee = v_me or f.requester = v_me) and f.kind = v_kind and f.status = 'pending'
   order by f.created_at desc;
+end;
+$$;
+
+-- حالة العلاقة: none / outgoing / incoming / friends / blocked / blocked_by / me
+create or replace function public.friend_state(p_device text, p_ref text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_status text;
+  v_who text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if p_ref is null or p_ref = '' then return 'none'; end if;
+  if p_ref = v_me then return 'me'; end if;
+  select f.status, f.requester into v_status, v_who
+  from public.friendships f
+  where f.kind = v_kind
+    and ((f.requester = v_me and f.addressee = p_ref) or (f.requester = p_ref and f.addressee = v_me))
+  order by f.updated_at desc
+  limit 1;
+  if v_status is null then return 'none'; end if;
+  if v_status = 'accepted' then return 'friends'; end if;
+  if v_status = 'blocked' then return case when v_who = v_me then 'blocked' else 'blocked_by' end; end if;
+  if v_status = 'pending' then return case when v_who = v_me then 'outgoing' else 'incoming' end; end if;
+  return 'none';
+end;
+$$;
+
+-- إلغاء الطلب اللي بعثتو
+create or replace function public.cancel_friend_request(p_device text, p_ref text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_n int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  delete from public.friendships f
+  where f.kind = v_kind and f.requester = v_me and f.addressee = p_ref and f.status = 'pending';
+  get diagnostics v_n = row_count;
+  return v_n > 0;
+end;
+$$;
+
+-- قبول/رفض بالمرجع (من البروفيل)
+create or replace function public.respond_friend_by_ref(p_device text, p_ref text, p_accept boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  select f.id into v_id from public.friendships f
+  where f.kind = v_kind and f.requester = p_ref and f.addressee = v_me and f.status = 'pending'
+  limit 1;
+  if v_id is null then return false; end if;
+  update public.friendships
+  set status = case when p_accept then 'accepted' else 'declined' end, updated_at = now()
+  where id = v_id;
+  return true;
+end;
+$$;
+
+-- حظر (بحال فيسبوك): كيمسح الصداقة والطلبات
+create or replace function public.block_friend(p_device text, p_ref text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if p_ref is null or p_ref = '' or p_ref = v_me then return false; end if;
+  delete from public.friendships f
+  where f.kind = v_kind
+    and ((f.requester = v_me and f.addressee = p_ref) or (f.requester = p_ref and f.addressee = v_me));
+  insert into public.friendships (kind, requester, addressee, status)
+  values (v_kind, v_me, p_ref, 'blocked');
+  return true;
+end;
+$$;
+
+-- إلغاء الحظر
+create or replace function public.unblock_friend(p_device text, p_ref text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_n int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  delete from public.friendships f
+  where f.kind = v_kind and f.requester = v_me and f.addressee = p_ref and f.status = 'blocked';
+  get diagnostics v_n = row_count;
+  return v_n > 0;
+end;
+$$;
+
+-- حذف صديق
+create or replace function public.remove_friend(p_device text, p_ref text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_n int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  delete from public.friendships f
+  where f.kind = v_kind and f.status = 'accepted'
+    and ((f.requester = v_me and f.addressee = p_ref) or (f.requester = p_ref and f.addressee = v_me));
+  get diagnostics v_n = row_count;
+  return v_n > 0;
 end;
 $$;
 
@@ -666,6 +818,12 @@ grant execute on function public.my_friends(text) to anon;
 grant execute on function public.my_friend_requests(text) to anon;
 grant execute on function public.send_message(text, text, text) to anon;
 grant execute on function public.friend_messages(text, text, integer) to anon;
+grant execute on function public.friend_state(text, text) to anon;
+grant execute on function public.cancel_friend_request(text, text) to anon;
+grant execute on function public.respond_friend_by_ref(text, text, boolean) to anon;
+grant execute on function public.block_friend(text, text) to anon;
+grant execute on function public.unblock_friend(text, text) to anon;
+grant execute on function public.remove_friend(text, text) to anon;
 
 -- ============================================================================
 -- تم! من بعد:
