@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T13:50:55.624Z",
+  "generatedAt": "2026-12-17T13:51:00.631Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -277,27 +277,6 @@
       "bio": "حدادة الأبواب والشبابك والدرابزين المعدني.",
       "avatar": "",
       "created_at": "2026-11-12T21:49:25.813Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
-      "id": "8c67c7af-e22f-4675-9fd1-9799cfbaf01f",
-      "name": "رشيد حمدي",
-      "phone": "0555123987",
-      "specialty": "البلاط والزليج",
-      "city": "ولاد بليل",
-      "neighborhood": "الحومة",
-      "experience": 11,
-      "competence": 5,
-      "reputation": 4.5,
-      "reviews": 9,
-      "status": "available",
-      "verified": 1,
-      "featured": 0,
-      "badges": "trusted",
-      "can_sell": 0,
-      "bio": "تبليط الأرضيات والزليج التقليدي والحديث.",
-      "avatar": "",
-      "created_at": "2026-11-10T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
