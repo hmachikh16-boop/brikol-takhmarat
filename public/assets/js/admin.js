@@ -1,6 +1,6 @@
 'use strict';
 
-/* بريكول تخمارت — لوحة التحكم */
+/* حرفي — لوحة التحكم */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -26,6 +26,7 @@ const state = {
   complaints: [],
   complaintFilter: 'all',
   applications: [],
+  reports: [],
   editingApplicationId: null,
   products: [],
   productOffers: [],
@@ -673,6 +674,51 @@ function renderApplications() {
         <button class="ac-btn" type="button" data-action="edit" title="تعديل الطلب" aria-label="تعديل الطلب">${editSvg}</button>
         ${a.status !== 'rejected' ? `<button class="ac-btn no" type="button" data-action="reject" title="رفض الطلب" aria-label="رفض الطلب">${xSvg}</button>` : ''}
         <button class="ac-btn danger" type="button" data-action="delete" title="حذف الطلب" aria-label="حذف الطلب">${trashSvg}</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+// التبليغات على المنشورات (من السحابة)
+async function loadReports() {
+  try {
+    const { reports } = await api('/api/admin/post-reports');
+    state.reports = reports || [];
+  } catch {
+    state.reports = [];
+  }
+  renderReports();
+  const badge = $('#nav-badge-reports');
+  if (badge) {
+    badge.textContent = state.reports.length;
+    badge.classList.toggle('hidden', !state.reports.length);
+  }
+}
+
+function renderReports() {
+  const list = $('#reports-list');
+  if (!list) return;
+  const rows = state.reports || [];
+  $('#reports-empty')?.classList.toggle('hidden', rows.length > 0);
+  list.innerHTML = rows.map((r) => {
+    const post = r.post;
+    return `
+    <article class="application-card glass">
+      <span class="ac-avatar" aria-hidden="true">🚩</span>
+      <div class="ac-body">
+        <div class="ac-line">
+          <strong class="ac-name">${esc(r.artisan_name || 'حرفي')}</strong>
+          ${post ? '<span class="ac-status new">منشور</span>' : '<span class="ac-status no">تحذف</span>'}
+          <span class="ac-date">${relTime(r.created_at)}</span>
+        </div>
+        <div class="ac-line ac-info">
+          <span>السبب: ${esc(r.reason || 'محتوى غير مناسب')}</span>
+        </div>
+        ${post ? `<p class="ac-bio">${esc(post.body || 'صورة بلا نص')}</p>` : ''}
+      </div>
+      <div class="ac-actions">
+        ${post ? `<button class="ac-btn no" type="button" data-report-del-post="${esc(post.id)}" title="حذف المنشور" aria-label="حذف المنشور">${trashSvg}</button>` : ''}
+        <button class="ac-btn" type="button" data-report-dismiss="${esc(r.id)}" title="تجاهل التبليغ" aria-label="تجاهل التبليغ">${checkSvg}</button>
       </div>
     </article>`;
   }).join('');
@@ -1561,11 +1607,12 @@ async function pollInbox() {
 // التنقل
 // ---------------------------------------------------------------------------
 const VIEW_META = {
-  overview: ['نظرة عامة', 'كلشي على بريكول تخمارت في صفحة وحدة'],
+  overview: ['نظرة عامة', 'كلشي على حرفي في صفحة وحدة'],
   artisans: ['الحرفيون', 'زيد، بدل، وتحكم في الحرفيين'],
   requests: ['الطلبات', 'طلبات الناس اللي يبغاو خدمة'],
   complaints: ['الشكاوي', 'شكاوي الناس على الحرفيين'],
   applications: ['طلبات الحرفيين', 'طلبات التسجيل اللي جاو من التطبيق'],
+  reports: ['التبليغات', 'المنشورات اللي بلّغو عليها الناس'],
   store: ['المتجر', 'عتاد ومستلزمات الحرفيين اللي كتباع فالتطبيق'],
   settings: ['الإعدادات', 'كلمة السر، الروابط، والنسخ الاحتياطي'],
 };
@@ -1579,6 +1626,7 @@ function setView(view, updateHash = true) {
   $$('.side-nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#view-title').textContent = VIEW_META[view][0];
   $('#view-sub').textContent = VIEW_META[view][1];
+  if (view === 'reports') loadReports();
   if (updateHash) history.replaceState(null, '', '#' + view);
   closeSidebar();
 }
@@ -1719,6 +1767,20 @@ function bindEvents() {
   });
 
   $('#application-form').addEventListener('submit', onSubmitApplication);
+
+  $('#reports-list')?.addEventListener('click', async (e) => {
+    const delPost = e.target.closest('[data-report-del-post]');
+    const dismiss = e.target.closest('[data-report-dismiss]');
+    if (!delPost && !dismiss) return;
+    try {
+      if (delPost) await api('/api/admin/posts/' + delPost.dataset.reportDelPost, { method: 'DELETE' });
+      else await api('/api/admin/post-reports/' + dismiss.dataset.reportDismiss, { method: 'DELETE' });
+      toast(delPost ? 'تحذف المنشور' : 'تجاهلنا التبليغ', 'success');
+      loadReports();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
 
   // المتجر
   $('#add-product-btn')?.addEventListener('click', () => openProductForm(null));

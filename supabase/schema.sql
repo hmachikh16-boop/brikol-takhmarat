@@ -822,6 +822,7 @@ declare
   v_me text;
   v_id uuid;
   v_body text;
+  v_cnt int;
 begin
   select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
   v_body := left(trim(coalesce(p_body, '')), 1000);
@@ -831,6 +832,9 @@ begin
     where f.kind = v_kind and f.status = 'accepted'
       and ((f.requester = v_me and f.addressee = p_to) or (f.requester = p_to and f.addressee = v_me))
   ) then raise exception 'not friends'; end if;
+  select count(*) into v_cnt from public.messages m
+  where m.sender = v_me and m.created_at > now() - interval '1 day';
+  if v_cnt >= 200 then raise exception 'daily limit'; end if;
   insert into public.messages (kind, sender, recipient, body)
   values (v_kind, v_me, p_to, v_body)
   returning id into v_id;
@@ -1112,10 +1116,14 @@ declare
   v_id uuid;
   v_body text;
   v_owner text;
+  v_cnt int;
 begin
   select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
   v_body := left(trim(coalesce(p_body, '')), 600);
   if length(v_body) < 1 then raise exception 'empty comment'; end if;
+  select count(*) into v_cnt from public.post_comments c
+  where c.viewer_ref = v_me and c.created_at > now() - interval '1 day';
+  if v_cnt >= 100 then raise exception 'daily limit'; end if;
   insert into public.post_comments (post_id, viewer_ref, user_name, body)
   values (p_post, v_me, public._actor_name(v_kind, v_me), v_body)
   returning id into v_id;
@@ -1394,6 +1402,28 @@ grant execute on function public.post_create(text, text, text, text[], text, tex
 grant execute on function public.feed_list(text, integer, timestamptz, text, text, boolean) to anon;
 grant execute on function public.post_like(text, uuid, text) to anon;
 grant execute on function public.post_report(text, uuid, text) to anon;
+
+-- حذف المنشور ديالي
+create or replace function public.post_delete(p_device text, p_post uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_owner text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  select p.artisan_id into v_owner from public.posts p where p.id = p_post;
+  if v_owner is null or v_owner <> v_me then return false; end if;
+  delete from public.posts where id = p_post;
+  return true;
+end;
+$$;
+
+grant execute on function public.post_delete(text, uuid) to anon;
 
 -- إحصائيات بروفيل الحرفي (متابعين / منشورات / إعجابات / مشاهدات)
 create or replace function public.artisan_stats(p_device text, p_artisan text)

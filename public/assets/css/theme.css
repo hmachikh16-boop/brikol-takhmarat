@@ -1706,6 +1706,19 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   padding: 2px;
 }
 
+#user-avatar-modal .field {
+  margin-bottom: 12px;
+}
+
+#user-avatar-modal .gender-step {
+  margin-top: 8px;
+}
+
+.messages-card {
+  max-height: min(80vh, 720px);
+  overflow-y: auto;
+}
+
 .join-cta {
   position: relative;
   overflow: hidden;
@@ -3201,8 +3214,7 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 }
 
 /* اختيار المدينة المتدرج */
-.city-cascade {
-  display: grid;
+.city-cascade {  display: grid;
   grid-template-columns: 1fr;
   gap: 6px;
 }
@@ -3659,6 +3671,52 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   font-weight: 700;
   color: #9AA1A9;
   margin-inline-start: 4px;
+}
+
+/* بانر تنبيه السحابة */
+.schema-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  background: #FFF1E5;
+  color: #8A4B00;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-bottom: 1px solid #FFE2C7;
+}
+
+.schema-banner span {
+  flex: 1;
+}
+
+.schema-banner button {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 122, 0, 0.15);
+  color: #B45600;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+}
+
+/* حذف المنشور ديالك */
+.post-del {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #F2F4F7;
+  color: #7A7A7A;
+}
+
+.post-del:hover {
+  background: #FDF0EF;
+  color: #B42318;
 }
 
 /* ---------------- الدردشة ---------------- */

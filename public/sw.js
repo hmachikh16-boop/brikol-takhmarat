@@ -1,6 +1,6 @@
 'use strict';
 
-/* بريكول تخمارت — Service Worker (PWA) */
+/* حرفي — Service Worker (PWA) */
 
 const CACHE = 'bricol-takhmart-1.0.3';
 

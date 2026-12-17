@@ -26,7 +26,7 @@ const BADGES = [
   { key: 'top_rated', label: 'الأعلى تقييماً', emoji: '🏆', icon: 'assets/icons/badges/top_rated.svg', desc: 'للحرفيين اللي عندهم أعلى المعدلات.' },
   { key: 'fast', label: 'سريع الاستجابة', emoji: '⚡', icon: 'assets/icons/badges/fast.svg', desc: 'للحرفي اللي يرد بسرعة على الطلبات.' },
   { key: 'professional', label: 'احترافي', emoji: '💼', icon: 'assets/icons/badges/professional.svg', desc: 'للخدمة النظيفة والاحترافية.' },
-  { key: 'loyal', label: 'حرفي نشط', emoji: '🔥', icon: 'assets/icons/badges/loyal.svg', desc: 'للحرفي النشط دايماً في بريكول تخمارت.' },
+  { key: 'loyal', label: 'حرفي نشط', emoji: '🔥', icon: 'assets/icons/badges/loyal.svg', desc: 'للحرفي النشط دايماً في حرفي.' },
   { key: 'quality', label: 'جودة عالية', emoji: '💎', icon: 'assets/icons/badges/quality.svg', desc: 'لجودة الخدمة العالية اللي يرضى بها الناس.' },
 ];
 

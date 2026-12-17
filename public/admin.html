@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>لوحة التحكم — بريكول تخمارت</title>
+  <title>لوحة التحكم — حرفي</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1E3A5F">
   <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
@@ -36,7 +36,7 @@
           <path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
         </svg>
       </div>
-      <h1>لوحة <span class="grad-text">بريكول تخمارت</span></h1>
+      <h1>لوحة <span class="grad-text">حرفي</span></h1>
       <p class="login-sub">فضاء المسؤولين — دخول آمن</p>
 
       <label class="glass-field">
@@ -67,7 +67,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 64 64" width="34" height="34"><rect width="64" height="64" rx="16" fill="#FF7A00"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
         </span>
-        <span class="side-brand-text"><strong>بريكول تخمارت</strong><small>لوحة التحكم</small></span>
+        <span class="side-brand-text"><strong>حرفي</strong><small>لوحة التحكم</small></span>
         <button class="icon-btn side-close" id="side-close" type="button" aria-label="سد القائمة">✕</button>
       </div>
 
@@ -97,6 +97,11 @@
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
           طلبات الحرفيين
           <span class="nav-badge hidden" id="nav-badge-applications"></span>
+        </button>
+        <button type="button" data-view="reports">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg>
+          التبليغات
+          <span class="nav-badge hidden" id="nav-badge-reports"></span>
         </button>
         <button type="button" data-view="store">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -130,7 +135,7 @@
         </button>
         <div class="topbar-title">
           <h1 id="view-title">نظرة عامة</h1>
-          <span id="view-sub">كلشي على بريكول تخمارت فصفحة وحدة</span>
+          <span id="view-sub">كلشي على حرفي فصفحة وحدة</span>
         </div>
         <div class="topbar-actions">
           <span class="live-dot" title="السيرفر شغال"></span>
@@ -239,6 +244,15 @@
           </div>
         </section>
 
+        <!-- ============ التبليغات ============ -->
+        <section class="view hidden" id="view-reports">
+          <div class="requests-list" id="reports-list"></div>
+          <div class="table-empty glass hidden" id="reports-empty">
+            <span>🚩</span>
+            <p>ما كاين حتى تبليغ.</p>
+          </div>
+        </section>
+
         <!-- ============ المتجر ============ -->
         <section class="view hidden" id="view-store">
           <div class="panel glass offers-panel hidden" id="product-offers-panel">
@@ -319,7 +333,7 @@
               <div class="settings-block">
                 <h3>معلومات</h3>
                 <ul class="info-list">
-                  <li><span>الاسم</span><b>بريكول تخمارت</b></li>
+                  <li><span>الاسم</span><b>حرفي</b></li>
                   <li><span>النسخة</span><b>1.0.0</b></li>
                   <li><span>التخزين</span><b>SQLite محلي</b></li>
                 </ul>

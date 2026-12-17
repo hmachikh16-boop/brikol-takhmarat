@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * بريكول تخمارت — سيرفر محلي بدون أي مكتبات خارجية.
+ * حرفي — سيرفر محلي بدون أي مكتبات خارجية.
  * Node.js + node:sqlite + node:http فقط.
  */
 
@@ -233,6 +233,24 @@ try {
 try {
   db.exec("ALTER TABLE applications ADD COLUMN avatar TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
+
+// نسخ احتياطي ديال القاعدة (كيحتفظ بآخر 7 نسخ)
+function backupDatabase() {
+  try {
+    const dir = path.join(DATA_DIR, 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const out = path.join(dir, `bricol-${stamp}.db`);
+    db.exec(`VACUUM INTO '${out.replace(/'/g, "''")}'`);
+    const files = fs.readdirSync(dir).filter((f) => f.startsWith('bricol-') && f.endsWith('.db')).sort();
+    while (files.length > 7) fs.rmSync(path.join(dir, files.shift()));
+    console.log('[backup]', out);
+  } catch (err) {
+    console.error('[backup]', err.message);
+  }
+}
+backupDatabase();
+setInterval(backupDatabase, 24 * 60 * 60 * 1000).unref();
 
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
@@ -544,9 +562,9 @@ function route(method, pattern, handler, opts = {}) {
 // ---- عام ----
 route('GET', /^\/api\/meta$/, async (req, res) => {
   sendJson(res, 200, {
-    name: 'بريكول تخمارت',
+    name: 'حرفي',
     tagline: 'الحرفي اللي قريب منك',
-    about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة: البناء، الكهرباء، السباكة، الصباغة، النجارة، البلاط، التكييف... كلشي اللي تحتاجو الدار والحي. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
+    about: 'حرفي هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة: البناء، الكهرباء، السباكة، الصباغة، النجارة، البلاط، التكييف... كلشي اللي تحتاجو الدار والحي. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
     specialties: SPECIALTIES,
     cities: COMMUNES,
     wilayas: WILAYAS,
@@ -565,7 +583,7 @@ route('GET', /^\/api\/version$/, async (req, res) => {
     apk = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'downloads', 'version.json'), 'utf8'));
   } catch { /* ما كاين حتى ملف ديال النسخة */ }
   sendJson(res, 200, {
-    app: 'بريكول تخمارت',
+    app: 'حرفي',
     version: APP_VERSION,
     apkVersion: apk.apkVersion || APP_VERSION,
     apkUrl: apk.apkUrl || '/downloads/bricol-takhmart.apk',
@@ -1002,6 +1020,41 @@ route('DELETE', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
+// ---- التبليغات على المنشورات (من السحابة) ----
+route('GET', /^\/api\/admin\/post-reports$/, async (req, res) => {
+  try {
+    const rows = await cloudFetch('post_reports?select=*,posts(id,body,image_url,artisan_id,created_at)&order=created_at.desc&limit=100');
+    const names = new Map(stmt.allArtisans.all().map((a) => [a.id, a.name]));
+    const reports = (rows || []).map((r) => ({
+      id: r.id,
+      post_id: r.post_id,
+      reason: r.reason,
+      created_at: r.created_at,
+      post: r.posts || null,
+      artisan_name: r.posts ? (names.get(r.posts.artisan_id) || '') : '',
+    }));
+    sendJson(res, 200, { reports });
+  } catch (err) {
+    sendJson(res, 200, { reports: [], error: err.message });
+  }
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/post-reports\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  try {
+    await cloudFetch(`post_reports?id=eq.${params[0]}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  } catch { /* ignore */ }
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
+route('DELETE', /^\/api\/admin\/posts\/([0-9a-fA-F-]{8,64})$/, async (req, res, url, params) => {
+  try {
+    await cloudFetch(`posts?id=eq.${params[0]}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  } catch (err) {
+    return sendError(res, 502, 'ما قدرناش نحذفو المنشور', { details: err.message });
+  }
+  sendJson(res, 200, { ok: true });
+}, { auth: true });
+
 // ---- الشكاوي ----
 route('GET', /^\/api\/admin\/complaints$/, async (req, res) => {
   const complaints = db.prepare('SELECT * FROM complaints ORDER BY created_at DESC').all();
@@ -1363,7 +1416,7 @@ route('POST', /^\/api\/admin\/password$/, async (req, res) => {
 
 route('GET', /^\/api\/admin\/export$/, async (req, res) => {
   const payload = {
-    app: 'بريكول تخمارت',
+    app: 'حرفي',
     exportedAt: nowIso(),
     artisans: stmt.allArtisans.all(),
     requests: stmt.requests.all(),
@@ -1393,9 +1446,9 @@ function buildPublicData() {
   return {
     generatedAt: nowIso(),
     meta: {
-      name: 'بريكول تخمارت',
+      name: 'حرفي',
       tagline: 'الحرفي اللي قريب منك',
-      about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
+      about: 'حرفي هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
       specialties: SPECIALTIES,
       badges: BADGES,
       wilayas: WILAYAS,

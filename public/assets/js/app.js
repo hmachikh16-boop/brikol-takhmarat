@@ -1,6 +1,6 @@
 'use strict';
 
-/* بريكول تخمارت — واجهة الناس */
+/* حرفي — واجهة الناس */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -753,7 +753,7 @@ function lockImg() {
 
 // شنو خاص باش تربح كل امتياز + تقدّم محسوب من داتا الحرفي
 const BADGE_HINTS = {
-  trusted: { hint: 'اطلب التوثيق من إدارة بريكول تخمارت.' },
+  trusted: { hint: 'اطلب التوثيق من إدارة حرفي.' },
   top_rated: { hint: 'وصل لمعدل 4.5 على الأقل مع 5 تقييمات.' },
   fast: { hint: 'رد بسرعة على 10 طلبات خدمة.' },
   professional: { hint: 'انشر 3 صور لأعمالك.' },
@@ -981,7 +981,7 @@ async function collectNotifications() {
   const app = myApplication();
   if (app) {
     const st = app.status === 'approved'
-      ? { ico: '✅', title: 'طلبك تقبل', text: 'ولّيت حرفي فبريكول تخمارت. البروفيل ديالك جاهز.' }
+      ? { ico: '✅', title: 'طلبك تقبل', text: 'ولّيت حرفي معانا. البروفيل ديالك جاهز.' }
       : app.status === 'rejected'
         ? { ico: '⚠️', title: 'طلبك ما تقبلش', text: 'تقدر تعاود ترسلو بمعلومات أحسن من شاشة «حرفي».' }
         : { ico: '⏳', title: 'طلبك قيد المراجعة', text: 'الإدارة كتراجع طلب التسجيل ديالك.' };
@@ -1076,6 +1076,20 @@ async function refreshNotifDot() {
     updateNotifDot((await collectNotifications()).length > 0);
   } catch { /* ignore */ }
 }
+
+// تنبيه إلا السحابة مازال ما فيها الدوال الجديدة
+async function checkCloudSchema() {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) return;
+  try {
+    if (sessionStorage.getItem('bricol_schema_warned') === 'off') return;
+  } catch { /* ignore */ }
+  try {
+    await cloudRpc('friend_online', { p_ref: '__check__' });
+  } catch (err) {
+    if (/ 404\b/.test(String(err.message))) $('#schema-banner')?.classList.remove('hidden');
+  }
+}
+
 
 // ---------------------------------------------------------------------------
 // الأصدقاء والدردشة
@@ -1423,9 +1437,9 @@ async function copyFriendCode() {
 async function shareFriendCode() {
   const code = ($('#friend-code')?.textContent || '').trim();
   if (!code || code === '—') return;
-  const text = `كود الصداقة ديالي فبريكول تخمارت: ${code}`;
+  const text = `كود الصداقة ديالي ف تطبيق حرفي: ${code}`;
   if (navigator.share) {
-    try { await navigator.share({ title: 'بريكول تخمارت', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'حرفي', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
   }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
@@ -1443,6 +1457,7 @@ const ICO_SHARE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" s
 
 const ICO_LINK = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
 const ICO_POST = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>';
+const ICO_TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
 
 const REACTIONS = { love: '❤️', like: '👍', fire: '🔥' };
 const REACTION_LABELS = { love: 'إعجاب', like: 'مزيان', fire: 'نار' };
@@ -1464,6 +1479,24 @@ function postGalleryHtml(p) {
   if (!imgs.length) return '';
   if (imgs.length === 1) return `<div class="post-image"><img src="${esc(imgs[0])}" alt="" loading="lazy"></div>`;
   return `<div class="post-gallery count-${imgs.length}">${imgs.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`;
+}
+
+// عرض الصورة بحجم كامل
+function openImageLightbox(url) {
+  let lb = $('#work-lightbox');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'work-lightbox';
+    lb.className = 'work-lightbox';
+    lb.innerHTML = '<button class="wl-close" type="button" aria-label="إغلاق">×</button><img alt="">';
+    document.body.appendChild(lb);
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.classList.contains('wl-close')) lb.classList.remove('open');
+    });
+  }
+  const img = lb.querySelector('img');
+  if (img) img.src = url;
+  lb.classList.add('open');
 }
 
 function skeletonPosts(n) {
@@ -1488,10 +1521,11 @@ function postCardHtml(p, myId) {
           <strong>${esc(p.name || 'حرفي')}</strong>
           <small>${esc(p.specialty || '')} · ${relTime(p.created_at)}</small>
         </div>
-        ${mine ? '' : `
-          <button class="follow-btn ${p.following ? 'on' : ''}" type="button" data-follow="${esc(p.artisan_id)}">
-            ${p.following ? '✓ متابع' : '+ متابعة'}
-          </button>`}
+        ${mine
+          ? `<button class="post-del" type="button" data-del-post="${id}" aria-label="حذف المنشور">${ICO_TRASH}</button>`
+          : `<button class="follow-btn ${p.following ? 'on' : ''}" type="button" data-follow="${esc(p.artisan_id)}">
+              ${p.following ? '✓ متابع' : '+ متابعة'}
+            </button>`}
       </header>
       ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
       ${postGalleryHtml(p)}
@@ -1702,9 +1736,9 @@ async function toggleFollow(btn) {
 }
 
 async function sharePost(btn) {
-  const text = `🔨 ${btn.dataset.name || 'حرفي'} فبريكول تخمارت${btn.dataset.body ? ':\n' + btn.dataset.body : ''}`;
+  const text = `🔨 ${btn.dataset.name || 'حرفي'} ف تطبيق حرفي${btn.dataset.body ? ':\n' + btn.dataset.body : ''}`;
   if (navigator.share) {
-    try { await navigator.share({ title: 'بريكول تخمارت', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'حرفي', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
   }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
@@ -2378,7 +2412,7 @@ function openArtisan(id) {
       <div class="profile-stat"><span class="pstat-ic tone-slate">${uiIcon('gauge', 15)}</span><strong>${a.competence}/5</strong><span>الكفاءة</span></div>
       <div class="profile-stat"><span class="pstat-ic tone-amber">${uiIcon('star', 15)}</span><strong>${Number(a.reputation).toFixed(1)}</strong><span>السمعة</span></div>
     </div>
-    <p class="profile-bio">${esc(a.bio || 'هاد الحرفي مسجل في بريكول تخمارت. عيّط عليه باش تعرف أكثر على الخدمات اللي يقدم.')}</p>
+    <p class="profile-bio">${esc(a.bio || 'هاد الحرفي مسجل في حرفي. عيّط عليه باش تعرف أكثر على الخدمات اللي يقدم.')}</p>
 
     ${(() => {
       const works = (state.works || []).filter((w) => w.artisan_id === a.id);
@@ -2426,7 +2460,7 @@ function openArtisan(id) {
       ${uiIcon('alert', 14)} عندك شكوى على هاد الحرفي؟
     </button>
 
-    <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
+    <p class="profile-note">حرفي ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
   renderProfileFriendActions(a);
   $('#profile-follow-btn')?.addEventListener('click', toggleProfileFollow);
@@ -2452,7 +2486,7 @@ function openArtisan(id) {
   $('#rate-wa').addEventListener('click', () => {
     const comment = ($('#rate-comment').value || '').trim();
     const text = [
-      '⭐ تقييم جديد من بريكول تخمارت',
+      '⭐ تقييم جديد من حرفي',
       'الحرفي: ' + a.name,
       'النجوم: ' + (selectedRating ? selectedRating + '/5' : 'بلا نجوم'),
       'التعليق: ' + (comment || 'بلا تعليق'),
@@ -2468,7 +2502,7 @@ function openArtisan(id) {
     openWorks(e.currentTarget.dataset.id, e.currentTarget.dataset.name);
   });
   $('#share-artisan')?.addEventListener('click', async () => {
-    const text = `🔨 ${a.name}${a.specialty ? ' - ' + a.specialty : ''}${a.city ? ' · ' + a.city : ''}\n📞 ${a.phone}\nمن بريكول تخمارت`;
+    const text = `🔨 ${a.name}${a.specialty ? ' - ' + a.specialty : ''}${a.city ? ' · ' + a.city : ''}\n📞 ${a.phone}\nمن حرفي`;
     if (navigator.share) {
       try { await navigator.share({ title: a.name, text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
     }
@@ -2778,7 +2812,7 @@ async function checkApplicationUpdate() {
   saveApplication({ ...app, status: row.status, artisan_id: row.artisan_id || app.artisan_id });
   renderJoin();
   if (!statusChanged) return;
-  if (row.status === 'approved') toast('🎉 تقبل طلبك — ولّيت حرفي فبريكول تخمارت!', 'success', 6000);
+  if (row.status === 'approved') toast('🎉 تقبل طلبك — ولّيت حرفي معانا!', 'success', 6000);
   else if (row.status === 'rejected') toast('للأسف ما تقبلش طلبك. تقدر تعاود من شاشة «حرفي».', 'error', 6000);
   else toast('تبدلت حالة طلبك', 'info', 4000);
 }
@@ -2811,12 +2845,12 @@ function renderJoin() {
   if (!approved) $('#request')?.classList.remove('approved-view');
 
   const meSub = approved
-    ? 'حرفي معتمد فبريكول تخمارت'
+    ? 'حرفي معتمد معانا'
     : app && app.status === 'new'
       ? 'طلبك قيد المراجعة'
       : app && app.status === 'rejected'
         ? 'طلبك مرفوض'
-        : 'مرحبا بيك فبريكول تخمارت';
+        : 'مرحبا بيك معانا';
 
   const ua = userAvatar();
   const mePhoto = (ua && ua.src) || (app && app.avatar) || '';
@@ -2891,7 +2925,7 @@ function renderJoin() {
     $('#artisan-request-service')?.addEventListener('click', () => {
       const digits = String((myArtisan && myArtisan.phone) || '').replace(/[^\d]/g, '').replace(/^0/, '213');
       if (!digits) return toast('ما كاينش رقم واتساب لهاد الحرفي', 'error');
-      const msg = 'السلام عليكم، بغيت نطلب خدمتكم عبر بريكول تخمارت.';
+      const msg = 'السلام عليكم، بغيت نطلب خدمتكم عبر حرفي.';
       window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg), '_blank');
     });
 
@@ -2912,10 +2946,10 @@ function renderJoin() {
 
     $('#join-view-profile')?.addEventListener('click', () => openArtisan(artisanId));
     $('#artisan-share')?.addEventListener('click', async () => {
-      const text = `🔨 ${myArtisan ? myArtisan.name : (userName() || 'حرفي')}${myArtisan ? ' - ' + myArtisan.specialty : ''}${myArtisan && myArtisan.city ? ' - ' + myArtisan.city : ''}\nمن بريكول تخمارت`;
+      const text = `🔨 ${myArtisan ? myArtisan.name : (userName() || 'حرفي')}${myArtisan ? ' - ' + myArtisan.specialty : ''}${myArtisan && myArtisan.city ? ' - ' + myArtisan.city : ''}\nمن حرفي`;
       if (navigator.share) {
         try {
-          await navigator.share({ title: 'بريكول تخمارت', text });
+          await navigator.share({ title: 'حرفي', text });
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -3022,7 +3056,7 @@ function renderJoin() {
           <span class="mc-logo">
             <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#FF7A00"/><path d="M18 46 L36 28" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M33 21 L45 33" stroke="#fff" stroke-width="13" stroke-linecap="round"/></svg>
           </span>
-          <span class="mc-brand">بريكول تخمارت</span>
+          <span class="mc-brand">حرفي</span>
           <span class="mc-serial">N° ${serial}</span>
         </div>
         <div class="mc-body">
@@ -3156,7 +3190,7 @@ function renderJoin() {
       <span class="join-cta-art" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
       </span>
-      <h3>${rejected ? 'عاود أرسل طلبك' : 'ولّي حرفي فبريكول تخمارت'}</h3>
+      <h3>${rejected ? 'عاود أرسل طلبك' : 'ولّي حرفي معانا'}</h3>
       <p>${rejected ? 'ما تقبلش الطلب السابق. تقدر تعاود بمعلومات أحسن.' : 'سجل بروفيلك باش الناس فولايتك يلقاوك ويتواصلو معاك مباشرة.'}</p>
       <ul class="join-benefits">
         <li><span>✓</span> بروفيل بالاسم والحرفة والمدينة</li>
@@ -3244,9 +3278,19 @@ async function saveAvatarChoice() {
 function openUserAvatarPicker() {
   $('#gender-step')?.classList.remove('hidden');
   $('#gender-picker')?.classList.add('hidden');
-  $('#gender-actions')?.classList.add('hidden');
+  const nameInput = $('#user-name-input');
+  if (nameInput) nameInput.value = userName() || '';
+  const current = userAvatar();
   const value = $('#user-avatar-value');
-  if (value) value.value = '';
+  if (value) value.value = current ? current.src : '';
+  // إلا كانت عندو صورة، نبانو الصور ديال نوعها مباشرة
+  if (current && current.src) {
+    showGenderPicker(current.gender || (String(current.src).includes('/women/') ? 'women' : 'men'));
+    const selected = $$('#user-avatar-picker .avatar-choice').find((b) => b.dataset.avatar === current.src);
+    if (selected) selected.click();
+  }
+  const place = $('#user-place');
+  if (place) place.innerHTML = cityCascadeHtml(myPlaceCity());
   openModal('user-avatar-modal');
 }
 
@@ -3270,13 +3314,50 @@ function showGenderPicker(gender) {
 }
 
 function saveUserAvatar() {
+  const name = ($('#user-name-input')?.value || '').trim();
   const src = $('#user-avatar-value')?.value || '';
-  if (!src) return toast('اختار صورة', 'error');
   const gender = $('#user-avatar-picker')?.dataset.gender || 'men';
-  writeJson(USER_AVATAR_KEY, { src, gender });
+  const city = $('#user-place .cascade-value')?.value || '';
+  if (name.length >= 2) setUserName(name);
+  if (src) writeJson(USER_AVATAR_KEY, { src, gender });
+  if (city) friendsProfile.city = city;
+  if (CLOUD && CLOUD.url && CLOUD.key) {
+    const push = async () => {
+      if (city) await cloudRpc('set_my_place', { p_device: deviceId(), p_city: city });
+      await cloudRpc('friend_register', { p_device: deviceId(), p_name: name || userName() || 'مستخدم', p_avatar: src || (userAvatar() && userAvatar().src) || '' });
+    };
+    push().catch(() => {});
+  }
   closeModal($('#user-avatar-modal'));
   renderJoin();
-  toast('تبدلت صورة البروفيل ✅', 'success');
+  toast('تسجلت المعلومات ✅', 'success');
+}
+
+// نافذة الرسائل (الدردشات)
+async function openMessages() {
+  openModal('messages-modal');
+  const box = $('#messages-list');
+  if (!box) return;
+  box.innerHTML = '<p class="friends-note">راه يجيب...</p>';
+  try {
+    const rows = await cloudRpc('my_friends', { p_device: deviceId() });
+    const list = Array.isArray(rows) ? rows : [];
+    box.innerHTML = list.length
+      ? list.map((fr) => `
+        <div class="friend-row">
+          <button class="friend-main" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
+            <span class="avatar-wrap">${friendPhoto(fr)}${fr.online ? '<span class="online-dot" title="متصل دابا"></span>' : ''}</span>
+            <span class="friend-row-body">
+              <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
+              <small>${esc(fr.last_message || fr.specialty || 'بدا الدردشة')}</small>
+            </span>
+            <span class="friend-row-time">${fr.last_at ? relTime(fr.last_at) : ''}</span>
+          </button>
+        </div>`).join('')
+      : '<p class="friends-note">ما عندك حتى صديق بعد. زيد صديق من تبويب «أصدقاء».</p>';
+  } catch {
+    box.innerHTML = '<p class="friends-note">ما قدرناش نحمّلو الرسائل. تحقق من الإنترنت.</p>';
+  }
 }
 
 // شهادة الحرفي
@@ -3300,7 +3381,7 @@ function openCertificate() {
   if (box) {
     box.innerHTML = `
       <div class="cert-card">
-        <span class="cert-brand">بريكول تخمارت</span>
+        <span class="cert-brand">حرفي</span>
         <span class="cert-title">شهادة حرفي معتمد</span>
         <span class="cert-name">${esc(data.name)}</span>
         <span class="cert-spec">${esc(data.specialty)}${data.city ? ' · ' + esc(data.city) : ''}</span>
@@ -3331,7 +3412,7 @@ function certCanvas(data) {
   x.direction = 'rtl';
   x.fillStyle = '#FF7A00';
   x.font = 'bold 44px "Segoe UI", Tahoma, sans-serif';
-  x.fillText('بريكول تخمارت', 540, 220);
+  x.fillText('حرفي', 540, 220);
   x.fillStyle = '#FFFFFF';
   x.font = 'bold 74px "Segoe UI", Tahoma, sans-serif';
   x.fillText('شهادة حرفي معتمد', 540, 360);
@@ -3373,7 +3454,7 @@ async function shareCert() {
   const file = blob && new File([blob], 'bricol-certificate.png', { type: 'image/png' });
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'شهادة بريكول تخمارت' });
+      await navigator.share({ files: [file], title: 'شهادة حرفي' });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -3785,8 +3866,7 @@ function bindEvents() {
   });
 
   // الإشعارات
-  $('#notif-btn')?.addEventListener('click', openNotifications);
-  $('#notif-list')?.addEventListener('click', async (e) => {
+  $('#notif-btn')?.addEventListener('click', openNotifications);  $('#notif-list')?.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-notif]');
     if (!btn) return;
     const action = btn.dataset.notif;
@@ -3812,6 +3892,18 @@ function bindEvents() {
       setScreen('request');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  });
+
+  // الرسائل من الهيدر
+  $('#header-chat-btn')?.addEventListener('click', openMessages);
+  $('#schema-banner-x')?.addEventListener('click', () => {
+    $('#schema-banner')?.classList.add('hidden');
+    try { sessionStorage.setItem('bricol_schema_warned', 'off'); } catch { /* ignore */ }
+  });  $('#messages-list')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-chat]');
+    if (!row) return;
+    closeModal($('#messages-modal'));
+    openChat(row);
   });
 
   // الأصدقاء والدردشة
@@ -3886,7 +3978,23 @@ function bindEvents() {
     if (removed && removed._url) URL.revokeObjectURL(removed._url);
     renderComposePreviews();
   });
-  $('#news-feed')?.addEventListener('click', (e) => {
+  $('#news-feed')?.addEventListener('click', async (e) => {
+    const img = e.target.closest('.post-image img, .post-gallery img');
+    if (img) return openImageLightbox(img.src);
+    const del = e.target.closest('[data-del-post]');
+    if (del) {
+      const pid = del.dataset.delPost;
+      try {
+        const ok = await cloudRpc('post_delete', { p_device: deviceId(), p_post: pid });
+        if (ok) {
+          del.closest('.post-card')?.remove();
+          toast('تحذف المنشور', 'success');
+        } else {
+          toast('ما قدرناش نحذفو', 'error');
+        }
+      } catch { toast('وقع مشكل', 'error'); }
+      return;
+    }
     const react = e.target.closest('[data-react]');
     if (react) {
       if (react.dataset.mine) { setReaction(react.dataset.react, react.dataset.mine); return; }
@@ -4014,7 +4122,7 @@ function bindEvents() {
       return;
     }
     const text = [
-      '⚠️ شكوى جديدة من بريكول تخمارت',
+      '⚠️ شكوى جديدة من حرفي',
       artisan ? 'الحرفي: ' + artisan : '',
       'الاسم: ' + (name || 'مستخدم'),
       phone ? 'التيليفون: ' + phone : '',
@@ -4144,6 +4252,9 @@ async function init() {
 
   // تحديث الأخبار شبه اللحظي
   startNewsLive();
+
+  // واش السحابة فيها آخر نسخة من SQL؟
+  checkCloudSchema();
 
   updateSyncLabel();
 

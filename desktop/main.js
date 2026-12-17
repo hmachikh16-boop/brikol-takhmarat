@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * بريكول تخمارت — تطبيق الحاسوب (Electron)
+ * حرفي — تطبيق الحاسوب (Electron)
  * كيشعل السيرفر المحلي وكيحل لوحة التحكم فنافذة مستقلة.
  */
 
@@ -69,7 +69,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 640,
     backgroundColor: '#05070f',
-    title: 'بريكول تخمارت — لوحة التحكم',
+    title: 'حرفي — لوحة التحكم',
     icon: path.join(ROOT, 'public', 'assets', 'icons', 'icon-512.png'),
     show: false,
     webPreferences: {
@@ -142,11 +142,11 @@ function buildMenu() {
       label: 'مساعدة',
       submenu: [
         {
-          label: `حول بريكول تخمارت (v${APP_VERSION})`,
+          label: `حول حرفي (v${APP_VERSION})`,
           click: () => dialog.showMessageBox(win, {
             type: 'info',
             title: 'حول التطبيق',
-            message: 'بريكول تخمارت',
+            message: 'حرفي',
             detail: `منصة الحرفيين والخدمات\nالنسخة: ${APP_VERSION}\n\nلوحة التحكم للحاسوب + تطبيق الهاتف\n${BASE}`,
           }),
         },

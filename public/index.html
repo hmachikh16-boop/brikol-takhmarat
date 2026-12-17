@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>بريكول تخمارت — الحرفي اللي قريب منك</title>
-  <meta name="description" content="بريكول تخمارت: منصة الحرفيين والخدمات — بناء، كهرباء، سباكة، صباغة، نجارة، بلاط، تكييف وكل ما تحتاجه الدار.">
+  <title>حرفي — الحرفي اللي قريب منك</title>
+  <meta name="description" content="حرفي: منصة الحرفيين والخدمات — بناء، كهرباء، سباكة، صباغة، نجارة، بلاط، تكييف وكل ما تحتاجه الدار.">
   <meta name="theme-color" content="#1E3A5F">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="بريكول تخمارت">
+  <meta name="apple-mobile-web-app-title" content="حرفي">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
@@ -20,12 +20,12 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="بريكول تخمارت">
+      <a class="brand" href="#top" aria-label="حرفي">
         <span class="brand-logo" aria-hidden="true">
           <img src="assets/icons/brand-mark.svg" alt="" width="40" height="40">
         </span>
         <span class="brand-text">
-          <strong>بريكول تخمارت</strong>
+          <strong>حرفي</strong>
           <small>خدمات الحرفيين</small>
         </span>
       </a>
@@ -33,6 +33,9 @@
         <button class="head-circle" type="button" id="notif-btn" aria-label="الإشعارات">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
           <span class="head-dot hidden" id="head-dot" aria-hidden="true"></span>
+        </button>
+        <button class="head-circle" type="button" id="header-chat-btn" aria-label="الرسائل">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </button>
         <button class="head-circle" type="button" aria-label="الموقع">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -48,6 +51,10 @@
   </header>
 
   <main id="top">
+    <div class="schema-banner hidden" id="schema-banner">
+      <span>⚠️ بعض الميزات الجديدة ما مفعّلاش: الإدارة خاصها تشغّل ملف SQL فـ Supabase.</span>
+      <button type="button" id="schema-banner-x" aria-label="سد">✕</button>
+    </div>
     <section class="home-top container" data-screen="home">
       <div class="home-top-bar">
         <div class="hero-loc">
@@ -333,9 +340,9 @@
 
     <section class="container section" id="about" data-screen="home">
       <div class="about-card">
-        <h2>على بريكول تخمارت</h2>
+        <h2>على حرفي</h2>
         <p id="about-text">
-          بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي،
+          حرفي هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي،
           شوف سمعتو وكفاءتو وخبرتو، وعيّط عليه مباشرة.
         </p>
         <ul class="about-points">
@@ -371,9 +378,9 @@
         <span class="brand-logo" aria-hidden="true">
           <img src="assets/icons/icon-192.png" alt="" width="28" height="28">
         </span>
-        <span class="brand-text"><strong>بريكول تخمارت</strong><small>الحرفي اللي قريب منك</small></span>
+        <span class="brand-text"><strong>حرفي</strong><small>الحرفي اللي قريب منك</small></span>
       </div>
-      <p>© <span id="year"></span> بريكول تخمارت — كل الحقوق محفوظة</p>
+      <p>© <span id="year"></span> حرفي — كل الحقوق محفوظة</p>
       <a class="admin-link" href="/admin">دخول لوحة التحكم</a>
     </div>
   </footer>
@@ -547,7 +554,23 @@
     </div>
   </div>
 
-  <!-- نافذة صورة المستخدم: رجل / امرأة -->
+  <!-- نافذة الرسائل -->
+  <div class="modal" id="messages-modal" role="dialog" aria-modal="true" aria-labelledby="messages-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card messages-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">💬</span>
+        <div>
+          <h3 id="messages-title">الرسائل</h3>
+          <p>الدردشات ديالك مع الأصدقاء.</p>
+        </div>
+      </div>
+      <div class="friends-list" id="messages-list"></div>
+    </div>
+  </div>
+
+  <!-- نافذة المعلومات الشخصية -->
   <div class="modal" id="user-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="user-avatar-title">
     <div class="modal-backdrop" data-close></div>
     <div class="modal-card">
@@ -555,24 +578,35 @@
       <div class="modal-head">
         <span class="modal-emoji" aria-hidden="true">🙋</span>
         <div>
-          <h3 id="user-avatar-title">صورة البروفيل</h3>
-          <p>اختار رجل ولا امرأة باش تبان الصور المناسبة.</p>
+          <h3 id="user-avatar-title">معلوماتك الشخصية</h3>
+          <p>الاسم، الصورة، والبلاصة.</p>
         </div>
       </div>
-      <div class="gender-step" id="gender-step">
-        <button class="gender-btn" type="button" data-pick-gender="men"><span aria-hidden="true">👨</span> رجل</button>
-        <button class="gender-btn" type="button" data-pick-gender="women"><span aria-hidden="true">👩</span> امرأة</button>
-      </div>
-      <div class="gender-picker hidden" id="gender-picker">
-        <div class="gender-picker-head">
-          <button class="text-btn" type="button" id="gender-back">‹ بدّل النوع</button>
-          <span id="gender-label"></span>
+      <label class="field">
+        <span>الاسم</span>
+        <input id="user-name-input" maxlength="60" placeholder="سميتك">
+      </label>
+      <div class="field">
+        <span>الصورة</span>
+        <div class="gender-step" id="gender-step">
+          <button class="gender-btn" type="button" data-pick-gender="men"><span aria-hidden="true">👨</span> رجل</button>
+          <button class="gender-btn" type="button" data-pick-gender="women"><span aria-hidden="true">👩</span> امرأة</button>
         </div>
-        <div class="avatar-picker" id="user-avatar-picker" role="radiogroup" aria-label="اختار صورة"></div>
+        <div class="gender-picker hidden" id="gender-picker">
+          <div class="gender-picker-head">
+            <button class="text-btn" type="button" id="gender-back">‹ بدّل النوع</button>
+            <span id="gender-label"></span>
+          </div>
+          <div class="avatar-picker" id="user-avatar-picker" role="radiogroup" aria-label="اختار صورة"></div>
+        </div>
+        <input type="hidden" id="user-avatar-value" class="avatar-value">
       </div>
-      <input type="hidden" id="user-avatar-value" class="avatar-value">
-      <div class="form-actions hidden" id="gender-actions">
-        <button class="btn btn-primary" type="button" id="user-avatar-save">حفظ الصورة</button>
+      <div class="field">
+        <span>بلاصتك (باش نقترحو ليك أصدقاء من نفس المنطقة)</span>
+        <div id="user-place"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="user-avatar-save">حفظ</button>
         <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
       </div>
     </div>
