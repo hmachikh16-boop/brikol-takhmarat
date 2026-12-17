@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T21:25:25.950Z",
+  "generatedAt": "2026-12-17T21:25:50.988Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -4877,6 +4877,27 @@
       "avatar": "assets/avatars/av-06.jpg",
       "created_at": "2026-12-17T21:22:18.532Z",
       "updated_at": "2026-12-17T21:22:18.532Z"
+    },
+    {
+      "id": "c7078914-9275-4a95-90c2-4010b796f9ca",
+      "name": "حوسين",
+      "phone": "0666003037",
+      "specialty": "الصباغة",
+      "city": "تخمارت",
+      "neighborhood": "حي العقبة",
+      "experience": 6,
+      "competence": 3,
+      "reputation": 0,
+      "reviews": 0,
+      "status": "available",
+      "verified": 0,
+      "featured": 0,
+      "badges": "",
+      "can_sell": 0,
+      "bio": "",
+      "avatar": "assets/avatars/av-08.jpg",
+      "created_at": "2026-12-17T21:25:37.391Z",
+      "updated_at": "2026-12-17T21:25:37.391Z"
     }
   ],
   "products": [
