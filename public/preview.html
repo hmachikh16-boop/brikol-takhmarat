@@ -80,15 +80,6 @@
     <iframe src="/" title="بريكول تخمارت"></iframe>
   </div>
   <div class="hint">جرّب: الشريط السفلي، البحث، اضغط على حرفي، النوافذ المنزلقة…</div>
-  <script>
-    // نصغرو التيليفون باش يدخل فالشاشة بلا ما نبدلو المقاس المنطقي (390×844)
-    function fit() {
-      var phone = document.querySelector('.phone');
-      var avail = window.innerHeight - 130;
-      phone.style.zoom = Math.min(1, avail / 844);
-    }
-    window.addEventListener('resize', fit);
-    fit();
-  </script>
+  <script src="assets/js/preview-fit.js"></script>
 </body>
 </html>

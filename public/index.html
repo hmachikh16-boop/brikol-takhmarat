@@ -107,14 +107,37 @@
       </div>
     </section>
 
-    <section class="container section" id="services" data-screen="services">
+    <section class="container section services-screen" id="services" data-screen="services">
       <div class="section-head">
         <div>
           <h2>كل الخدمات</h2>
           <p>اختار الخدمة وحوس على الحرفي المناسب</p>
         </div>
+        <span class="result-count" id="services-count"></span>
       </div>
-      <div class="specialty-grid" id="specialty-grid"></div>
+
+      <div class="services-search">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="service-search" type="search" placeholder="حوس على خدمة..." aria-label="البحث فالخدمات" autocomplete="off">
+      </div>
+
+      <div class="services-group" id="services-top-group">
+        <h3 class="services-subtitle">الأكثر طلباً</h3>
+        <div class="specialty-grid" id="specialty-top"></div>
+      </div>
+
+      <div class="services-group">
+        <h3 class="services-subtitle">كل الخدمات</h3>
+        <div class="specialty-grid" id="specialty-grid"></div>
+      </div>
+
+      <div class="services-cta">
+        <div>
+          <strong>ما لقيتش خدمتك؟</strong>
+          <small>وصف لينا واش تحتاج وحنا نلقاو ليك حرفي.</small>
+        </div>
+        <button class="btn btn-primary" type="button" id="services-request-btn">اطلب خدمة</button>
+      </div>
     </section>
 
     <section class="container section" id="store" data-screen="store">

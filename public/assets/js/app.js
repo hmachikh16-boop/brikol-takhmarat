@@ -721,7 +721,6 @@ function setScreen(name) {
   try { history.replaceState(null, '', '#' + name); } catch { /* ignore */ }
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'request') renderJoin();
-  if (name === 'services') startMarquee($('#specialty-grid'), 24);
   if (name === 'store') renderStore();
 }
 
@@ -741,29 +740,45 @@ function renderPending() {
 // ---------------------------------------------------------------------------
 // العرض
 // ---------------------------------------------------------------------------
+function specialtyCardHtml(s, count) {
+  return `
+    <button type="button" class="specialty-card ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">
+      <span class="specialty-emoji" aria-hidden="true">${s.icon ? `<img class="cat-img" src="${esc(s.icon)}" alt="" loading="lazy">` : s.emoji}</span>
+      <strong>${esc(s.label)}</strong>
+      <small>${count ? count + ' حرفي' : 'قريباً'}</small>
+    </button>`;
+}
+
 function renderSpecialties() {
   const counts = {};
   state.artisans.forEach((a) => { counts[a.specialty] = (counts[a.specialty] || 0) + 1; });
 
-  $('#specialty-grid').innerHTML = state.specialties.map((s) => {
-    const count = counts[s.label] || 0;
-    return `
-      <button type="button" class="specialty-card ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">
-        <span class="specialty-emoji" aria-hidden="true">${s.icon ? `<img class="cat-img" src="${esc(s.icon)}" alt="" loading="lazy">` : s.emoji}</span>
-        <strong>${esc(s.label)}</strong>
-        <small>${count ? count + ' حرفي' : 'قريباً'}</small>
-      </button>`;
-  }).join('');
+  // البحث داخل الخدمات
+  const searchEl = $('#service-search');
+  const query = normalizeText(searchEl ? searchEl.value : '');
+  const matches = state.specialties.filter((s) => !query || normalizeText(s.label).includes(query));
 
   const grid = $('#specialty-grid');
-  if (isMobile()) {
-    // فالتليفون: بطاقات كبار كيدورو بحال الرئيسية
-    grid.classList.add('marquee');
-    grid.innerHTML += grid.innerHTML;
-    startMarquee(grid, 24);
-  } else {
+  if (grid) {
     grid.classList.remove('marquee');
+    grid.innerHTML = matches.map((s) => specialtyCardHtml(s, counts[s.label] || 0)).join('');
   }
+
+  // الأكثر طلباً (أول 4 حسب عدد الحرفيين)
+  const top = $('#specialty-top');
+  const topGroup = $('#services-top-group');
+  if (top && topGroup) {
+    const topRows = state.specialties
+      .filter((s) => counts[s.label])
+      .sort((a, b) => counts[b.label] - counts[a.label])
+      .slice(0, 4)
+      .filter((s) => !query || normalizeText(s.label).includes(query));
+    top.innerHTML = topRows.map((s) => specialtyCardHtml(s, counts[s.label] || 0)).join('');
+    topGroup.classList.toggle('hidden', !topRows.length);
+  }
+
+  const countEl = $('#services-count');
+  if (countEl) countEl.textContent = matches.length ? matches.length + ' خدمة' : '';
 
   const allIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
   const chip = (label, icon, active) => `<button type="button" class="chip ${active ? 'active' : ''}" data-specialty="${esc(label)}"><span class="chip-ico">${icon}</span><span class="chip-label">${esc(label || 'الكل')}</span></button>`;
@@ -827,28 +842,27 @@ function renderArtisans() {
           <div class="artisan-name">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</div>
           <div class="artisan-meta">
             <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
-            ${a.city ? `<span>${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
-          </div>
-          <div class="stars-row">
-            ${starsHtml(a.reputation)}
-            <span class="rating-num">${Number(a.reputation).toFixed(1)}</span>
-            <span class="reviews-count">(${a.reviews})</span>
+            ${a.city ? `<span>${uiIcon('pin', 11)} ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
           </div>
         </div>
         ${statusHtml(a.status)}
       </div>
-      <div class="artisan-tags">
-        <span class="tag">كفاءة ${a.competence}/5</span>
-        <span class="tag grey">${a.experience} عام خبرة</span>
+      <div class="artisan-stats">
+        <span class="stars-row">
+          ${starsHtml(a.reputation)}
+          <span class="rating-num">${Number(a.reputation).toFixed(1)}</span>
+          <span class="reviews-count">(${a.reviews} تقييم)</span>
+        </span>
+        <span class="artisan-fact">${a.experience} عام خبرة</span>
+        <span class="artisan-fact">كفاءة ${a.competence}/5</span>
       </div>
       <div class="artisan-actions">
         <a class="btn-call" href="${esc(telHref(a.phone))}" aria-label="اتصل ب ${esc(a.name)}">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
           عيّط دروك
         </a>
         <a class="btn-wa" href="${esc(waHref(a.phone))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(a.name)}">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
-          واتساب
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
         </a>
       </div>
     </article>`).join('');
@@ -2220,6 +2234,9 @@ function bindEvents() {
     searchInput.focus();
   });
 
+  // البحث داخل واجهة الخدمات
+  $('#service-search')?.addEventListener('input', renderSpecialties);
+
   $('#city-filter').addEventListener('change', (e) => {
     state.city = e.target.value;
     renderArtisans();
@@ -2260,7 +2277,7 @@ function bindEvents() {
     }
   });
 
-  ['#header-request-btn', '#cta-request-btn', '#empty-request-btn'].forEach((sel) => {
+  ['#header-request-btn', '#cta-request-btn', '#empty-request-btn', '#services-request-btn'].forEach((sel) => {
     const el = $(sel);
     if (el) el.addEventListener('click', () => openRequest(''));
   });
