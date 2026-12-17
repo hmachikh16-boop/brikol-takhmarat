@@ -415,6 +415,46 @@ end;
 $$;
 revoke execute on function public._friend_me(text) from public;
 
+-- الحضور: آخر مرة كان فيها الواحد متصل (باش نبانو «متصل دابا»)
+create table if not exists public.presence (
+  kind      text not null,
+  ref       text not null,
+  last_seen timestamptz not null default now(),
+  primary key (kind, ref)
+);
+
+alter table public.presence enable row level security;
+grant all on public.presence to service_role;
+
+create or replace function public.friend_heartbeat(p_device text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  insert into public.presence (kind, ref, last_seen)
+  values (v_kind, v_me, now())
+  on conflict (kind, ref) do update set last_seen = now();
+end;
+$$;
+
+create or replace function public.friend_online(p_ref text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.presence pr
+    where pr.ref = p_ref and pr.last_seen > now() - interval '3 minutes'
+  );
+$$;
+
 -- تسجيل الهوية: كود صداقة + الاسم والصورة
 create or replace function public.friend_register(p_device text, p_name text, p_avatar text)
 returns table(code text, kind text)
@@ -552,8 +592,9 @@ end;
 $$;
 
 -- لائحة الأصدقاء
+drop function if exists public.my_friends(text);
 create or replace function public.my_friends(p_device text)
-returns table(friend_ref text, kind text, name text, avatar text, specialty text, unread integer, last_message text, last_at timestamptz)
+returns table(friend_ref text, kind text, name text, avatar text, specialty text, unread integer, last_message text, last_at timestamptz, online boolean)
 language plpgsql
 security definer
 set search_path = public
@@ -577,7 +618,8 @@ begin
     coalesce(ar.specialty, ''),
     (select count(*)::int from public.messages m where m.kind = v_kind and m.sender = fr.other and m.recipient = v_me and m.read_at is null),
     (select m.body from public.messages m where m.kind = v_kind and ((m.sender = v_me and m.recipient = fr.other) or (m.sender = fr.other and m.recipient = v_me)) order by m.created_at desc limit 1),
-    (select m.created_at from public.messages m where m.kind = v_kind and ((m.sender = v_me and m.recipient = fr.other) or (m.sender = fr.other and m.recipient = v_me)) order by m.created_at desc limit 1)
+    (select m.created_at from public.messages m where m.kind = v_kind and ((m.sender = v_me and m.recipient = fr.other) or (m.sender = fr.other and m.recipient = v_me)) order by m.created_at desc limit 1),
+    exists (select 1 from public.presence pr where pr.ref = fr.other and pr.last_seen > now() - interval '3 minutes')
   from fr
   left join public.artisans ar on v_kind = 'artisan' and ar.id = fr.other
   left join public.app_users u on v_kind = 'user' and u.device_id = fr.other
@@ -824,6 +866,331 @@ grant execute on function public.respond_friend_by_ref(text, text, boolean) to a
 grant execute on function public.block_friend(text, text) to anon;
 grant execute on function public.unblock_friend(text, text) to anon;
 grant execute on function public.remove_friend(text, text) to anon;
+grant execute on function public.friend_heartbeat(text) to anon;
+grant execute on function public.friend_online(text) to anon;
+
+-- ============================================================================
+-- الأخبار (بحال فيسبوك): منشورات الحرفيين + إعجاب + تعليقات + مشاهدات + متابعة
+-- ============================================================================
+create table if not exists public.posts (
+  id         uuid primary key default gen_random_uuid(),
+  artisan_id text not null,
+  body       text not null default '',
+  image_url  text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.post_likes (
+  post_id    uuid not null references public.posts(id) on delete cascade,
+  viewer_ref text not null,
+  created_at timestamptz not null default now(),
+  primary key (post_id, viewer_ref)
+);
+
+create table if not exists public.post_comments (
+  id         uuid primary key default gen_random_uuid(),
+  post_id    uuid not null references public.posts(id) on delete cascade,
+  viewer_ref text not null default '',
+  user_name  text not null default '',
+  body       text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.post_views (
+  post_id    uuid not null references public.posts(id) on delete cascade,
+  viewer_ref text not null,
+  created_at timestamptz not null default now(),
+  primary key (post_id, viewer_ref)
+);
+
+create table if not exists public.follows (
+  follower_ref  text not null,
+  follower_kind text not null default 'user',
+  artisan_id    text not null,
+  created_at    timestamptz not null default now(),
+  primary key (follower_ref, artisan_id)
+);
+
+create table if not exists public.notifications (
+  id            uuid primary key default gen_random_uuid(),
+  recipient_ref text not null,
+  kind          text not null,
+  actor_ref     text not null default '',
+  actor_name    text not null default '',
+  body          text not null default '',
+  post_id       uuid,
+  created_at    timestamptz not null default now(),
+  read_at       timestamptz
+);
+
+create index if not exists posts_created_idx on public.posts (created_at desc);
+create index if not exists notifications_recipient_idx on public.notifications (recipient_ref, created_at desc);
+
+alter table public.posts enable row level security;
+alter table public.post_likes enable row level security;
+alter table public.post_comments enable row level security;
+alter table public.post_views enable row level security;
+alter table public.follows enable row level security;
+alter table public.notifications enable row level security;
+
+grant all on public.posts to service_role;
+grant all on public.post_likes to service_role;
+grant all on public.post_comments to service_role;
+grant all on public.post_views to service_role;
+grant all on public.follows to service_role;
+grant all on public.notifications to service_role;
+
+-- اسم اللي دار الحركة (لعرضو فالإشعارات)
+create or replace function public._actor_name(p_kind text, p_ref text)
+returns text
+language sql
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select nullif(a.name, '') from public.artisans a where p_kind = 'artisan' and a.id = p_ref),
+    (select nullif(u.name, '') from public.app_users u where p_kind = 'user' and u.device_id = p_ref),
+    'مستخدم'
+  );
+$$;
+revoke execute on function public._actor_name(text, text) from public;
+
+-- نشر منشور (الحرفيين فقط)
+create or replace function public.post_create(p_device text, p_body text, p_image text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+  v_body text;
+  v_img text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if v_kind <> 'artisan' then raise exception 'artisans only'; end if;
+  v_body := left(trim(coalesce(p_body, '')), 1000);
+  v_img := left(coalesce(p_image, ''), 500);
+  if length(v_body) < 1 and length(v_img) < 1 then raise exception 'empty post'; end if;
+  if v_img <> '' and v_img !~ '^https://' then raise exception 'bad image'; end if;
+  insert into public.posts (artisan_id, body, image_url)
+  values (v_me, v_body, v_img)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- الفيد
+create or replace function public.feed_list(p_device text, p_limit integer default 20, p_before timestamptz default null)
+returns table(id uuid, artisan_id text, name text, specialty text, avatar text, body text, image_url text, created_at timestamptz, likes integer, comments integer, views integer, liked boolean, following boolean, followers integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_limit int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_limit := least(greatest(coalesce(p_limit, 20), 1), 50);
+  return query
+  select p.id, p.artisan_id, ar.name, ar.specialty, ar.avatar, p.body, p.image_url, p.created_at,
+    (select count(*)::int from public.post_likes l where l.post_id = p.id),
+    (select count(*)::int from public.post_comments c where c.post_id = p.id),
+    (select count(*)::int from public.post_views v where v.post_id = p.id),
+    exists (select 1 from public.post_likes l where l.post_id = p.id and l.viewer_ref = v_me),
+    exists (select 1 from public.follows fo where fo.artisan_id = p.artisan_id and fo.follower_ref = v_me),
+    (select count(*)::int from public.follows fo where fo.artisan_id = p.artisan_id)
+  from public.posts p
+  join public.artisans ar on ar.id = p.artisan_id
+  where p_before is null or p.created_at < p_before
+  order by p.created_at desc
+  limit v_limit;
+end;
+$$;
+
+-- المشاهدات (مرة وحدة لكل واحد)
+create or replace function public.post_views_mark(p_device text, p_ids uuid[])
+returns table(post_id uuid, cnt integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  insert into public.post_views (post_id, viewer_ref)
+  select x.id, v_me from unnest(p_ids) as x(id)
+  on conflict do nothing;
+  return query
+  select x.id, (select count(*)::int from public.post_views v where v.post_id = x.id)
+  from unnest(p_ids) as x(id);
+end;
+$$;
+
+-- إعجاب (toggle)
+create or replace function public.post_like(p_device text, p_post uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_n int;
+  v_owner text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if exists (select 1 from public.post_likes l where l.post_id = p_post and l.viewer_ref = v_me) then
+    delete from public.post_likes where post_id = p_post and viewer_ref = v_me;
+  else
+    insert into public.post_likes (post_id, viewer_ref) values (p_post, v_me) on conflict do nothing;
+    select p.artisan_id into v_owner from public.posts p where p.id = p_post;
+    if v_owner is not null and v_owner <> v_me then
+      insert into public.notifications (recipient_ref, kind, actor_ref, actor_name, post_id)
+      values (v_owner, 'like', v_me, public._actor_name(v_kind, v_me), p_post);
+    end if;
+  end if;
+  select count(*)::int into v_n from public.post_likes where post_id = p_post;
+  return v_n;
+end;
+$$;
+
+-- تعليق
+create or replace function public.post_comment(p_device text, p_post uuid, p_body text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+  v_body text;
+  v_owner text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_body := left(trim(coalesce(p_body, '')), 600);
+  if length(v_body) < 1 then raise exception 'empty comment'; end if;
+  insert into public.post_comments (post_id, viewer_ref, user_name, body)
+  values (p_post, v_me, public._actor_name(v_kind, v_me), v_body)
+  returning id into v_id;
+  select p.artisan_id into v_owner from public.posts p where p.id = p_post;
+  if v_owner is not null and v_owner <> v_me then
+    insert into public.notifications (recipient_ref, kind, actor_ref, actor_name, body, post_id)
+    values (v_owner, 'comment', v_me, public._actor_name(v_kind, v_me), left(v_body, 80), p_post);
+  end if;
+  return v_id;
+end;
+$$;
+
+-- تعليقات منشور
+create or replace function public.post_comments_list(p_post uuid)
+returns table(id uuid, user_name text, body text, created_at timestamptz)
+language sql
+security definer
+set search_path = public
+as $$
+  select c.id, c.user_name, c.body, c.created_at
+  from public.post_comments c
+  where c.post_id = p_post
+  order by c.created_at asc
+  limit 200;
+$$;
+
+-- متابعة حرفي (toggle)
+create or replace function public.follow_toggle(p_device text, p_artisan text)
+returns table(following boolean, followers integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_on boolean;
+  v_n int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if p_artisan is null or p_artisan = '' or p_artisan = v_me then
+    return query select false, (select count(*)::int from public.follows fo where fo.artisan_id = p_artisan);
+    return;
+  end if;
+  if exists (select 1 from public.follows fo where fo.follower_ref = v_me and fo.artisan_id = p_artisan) then
+    delete from public.follows where follower_ref = v_me and artisan_id = p_artisan;
+    v_on := false;
+  else
+    insert into public.follows (follower_ref, follower_kind, artisan_id)
+    values (v_me, v_kind, p_artisan)
+    on conflict do nothing;
+    v_on := true;
+    insert into public.notifications (recipient_ref, kind, actor_ref, actor_name)
+    values (p_artisan, 'follow', v_me, public._actor_name(v_kind, v_me));
+  end if;
+  select count(*)::int into v_n from public.follows fo where fo.artisan_id = p_artisan;
+  return query select v_on, v_n;
+end;
+$$;
+
+-- إشعاراتي
+create or replace function public.my_notifications(p_device text)
+returns table(id uuid, kind text, actor_name text, body text, post_id uuid, created_at timestamptz, seen boolean)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  return query
+  select n.id, n.kind, n.actor_name, n.body, n.post_id, n.created_at, (n.read_at is not null)
+  from public.notifications n
+  where n.recipient_ref = v_me
+  order by n.created_at desc
+  limit 30;
+end;
+$$;
+
+create or replace function public.notifications_mark_read(p_device text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  update public.notifications
+  set read_at = now()
+  where recipient_ref = v_me and read_at is null;
+end;
+$$;
+
+grant execute on function public.post_create(text, text, text) to anon;
+grant execute on function public.feed_list(text, integer, timestamptz) to anon;
+grant execute on function public.post_views_mark(text, uuid[]) to anon;
+grant execute on function public.post_like(text, uuid) to anon;
+grant execute on function public.post_comment(text, uuid, text) to anon;
+grant execute on function public.post_comments_list(uuid) to anon;
+grant execute on function public.follow_toggle(text, text) to anon;
+grant execute on function public.my_notifications(text) to anon;
+grant execute on function public.notifications_mark_read(text) to anon;
+
+-- التطبيق كيقدر يرفع صور المنشورات غير تحت مجلد posts/
+drop policy if exists "public upload post images" on storage.objects;
+create policy "public upload post images" on storage.objects
+  for insert to anon with check (bucket_id = 'works' and name like 'posts/%');
 
 -- ============================================================================
 -- تم! من بعد:

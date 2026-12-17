@@ -741,7 +741,7 @@ function uiIcon(name, size = 16, extraClass = '') {
   return `<svg class="ui-ic${extraClass ? ' ' + extraClass : ''}" viewBox="0 0 24 24" width="${size}" height="${size}" ${attrs} aria-hidden="true">${body}</svg>`;
 }
 
-const verifiedSvg = `<svg class="verified-badge" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" role="img" aria-label="موثق"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const verifiedSvg = `<svg class="verified-badge" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" role="img" aria-label="موثق"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="3.8" r="3"/><circle cx="18.2" cy="5.8" r="3"/><circle cx="20.2" cy="12" r="3"/><circle cx="18.2" cy="18.2" r="3"/><circle cx="12" cy="20.2" r="3"/><circle cx="5.8" cy="18.2" r="3"/><circle cx="3.8" cy="12" r="3"/><circle cx="5.8" cy="5.8" r="3"/><path d="m7.8 12.4 2.7 2.7 5.7-6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // ---------------------------------------------------------------------------
 // النوافذ
@@ -786,6 +786,7 @@ function setScreen(name) {
   if (name === 'request') renderJoin();
   if (name === 'store') renderStore();
   if (name === 'friends') loadFriends();
+  if (name === 'news') loadNews();
 }
 
 function renderPending() {
@@ -877,6 +878,19 @@ async function collectNotifications() {
       }
     } catch { /* بلا إنترنت */ }
   }
+  // إشعارات الأخبار: متابعة / إعجاب / تعليق
+  try {
+    const rows = await cloudRpc('my_notifications', { p_device: deviceId() });
+    (Array.isArray(rows) ? rows : []).filter((n) => !n.seen).slice(0, 5).forEach((n) => {
+      list.push({
+        ico: n.kind === 'follow' ? '👤' : n.kind === 'like' ? '❤️' : '💬',
+        title: n.kind === 'follow' ? 'متابع جديد' : n.kind === 'like' ? 'إعجاب جديد' : 'تعليق جديد',
+        text: `${n.actor_name || 'واحد'} ${n.kind === 'follow' ? 'بدا كيتابعك' : n.kind === 'like' ? 'عجبو منشورك' : 'علّق: ' + (n.body || '')}`,
+        action: 'news',
+        actionText: 'شوف الأخبار',
+      });
+    });
+  } catch { /* ignore */ }
   return list;
 }
 
@@ -891,6 +905,9 @@ async function openNotifications() {
   openModal('notif-modal');
   const list = await collectNotifications();
   updateNotifDot(list.length > 0);
+  if (list.some((n) => n.action === 'news')) {
+    cloudRpc('notifications_mark_read', { p_device: deviceId() }).catch(() => {});
+  }
   box.innerHTML = list.length
     ? list.map((n) => `
       <div class="notif-item">
@@ -915,6 +932,7 @@ async function refreshNotifDot() {
 // ---------------------------------------------------------------------------
 let friendsChat = null;
 let friendsTimer = null;
+let chatOnlineTimer = null;
 
 function friendPhoto(row) {
   const avatar = row && row.avatar ? row.avatar : '';
@@ -955,7 +973,7 @@ function renderFriendsList(rows) {
     ${rows.map((fr) => `
       <div class="friend-row">
         <button class="friend-main" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
-          ${friendPhoto(fr)}
+          <span class="avatar-wrap">${friendPhoto(fr)}${fr.online ? '<span class="online-dot" title="متصل دابا"></span>' : ''}</span>
           <span class="friend-row-body">
             <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
             <small>${esc(fr.last_message || fr.specialty || 'صديق جديد')}</small>
@@ -1030,6 +1048,14 @@ async function cancelFriendRequest(ref) {
   } catch { toast('وقع مشكل', 'error'); }
 }
 
+// واش هاد الواحد متصل دابا؟
+async function checkOnline(ref) {
+  if (!ref) return false;
+  try {
+    return !!(await cloudRpc('friend_online', { p_ref: ref }));
+  } catch { return false; }
+}
+
 async function loadChat(scroll) {
   if (!friendsChat) return;
   try {
@@ -1056,9 +1082,17 @@ async function openChat(btn) {
   friendsChat = row;
   $('#chat-title').textContent = row.name || 'صديق';
   $('#chat-sub').textContent = row.specialty || (row.kind === 'artisan' ? 'حرفي' : 'مستخدم');
-  $('#chat-avatar').innerHTML = friendPhoto(row);
+  $('#chat-avatar').innerHTML = `<span class="avatar-wrap">${friendPhoto(row)}<span class="online-dot hidden" id="chat-online-dot"></span></span>`;
   $('#chat-body').innerHTML = '<p class="chat-note">راه يجيب الرسائل...</p>';
   openModal('chat-modal');
+
+  const setOnline = (on) => {
+    $('#chat-online-dot')?.classList.toggle('hidden', !on);
+    const sub = $('#chat-sub');
+    if (sub) sub.textContent = on ? 'متصل دابا' : (row.specialty || (row.kind === 'artisan' ? 'حرفي' : 'مستخدم'));
+  };
+  setOnline(await checkOnline(row.ref));
+
   await loadChat(true);
   clearInterval(friendsTimer);
   friendsTimer = setInterval(() => {
@@ -1070,6 +1104,15 @@ async function openChat(btn) {
     }
     if (!document.hidden) loadChat(false);
   }, 4000);
+
+  clearInterval(chatOnlineTimer);
+  chatOnlineTimer = setInterval(async () => {
+    if (!friendsChat || !$('#chat-modal')?.classList.contains('open')) {
+      clearInterval(chatOnlineTimer);
+      return;
+    }
+    setOnline(await checkOnline(friendsChat.ref));
+  }, 30000);
 }
 
 async function sendChat(e) {
@@ -1101,6 +1144,205 @@ async function shareFriendCode() {
     try { await navigator.share({ title: 'بريكول تخمارت', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
   }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ---------------------------------------------------------------------------
+// الأخبار (فيد الحرفيين)
+// ---------------------------------------------------------------------------
+let newsCommentPost = null;
+
+const ICO_EYE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICO_HEART = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.4 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.7 0-3.2.8-4.5 2.3C10.7 3.8 9.2 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.1 3 5.5l7 6.5z"/></svg>';
+const ICO_CHAT = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+const ICO_USERS = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+const ICO_SHARE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
+
+function postCardHtml(p, myId) {
+  const id = esc(p.id);
+  return `
+    <article class="post-card" data-post="${id}">
+      <header class="post-head">
+        <span class="avatar-wrap">${friendPhoto({ name: p.name, avatar: p.avatar, specialty: p.specialty })}</span>
+        <div class="post-who">
+          <strong>${esc(p.name || 'حرفي')}</strong>
+          <small>${esc(p.specialty || '')} · ${relTime(p.created_at)}</small>
+        </div>
+        ${myId && myId === p.artisan_id ? '' : `
+          <button class="follow-btn ${p.following ? 'on' : ''}" type="button" data-follow="${esc(p.artisan_id)}">
+            ${p.following ? '✓ متابع' : '+ متابعة'}
+          </button>`}
+      </header>
+      ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
+      ${p.image_url ? `<div class="post-image"><img src="${esc(p.image_url)}" alt="" loading="lazy"></div>` : ''}
+      <div class="post-stats">
+        <span title="مشاهدات">${ICO_EYE} <b data-views="${id}">${Number(p.views) || 0}</b></span>
+        <span title="إعجابات">${ICO_HEART} <b data-likes="${id}">${Number(p.likes) || 0}</b></span>
+        <span title="تعليقات">${ICO_CHAT} <b data-comments="${id}">${Number(p.comments) || 0}</b></span>
+        <span class="post-followers" title="متابعين الحرفي">${ICO_USERS} <b data-followers="${esc(p.artisan_id)}">${Number(p.followers) || 0}</b></span>
+      </div>
+      <div class="post-actions">
+        <button class="post-act ${p.liked ? 'on' : ''}" type="button" data-like="${id}">${ICO_HEART} إعجاب</button>
+        <button class="post-act" type="button" data-comment="${id}" data-name="${esc(p.name || '')}">${ICO_CHAT} تعليق</button>
+        <button class="post-act" type="button" data-share-post data-name="${esc(p.name || '')}" data-body="${esc(String(p.body || '').slice(0, 120))}">${ICO_SHARE} مشاركة</button>
+      </div>
+    </article>`;
+}
+
+function renderFeed(list) {
+  const box = $('#news-feed');
+  if (!box) return;
+  const app = myApplication();
+  const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
+  box.innerHTML = list.map((p) => postCardHtml(p, me && me.id)).join('');
+  $('#news-empty')?.classList.toggle('hidden', list.length > 0);
+  if (!list.length) return;
+  // تسجيل المشاهدات (مرة لكل واحد)
+  cloudRpc('post_views_mark', { p_device: deviceId(), p_ids: list.map((p) => p.id) })
+    .then((counts) => {
+      (Array.isArray(counts) ? counts : []).forEach((row) => {
+        const el = document.querySelector(`[data-views="${row.post_id}"]`);
+        if (el) el.textContent = row.cnt;
+      });
+    })
+    .catch(() => {});
+}
+
+async function loadNews() {
+  const box = $('#news-feed');
+  if (!box) return;
+  renderCompose();
+  box.innerHTML = '<p class="news-note">راه يجيب...</p>';
+  try {
+    const rows = await cloudRpc('feed_list', { p_device: deviceId(), p_limit: 20 });
+    renderFeed(Array.isArray(rows) ? rows : []);
+  } catch {
+    box.innerHTML = '<p class="news-note">ما قدرناش نحمّلو الأخبار. تحقق من الإنترنت.</p>';
+    $('#news-empty')?.classList.add('hidden');
+  }
+}
+
+function renderCompose() {
+  const box = $('#news-compose');
+  if (!box) return;
+  const app = myApplication();
+  const artisan = app && app.status === 'approved' ? findMyArtisan(app) : null;
+  box.classList.toggle('hidden', !artisan);
+  if (artisan) $('#compose-avatar').innerHTML = artisanAvatar(artisan);
+}
+
+async function uploadPostImage(file) {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('ما كاين حتى اتصال بالسحابة');
+  const dataUrl = await resizeImage(file);
+  const base64 = dataUrl.replace(/^data:[^,]+,/, '');
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const objectPath = 'posts/' + Date.now() + '-' + Math.random().toString(16).slice(2, 8) + '.jpg';
+  const base = CLOUD.url.replace(/\/+$/, '');
+  const res = await fetch(base + '/storage/v1/object/works/' + objectPath, {
+    method: 'POST',
+    headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+    body: bytes,
+  });
+  if (!res.ok) throw new Error('ما قدرناش نرفعو الصورة');
+  return base + '/storage/v1/object/public/works/' + objectPath;
+}
+
+async function submitPost() {
+  const body = ($('#post-body')?.value || '').trim();
+  const file = $('#post-photo')?.files && $('#post-photo').files[0];
+  if (!body && !file) return toast('كتب شي حاجة ولا زيد صورة', 'error');
+  const btn = $('#post-submit');
+  if (btn) btn.disabled = true;
+  try {
+    let imageUrl = '';
+    if (file) imageUrl = await uploadPostImage(file);
+    await cloudRpc('post_create', { p_device: deviceId(), p_body: body, p_image: imageUrl });
+    const ta = $('#post-body');
+    if (ta) ta.value = '';
+    const input = $('#post-photo');
+    if (input) input.value = '';
+    $('#compose-preview')?.classList.add('hidden');
+    toast('تنشر المنشور ✅', 'success');
+    loadNews();
+  } catch {
+    toast('ما قدرناش ننشرو. عاود.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function toggleLike(btn) {
+  const id = btn.dataset.like;
+  try {
+    const n = await cloudRpc('post_like', { p_device: deviceId(), p_post: id });
+    btn.classList.toggle('on');
+    const el = document.querySelector(`[data-likes="${id}"]`);
+    if (el) el.textContent = n;
+  } catch { toast('وقع مشكل', 'error'); }
+}
+
+async function toggleFollow(btn) {
+  const id = btn.dataset.follow;
+  try {
+    const rows = await cloudRpc('follow_toggle', { p_device: deviceId(), p_artisan: id });
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    if (!row) return;
+    btn.classList.toggle('on', !!row.following);
+    btn.textContent = row.following ? '✓ متابع' : '+ متابعة';
+    const el = document.querySelector(`[data-followers="${id}"]`);
+    if (el) el.textContent = row.followers;
+  } catch { toast('وقع مشكل', 'error'); }
+}
+
+async function sharePost(btn) {
+  const text = `🔨 ${btn.dataset.name || 'حرفي'} فبريكول تخمارت${btn.dataset.body ? ':\n' + btn.dataset.body : ''}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'بريكول تخمارت', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+async function openComments(postId, name) {
+  newsCommentPost = postId;
+  const sub = $('#comments-sub');
+  if (sub) sub.textContent = name ? 'على منشور ' + name : '';
+  const list = $('#comments-list');
+  if (list) list.innerHTML = '<p class="chat-note">راه يجيب...</p>';
+  openModal('comments-modal');
+  await loadComments();
+}
+
+async function loadComments() {
+  if (!newsCommentPost) return;
+  try {
+    const rows = await cloudRpc('post_comments_list', { p_post: newsCommentPost });
+    const list = Array.isArray(rows) ? rows : [];
+    const box = $('#comments-list');
+    if (!box) return;
+    box.innerHTML = list.length
+      ? list.map((c) => `
+        <div class="comment-row">
+          <span class="review-avatar" aria-hidden="true">${esc(initials(c.user_name || '؟'))}</span>
+          <div class="comment-body">
+            <strong>${esc(c.user_name || 'مستخدم')} <small>${relTime(c.created_at)}</small></strong>
+            <p>${esc(c.body)}</p>
+          </div>
+        </div>`).join('')
+      : '<p class="chat-note">ما كاين حتى تعليق. كن أول واحد 💬</p>';
+  } catch { /* ignore */ }
+}
+
+async function submitComment(e) {
+  e.preventDefault();
+  const input = $('#comment-input');
+  const body = ((input && input.value) || '').trim();
+  if (!body || !newsCommentPost) return;
+  input.value = '';
+  try {
+    await cloudRpc('post_comment', { p_device: deviceId(), p_post: newsCommentPost, p_body: body });
+    const cnt = document.querySelector(`[data-comments="${newsCommentPost}"]`);
+    if (cnt) cnt.textContent = (Number(cnt.textContent) || 0) + 1;
+    loadComments();
+  } catch { toast('ما تبعثش التعليق', 'error'); }
 }
 
 // ---------------- أزرار الصداقة فبروفيل الحرفي (بحال فيسبوك) ----------------
@@ -1626,7 +1868,7 @@ function openArtisan(id) {
   $('#artisan-modal-body').innerHTML = `
     <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
     <div class="profile">
-      ${artisanAvatar(a)}
+      <span class="avatar-wrap">${artisanAvatar(a)}<span class="online-dot hidden" id="profile-online-dot" title="متصل دابا"></span></span>
       <div>
         <h3 id="artisan-modal-title">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</h3>
         <div class="artisan-meta">
@@ -1697,6 +1939,9 @@ function openArtisan(id) {
     <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
   renderProfileFriendActions(a);
+  checkOnline(a.id).then((on) => {
+    if (on) $('#profile-online-dot')?.classList.remove('hidden');
+  });
 
   let selectedRating = 0;
   $$('#rate-stars .rate-star').forEach((btn) => {
@@ -2307,6 +2552,17 @@ function renderJoin() {
           <span>${isVerified ? '✓ حرفي موثق' : (approved ? 'طلب معتمد — بانتظار التوثيق' : 'حرفي')}</span>
           <span class="mc-chip" aria-hidden="true"></span>
         </div>
+        <div class="mc-level">
+          <div class="mc-level-top">
+            <span class="mc-level-name"><span aria-hidden="true">${level.current.icon}</span> ${esc(level.current.name)}</span>
+            <span class="mc-level-score">${level.score} نقطة</span>
+          </div>
+          <div class="level-bar"><span style="width:${level.progress}%"></span></div>
+          <div class="mc-level-foot">
+            <small>${level.next ? 'باقي ' + (level.next.min - level.score) + ' نقطة باش توصل ' + esc(level.next.name) : 'وصلت لأعلى مستوى 👑'}</small>
+            <small class="mc-level-pct">${level.progress}%</small>
+          </div>
+        </div>
       </div>
 
       <div class="profile-cta">
@@ -2316,19 +2572,6 @@ function renderJoin() {
         <button class="pcta request" type="button" id="artisan-request-service"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> اطلب خدمة</button>
         <button class="pcta share" type="button" id="artisan-share"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg> شارك</button>
         <button class="pcta cert" type="button" id="certificate-btn">🎖️ شهادة</button>
-      </div>
-
-      <div class="level-card">
-        <div class="level-head">
-          <span class="level-icon">${level.current.icon}</span>
-          <div class="level-info">
-            <strong>${level.current.name}</strong>
-            <small>${level.next ? 'باقي ' + (level.next.min - level.score) + ' نقطة باش توصل ' + level.next.name : 'وصلت لأعلى مستوى 👑'}</small>
-          </div>
-          <span class="level-score">${level.score}</span>
-        </div>
-        <div class="level-bar"><span style="width:${level.progress}%"></span></div>
-        <p class="level-hint">كل تقييم +2 نقطة · كل سنة خبرة +1 نقطة</p>
       </div>
 
       <div class="profile-stats-grid">
@@ -3058,6 +3301,9 @@ function bindEvents() {
       const bridge = window.AndroidBridge;
       if (bridge && bridge.installUpdate && url) bridge.installUpdate(url);
       else if (url) window.open(url, '_blank');
+    } else if (action === 'news') {
+      setScreen('news');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setScreen('request');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3100,6 +3346,34 @@ function bindEvents() {
     if (btn) runFriendAction(btn);
   });
   $('#chat-form')?.addEventListener('submit', sendChat);
+
+  // الأخبار
+  $('#news-refresh')?.addEventListener('click', loadNews);
+  $('#post-submit')?.addEventListener('click', submitPost);
+  $('#post-photo')?.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    const preview = $('#compose-preview');
+    const img = preview?.querySelector('img');
+    if (!file || !preview || !img) return;
+    img.src = URL.createObjectURL(file);
+    preview.classList.remove('hidden');
+  });
+  $('#compose-remove')?.addEventListener('click', () => {
+    const input = $('#post-photo');
+    if (input) input.value = '';
+    $('#compose-preview')?.classList.add('hidden');
+  });
+  $('#news-feed')?.addEventListener('click', (e) => {
+    const like = e.target.closest('[data-like]');
+    if (like) return toggleLike(like);
+    const follow = e.target.closest('[data-follow]');
+    if (follow) return toggleFollow(follow);
+    const comment = e.target.closest('[data-comment]');
+    if (comment) return openComments(comment.dataset.comment, comment.dataset.name);
+    const share = e.target.closest('[data-share-post]');
+    if (share) return sharePost(share);
+  });
+  $('#comment-form')?.addEventListener('submit', submitComment);
 
   $('#request-form').addEventListener('submit', submitRequest);
   $('#offer-form')?.addEventListener('submit', submitOffer);
@@ -3273,7 +3547,7 @@ async function init() {
   renderSkeletons();
   bindEvents();
   const hashScreen = location.hash.slice(1);
-  setScreen(['home', 'services', 'store', 'artisans', 'request', 'friends'].includes(hashScreen) ? hashScreen : 'home');
+  setScreen(['home', 'services', 'store', 'artisans', 'request', 'friends', 'news'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
   // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
   restoreApplication().finally(() => {
@@ -3283,6 +3557,15 @@ async function init() {
 
   // تتبع حالة الطلب كل دقيقة (تنبيه ملي تقبل ولا ترفض)
   setInterval(() => { checkApplicationUpdate(); }, 60000);
+
+  // الحضور: نعلمو السحابة بلي حنا متصلين (باش يبانو الأصدقاء المتصلين)
+  if (CLOUD && CLOUD.url && CLOUD.key) {
+    const beat = () => {
+      if (!document.hidden) cloudRpc('friend_heartbeat', { p_device: deviceId() }).catch(() => {});
+    };
+    beat();
+    setInterval(beat, 60000);
+  }
 
   updateSyncLabel();
 
@@ -3306,8 +3589,11 @@ async function init() {
     console.error(err);
   }
 
-  // فالحاسوب كلشي كيبان فصفحة وحدة: نعمر الأصدقاء
-  if (!isMobile()) loadFriends();
+  // فالحاسوب كلشي كيبان فصفحة وحدة: نعمر الأصدقاء والأخبار
+  if (!isMobile()) {
+    loadFriends();
+    loadNews();
+  }
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
