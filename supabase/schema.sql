@@ -347,6 +347,327 @@ create policy "public upload offer images" on storage.objects
   for insert to anon with check (bucket_id = 'works' and name like 'offers/%');
 
 -- ============================================================================
+-- الأصدقاء والدردشة: حرفي مع حرفي، مستخدم مع مستخدم (بلا خلط)
+-- ============================================================================
+create table if not exists public.app_users (
+  device_id  text primary key,
+  code       text unique not null,
+  name       text not null default '',
+  avatar     text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.friendships (
+  id         uuid primary key default gen_random_uuid(),
+  kind       text not null check (kind in ('artisan', 'user')),
+  requester  text not null,
+  addressee  text not null,
+  status     text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'blocked')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (kind, requester, addressee)
+);
+
+create table if not exists public.messages (
+  id         uuid primary key default gen_random_uuid(),
+  kind       text not null check (kind in ('artisan', 'user')),
+  sender     text not null,
+  recipient  text not null,
+  body       text not null,
+  created_at timestamptz not null default now(),
+  read_at    timestamptz
+);
+
+create index if not exists messages_pair_idx on public.messages (sender, recipient, created_at);
+create index if not exists friendships_addressee_idx on public.friendships (addressee, status);
+
+alter table public.app_users enable row level security;
+alter table public.friendships enable row level security;
+alter table public.messages enable row level security;
+-- بلا سياسات للـ anon: كلشي كيدوز عبر الدوال الآمنة تحت
+
+grant all on public.app_users to service_role;
+grant all on public.friendships to service_role;
+grant all on public.messages to service_role;
+
+-- هوية الطالب: حرفي (إلا كان طلبو مقبول) ولا مستخدم عادي
+create or replace function public._friend_me(p_device text)
+returns table(p_kind text, p_ref text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_artisan text;
+begin
+  select a.artisan_id into v_artisan
+  from public.applications a
+  where a.device_id = p_device and a.artisan_id is not null and a.status = 'approved'
+  order by a.created_at desc
+  limit 1;
+  if v_artisan is not null then
+    return query select 'artisan'::text, v_artisan;
+  else
+    return query select 'user'::text, p_device;
+  end if;
+end;
+$$;
+revoke execute on function public._friend_me(text) from public;
+
+-- تسجيل الهوية: كود صداقة + الاسم والصورة
+create or replace function public.friend_register(p_device text, p_name text, p_avatar text)
+returns table(code text, kind text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_ref text;
+  v_code text;
+  v_try int := 0;
+begin
+  if p_device is null or length(p_device) < 6 then
+    raise exception 'device required';
+  end if;
+  select m.p_kind, m.p_ref into v_kind, v_ref from public._friend_me(p_device) m;
+  select u.code into v_code from public.app_users u where u.device_id = p_device;
+  if v_code is null then
+    loop
+      v_try := v_try + 1;
+      v_code := 'BR-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 5));
+      begin
+        insert into public.app_users (device_id, code, name, avatar)
+        values (p_device, v_code, left(coalesce(p_name, ''), 60), left(coalesce(p_avatar, ''), 200));
+        exit;
+      exception when unique_violation then
+        if v_try > 5 then raise; end if;
+      end;
+    end loop;
+  else
+    update public.app_users
+    set name = left(coalesce(p_name, ''), 60), avatar = left(coalesce(p_avatar, ''), 200), updated_at = now()
+    where device_id = p_device;
+  end if;
+  return query select v_code, v_kind;
+end;
+$$;
+
+-- إرسال طلب صداقة بالكود
+create or replace function public.send_friend_request(p_device text, p_code text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_target_device text;
+  v_tkind text;
+  v_target text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  select u.device_id into v_target_device from public.app_users u where upper(u.code) = upper(trim(coalesce(p_code, '')));
+  if v_target_device is null then return 'not_found'; end if;
+  if v_target_device = p_device then return 'self'; end if;
+  select m.p_kind, m.p_ref into v_tkind, v_target from public._friend_me(v_target_device) m;
+  if v_tkind is distinct from v_kind then return 'mixed'; end if;
+  if v_target = v_me then return 'self'; end if;
+  if exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind
+      and ((f.requester = v_me and f.addressee = v_target) or (f.requester = v_target and f.addressee = v_me))
+      and f.status in ('pending', 'accepted')
+  ) then return 'already'; end if;
+  insert into public.friendships (kind, requester, addressee, status)
+  values (v_kind, v_me, v_target, 'pending')
+  on conflict (kind, requester, addressee) do update set status = 'pending', updated_at = now();
+  return 'sent';
+end;
+$$;
+
+-- إرسال طلب صداقة لحرفي مباشرة (من البروفيل) — للحرفيين فقط
+create or replace function public.send_friend_request_artisan(p_device text, p_artisan text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if v_kind <> 'artisan' then return 'mixed'; end if;
+  if p_artisan = v_me then return 'self'; end if;
+  if not exists (select 1 from public.artisans a where a.id = p_artisan) then return 'not_found'; end if;
+  if exists (
+    select 1 from public.friendships f
+    where f.kind = 'artisan'
+      and ((f.requester = v_me and f.addressee = p_artisan) or (f.requester = p_artisan and f.addressee = v_me))
+      and f.status in ('pending', 'accepted')
+  ) then return 'already'; end if;
+  insert into public.friendships (kind, requester, addressee, status)
+  values ('artisan', v_me, p_artisan, 'pending')
+  on conflict (kind, requester, addressee) do update set status = 'pending', updated_at = now();
+  return 'sent';
+end;
+$$;
+
+-- قبول / رفض طلب
+create or replace function public.respond_friend_request(p_device text, p_id uuid, p_accept boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  select f.id into v_id from public.friendships f
+  where f.id = p_id and f.addressee = v_me and f.kind = v_kind and f.status = 'pending';
+  if v_id is null then return false; end if;
+  update public.friendships
+  set status = case when p_accept then 'accepted' else 'declined' end, updated_at = now()
+  where id = v_id;
+  return true;
+end;
+$$;
+
+-- لائحة الأصدقاء
+create or replace function public.my_friends(p_device text)
+returns table(friend_ref text, kind text, name text, avatar text, specialty text, unread integer, last_message text, last_at timestamptz)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  return query
+  with fr as (
+    select case when f.requester = v_me then f.addressee else f.requester end as other
+    from public.friendships f
+    where f.kind = v_kind and f.status = 'accepted' and (f.requester = v_me or f.addressee = v_me)
+  )
+  select
+    fr.other,
+    v_kind,
+    coalesce(nullif(ar.name, ''), nullif(u.name, ''), 'حرفي'),
+    coalesce(nullif(ar.avatar, ''), u.avatar, ''),
+    coalesce(ar.specialty, ''),
+    (select count(*)::int from public.messages m where m.kind = v_kind and m.sender = fr.other and m.recipient = v_me and m.read_at is null),
+    (select m.body from public.messages m where m.kind = v_kind and ((m.sender = v_me and m.recipient = fr.other) or (m.sender = fr.other and m.recipient = v_me)) order by m.created_at desc limit 1),
+    (select m.created_at from public.messages m where m.kind = v_kind and ((m.sender = v_me and m.recipient = fr.other) or (m.sender = fr.other and m.recipient = v_me)) order by m.created_at desc limit 1)
+  from fr
+  left join public.artisans ar on v_kind = 'artisan' and ar.id = fr.other
+  left join public.app_users u on v_kind = 'user' and u.device_id = fr.other
+  order by 8 desc nulls last, 3 asc;
+end;
+$$;
+
+-- طلبات الصداقة الواردة
+create or replace function public.my_friend_requests(p_device text)
+returns table(id uuid, kind text, from_ref text, name text, avatar text, specialty text, created_at timestamptz)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  return query
+  select f.id, f.kind, f.requester,
+    coalesce(nullif(ar.name, ''), nullif(u.name, ''), 'حرفي'),
+    coalesce(nullif(ar.avatar, ''), u.avatar, ''),
+    coalesce(ar.specialty, ''),
+    f.created_at
+  from public.friendships f
+  left join public.artisans ar on f.kind = 'artisan' and ar.id = f.requester
+  left join public.app_users u on f.kind = 'user' and u.device_id = f.requester
+  where f.addressee = v_me and f.kind = v_kind and f.status = 'pending'
+  order by f.created_at desc;
+end;
+$$;
+
+-- إرسال رسالة (غير بين الأصدقاء)
+create or replace function public.send_message(p_device text, p_to text, p_body text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+  v_body text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_body := left(trim(coalesce(p_body, '')), 1000);
+  if length(v_body) < 1 then raise exception 'message empty'; end if;
+  if not exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind and f.status = 'accepted'
+      and ((f.requester = v_me and f.addressee = p_to) or (f.requester = p_to and f.addressee = v_me))
+  ) then raise exception 'not friends'; end if;
+  insert into public.messages (kind, sender, recipient, body)
+  values (v_kind, v_me, p_to, v_body)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- رسائل المحادثة (وكيعلم الواردة كمقروءة)
+create or replace function public.friend_messages(p_device text, p_with text, p_limit integer default 100)
+returns table(id uuid, sender text, body text, created_at timestamptz, mine boolean)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_limit int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if not exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind and f.status = 'accepted'
+      and ((f.requester = v_me and f.addressee = p_with) or (f.requester = p_with and f.addressee = v_me))
+  ) then raise exception 'not friends'; end if;
+  update public.messages set read_at = now()
+  where kind = v_kind and sender = p_with and recipient = v_me and read_at is null;
+  v_limit := least(greatest(coalesce(p_limit, 100), 1), 200);
+  return query
+  select m.id, m.sender, m.body, m.created_at, (m.sender = v_me)
+  from public.messages m
+  where m.kind = v_kind
+    and ((m.sender = v_me and m.recipient = p_with) or (m.sender = p_with and m.recipient = v_me))
+  order by m.created_at desc
+  limit v_limit;
+end;
+$$;
+
+grant execute on function public.friend_register(text, text, text) to anon;
+grant execute on function public.send_friend_request(text, text) to anon;
+grant execute on function public.send_friend_request_artisan(text, text) to anon;
+grant execute on function public.respond_friend_request(text, uuid, boolean) to anon;
+grant execute on function public.my_friends(text) to anon;
+grant execute on function public.my_friend_requests(text) to anon;
+grant execute on function public.send_message(text, text, text) to anon;
+grant execute on function public.friend_messages(text, text, integer) to anon;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).

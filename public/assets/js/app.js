@@ -87,6 +87,8 @@ const DEVICE_KEY = 'bricol_device_id';
 const MY_RATINGS_KEY = 'bricol_my_ratings';
 const PUBLIC_DATA_URL = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/data.json';
 const PUBLIC_DATA_API = 'https://api.github.com/repos/hmachikh16-boop/brikol-takhmarat/contents/public/downloads/data.json';
+const PUBLIC_BASE = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public';
+const PUBLIC_VERSION_URL = PUBLIC_BASE + '/downloads/version.json';
 
 const state = {
   artisans: [],
@@ -150,6 +152,19 @@ async function cloudPost(table, payload, options) {
   });
   if (!res.ok) throw new Error('سحابة ' + res.status);
   return true;
+}
+
+// نداء دالة RPC فالسحابة
+async function cloudRpc(fn, body) {
+  if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('السحابة ما مضبوطاش');
+  const res = await fetch(cloudUrl('rpc/' + fn), {
+    method: 'POST',
+    headers: cloudHeaders(),
+    body: JSON.stringify(body || {}),
+  });
+  if (!res.ok) throw new Error('rpc ' + fn + ' ' + res.status);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
 
 function artisansSignature(rows) {
@@ -770,6 +785,7 @@ function setScreen(name) {
   if (isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   if (name === 'request') renderJoin();
   if (name === 'store') renderStore();
+  if (name === 'friends') loadFriends();
 }
 
 function renderPending() {
@@ -813,8 +829,262 @@ function renderMyRequests() {
 }
 
 // ---------------------------------------------------------------------------
-// العرض
+// الإشعارات
 // ---------------------------------------------------------------------------
+function cmpVersion(a, b) {
+  const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x !== y) return x - y;
+  }
+  return 0;
+}
+
+async function collectNotifications() {
+  const list = [];
+  const app = myApplication();
+  if (app) {
+    const st = app.status === 'approved'
+      ? { ico: '✅', title: 'طلبك تقبل', text: 'ولّيت حرفي فبريكول تخمارت. البروفيل ديالك جاهز.' }
+      : app.status === 'rejected'
+        ? { ico: '⚠️', title: 'طلبك ما تقبلش', text: 'تقدر تعاود ترسلو بمعلومات أحسن من شاشة «حرفي».' }
+        : { ico: '⏳', title: 'طلبك قيد المراجعة', text: 'الإدارة كتراجع طلب التسجيل ديالك.' };
+    list.push({ ...st, action: 'request', actionText: 'شوف الطلب' });
+  }
+  const pending = readOutbox().filter((i) => i.type === 'request').length;
+  if (pending) {
+    list.push({ ico: '📤', title: 'طلبات معلقة', text: `عندك ${pending} طلب خدمة ما تبعثش مازال.`, action: 'request', actionText: 'شوفهم' });
+  }
+  const bridge = window.AndroidBridge;
+  if (bridge && bridge.getAppVersion) {
+    try {
+      const current = bridge.getAppVersion();
+      const res = await fetch(PUBLIC_VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      const info = res.ok ? await res.json() : null;
+      if (info && cmpVersion(info.apkVersion || info.version, current) > 0) {
+        let apkUrl = info.apkUrl || '';
+        if (apkUrl && !/^https?:\/\//i.test(apkUrl)) apkUrl = PUBLIC_BASE + apkUrl;
+        list.push({
+          ico: '⬆️',
+          title: `تحديث جديد v${info.apkVersion || info.version}`,
+          text: info.notes || 'نسخة جديدة من التطبيق واجدة.',
+          action: 'update',
+          actionText: 'حمّل التحديث',
+          apkUrl,
+        });
+      }
+    } catch { /* بلا إنترنت */ }
+  }
+  return list;
+}
+
+function updateNotifDot(show) {
+  $('#head-dot')?.classList.toggle('hidden', !show);
+}
+
+async function openNotifications() {
+  const box = $('#notif-list');
+  if (!box) return;
+  box.innerHTML = '<p class="notif-empty">راه يتحقق...</p>';
+  openModal('notif-modal');
+  const list = await collectNotifications();
+  updateNotifDot(list.length > 0);
+  box.innerHTML = list.length
+    ? list.map((n) => `
+      <div class="notif-item">
+        <span class="notif-ico" aria-hidden="true">${n.ico}</span>
+        <span class="notif-body">
+          <strong>${esc(n.title)}</strong>
+          <p>${esc(n.text)}</p>
+          <button class="notif-act" type="button" data-notif="${esc(n.action)}"${n.apkUrl ? ` data-apk="${esc(n.apkUrl)}"` : ''}>${esc(n.actionText)}</button>
+        </span>
+      </div>`).join('')
+    : '<div class="notif-empty"><span>🔔</span>ما عندك حتى إشعار جديد.</div>';
+}
+
+async function refreshNotifDot() {
+  try {
+    updateNotifDot((await collectNotifications()).length > 0);
+  } catch { /* ignore */ }
+}
+
+// ---------------------------------------------------------------------------
+// الأصدقاء والدردشة
+// ---------------------------------------------------------------------------
+let friendsChat = null;
+let friendsTimer = null;
+
+function friendPhoto(row) {
+  const avatar = row && row.avatar ? row.avatar : '';
+  if (avatar) return `<span class="avatar avatar-photo friend-avatar" aria-hidden="true"><img src="${esc(avatar)}" alt="" loading="lazy"></span>`;
+  if (row && row.specialty) return `<span class="avatar avatar-cat friend-avatar" aria-hidden="true">${catIcon(row.specialty)}</span>`;
+  return `<span class="avatar friend-avatar ${palette((row && row.name) || '؟')}" aria-hidden="true">${esc(initials((row && row.name) || '؟'))}</span>`;
+}
+
+function renderFriendRequests(rows) {
+  const box = $('#friend-requests');
+  if (!box) return;
+  box.innerHTML = rows.length ? `
+    <h3 class="friends-sub">طلبات الصداقة (${rows.length})</h3>
+    ${rows.map((r) => `
+      <div class="friend-req">
+        ${friendPhoto(r)}
+        <span class="friend-req-body">
+          <strong>${esc(r.name || 'مستخدم')}</strong>
+          <small>${r.specialty ? esc(r.specialty) + ' · ' : ''}بغا يتصادق معاك</small>
+        </span>
+        <span class="friend-req-actions">
+          <button class="fr-btn ok" type="button" data-fr-accept="${esc(r.id)}" aria-label="قبول">✓</button>
+          <button class="fr-btn no" type="button" data-fr-decline="${esc(r.id)}" aria-label="رفض">✕</button>
+        </span>
+      </div>`).join('')}` : '';
+}
+
+function renderFriendsList(rows) {
+  const box = $('#friends-list');
+  if (!box) return;
+  box.innerHTML = rows.length ? `
+    <h3 class="friends-sub">أصدقاؤك (${rows.length})</h3>
+    ${rows.map((fr) => `
+      <button class="friend-row" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
+        ${friendPhoto(fr)}
+        <span class="friend-row-body">
+          <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
+          <small>${esc(fr.last_message || fr.specialty || 'صديق جديد')}</small>
+        </span>
+        <span class="friend-row-time">${fr.last_at ? relTime(fr.last_at) : ''}</span>
+      </button>`).join('')}`
+    : '<p class="friends-note">ما عندك حتى صديق بعد. شارك الكود ديالك ولا اكتب كود صاحبك فوق.</p>';
+}
+
+async function loadFriends() {
+  const codeEl = $('#friend-code');
+  const listEl = $('#friends-list');
+  if (!codeEl || !listEl) return;
+  listEl.innerHTML = '<p class="friends-note">راه يجيب...</p>';
+  try {
+    const reg = await cloudRpc('friend_register', { p_device: deviceId(), p_name: userName() || 'مستخدم', p_avatar: (userAvatar() && userAvatar().src) || '' });
+    const regRow = Array.isArray(reg) ? reg[0] : reg;
+    codeEl.textContent = (regRow && regRow.code) || '—';
+    const [friends, requests] = await Promise.all([
+      cloudRpc('my_friends', { p_device: deviceId() }),
+      cloudRpc('my_friend_requests', { p_device: deviceId() }),
+    ]);
+    renderFriendRequests(Array.isArray(requests) ? requests : []);
+    renderFriendsList(Array.isArray(friends) ? friends : []);
+  } catch (err) {
+    codeEl.textContent = '—';
+    listEl.innerHTML = '<p class="friends-note">ما قدرناش نحمّلو الأصدقاء. تحقق من الإنترنت.</p>';
+  }
+}
+
+async function addFriend(code) {
+  const value = String(code || '').trim();
+  if (!value) return toast('اكتب كود الصديق', 'error');
+  try {
+    const result = await cloudRpc('send_friend_request', { p_device: deviceId(), p_code: value });
+    const map = {
+      sent: ['تبعثت طلب الصداقة ✅', 'success'],
+      already: ['كاين طلب ولا صداقة من قبل', 'error'],
+      not_found: ['ما لقيناش هاد الكود', 'error'],
+      mixed: ['الصداقة غير بين حرفي وحرفي، ولا بين مستخدم ومستخدم', 'error'],
+      self: ['هاد الكود ديالك نتا', 'error'],
+    };
+    const entry = map[result] || ['وقع مشكل، عاود', 'error'];
+    toast(entry[0], entry[1], 4500);
+    if (result === 'sent') {
+      const input = $('#friend-code-input');
+      if (input) input.value = '';
+      loadFriends();
+    }
+  } catch { toast('ما قدرناش نبعثو الطلب', 'error'); }
+}
+
+async function respondFriend(id, accept) {
+  try {
+    const ok = await cloudRpc('respond_friend_request', { p_device: deviceId(), p_id: id, p_accept: accept });
+    if (!ok) return toast('الطلب ما بقاش موجود', 'error');
+    toast(accept ? 'ولّى صديقك ✅' : 'ترفض الطلب', accept ? 'success' : 'info');
+    loadFriends();
+  } catch { toast('وقع مشكل، عاود', 'error'); }
+}
+
+async function loadChat(scroll) {
+  if (!friendsChat) return;
+  try {
+    const rows = await cloudRpc('friend_messages', { p_device: deviceId(), p_with: friendsChat.ref, p_limit: 100 });
+    const list = (Array.isArray(rows) ? rows : []).slice().reverse();
+    const body = $('#chat-body');
+    if (!body) return;
+    body.innerHTML = list.length
+      ? list.map((m) => `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p><small>${relTime(m.created_at)}</small></div>`).join('')
+      : '<p class="chat-note">ما كاين حتى رسالة. بدا الدردشة 👋</p>';
+    if (scroll) body.scrollTop = body.scrollHeight;
+  } catch { /* ignore */ }
+}
+
+async function openChat(btn) {
+  const row = {
+    ref: btn.dataset.chat,
+    name: btn.dataset.name,
+    avatar: btn.dataset.avatar,
+    specialty: btn.dataset.specialty,
+    kind: btn.dataset.kind,
+  };
+  if (!row.ref) return;
+  friendsChat = row;
+  $('#chat-title').textContent = row.name || 'صديق';
+  $('#chat-sub').textContent = row.specialty || (row.kind === 'artisan' ? 'حرفي' : 'مستخدم');
+  $('#chat-avatar').innerHTML = friendPhoto(row);
+  $('#chat-body').innerHTML = '<p class="chat-note">راه يجيب الرسائل...</p>';
+  openModal('chat-modal');
+  await loadChat(true);
+  clearInterval(friendsTimer);
+  friendsTimer = setInterval(() => {
+    if (!friendsChat || !$('#chat-modal')?.classList.contains('open')) {
+      clearInterval(friendsTimer);
+      friendsTimer = null;
+      friendsChat = null;
+      return;
+    }
+    if (!document.hidden) loadChat(false);
+  }, 4000);
+}
+
+async function sendChat(e) {
+  e.preventDefault();
+  const input = $('#chat-input');
+  const body = ((input && input.value) || '').trim();
+  if (!body || !friendsChat) return;
+  input.value = '';
+  try {
+    await cloudRpc('send_message', { p_device: deviceId(), p_to: friendsChat.ref, p_body: body });
+    await loadChat(true);
+  } catch { toast('ما تبعثتش الرسالة', 'error'); }
+}
+
+async function copyFriendCode() {
+  const code = ($('#friend-code')?.textContent || '').trim();
+  if (!code || code === '—') return;
+  try {
+    await navigator.clipboard.writeText(code);
+    toast('تنسخ الكود', 'success', 1800);
+  } catch { toast(code, 'info', 4000); }
+}
+
+async function shareFriendCode() {
+  const code = ($('#friend-code')?.textContent || '').trim();
+  if (!code || code === '—') return;
+  const text = `كود الصداقة ديالي فبريكول تخمارت: ${code}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'بريكول تخمارت', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+
 function specialtyCardHtml(s, count) {
   return `
     <button type="button" class="specialty-card ${state.specialty === s.label ? 'active' : ''}" data-specialty="${esc(s.label)}">
@@ -2687,6 +2957,44 @@ function bindEvents() {
     if (el) el.addEventListener('click', () => openRequest(''));
   });
 
+  // الإشعارات
+  $('#notif-btn')?.addEventListener('click', openNotifications);
+  $('#notif-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-notif]');
+    if (!btn) return;
+    const action = btn.dataset.notif;
+    closeModal($('#notif-modal'));
+    if (action === 'update') {
+      const url = btn.dataset.apk;
+      const bridge = window.AndroidBridge;
+      if (bridge && bridge.installUpdate && url) bridge.installUpdate(url);
+      else if (url) window.open(url, '_blank');
+    } else {
+      setScreen('request');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
+  // الأصدقاء والدردشة
+  $('#friends-refresh')?.addEventListener('click', loadFriends);
+  $('#friend-add-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addFriend($('#friend-code-input')?.value);
+  });
+  $('[data-copy-code]')?.addEventListener('click', copyFriendCode);
+  $('[data-share-code]')?.addEventListener('click', shareFriendCode);
+  $('#friends-list')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-chat]');
+    if (row) openChat(row);
+  });
+  $('#friend-requests')?.addEventListener('click', (e) => {
+    const ok = e.target.closest('[data-fr-accept]');
+    const no = e.target.closest('[data-fr-decline]');
+    if (ok) respondFriend(ok.dataset.frAccept, true);
+    else if (no) respondFriend(no.dataset.frDecline, false);
+  });
+  $('#chat-form')?.addEventListener('submit', sendChat);
+
   $('#request-form').addEventListener('submit', submitRequest);
   $('#offer-form')?.addEventListener('submit', submitOffer);
   $('#store-offer')?.addEventListener('click', openOfferModal);
@@ -2859,11 +3167,12 @@ async function init() {
   renderSkeletons();
   bindEvents();
   const hashScreen = location.hash.slice(1);
-  setScreen(['home', 'services', 'store', 'artisans', 'request'].includes(hashScreen) ? hashScreen : 'home');
+  setScreen(['home', 'services', 'store', 'artisans', 'request', 'friends'].includes(hashScreen) ? hashScreen : 'home');
   renderPending();
   // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
   restoreApplication().finally(() => {
     if (!userName()) openNamePrompt();
+    refreshNotifDot();
   });
 
   // تتبع حالة الطلب كل دقيقة (تنبيه ملي تقبل ولا ترفض)
@@ -2890,6 +3199,9 @@ async function init() {
     syncPublishedData(fallback).then(() => syncFromCloud(offlineData()));
     console.error(err);
   }
+
+  // فالحاسوب كلشي كيبان فصفحة وحدة: نعمر الأصدقاء
+  if (!isMobile()) loadFriends();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {

@@ -64,6 +64,7 @@ body::before,
   -webkit-backdrop-filter: none;
   border-bottom: 1px solid #E8ECF2;
   box-shadow: none;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .header-inner {
@@ -871,7 +872,7 @@ body[data-view="home"] .promo-code b {
 /* ---------------- كروت الحرفيين (اللائحة) ---------------- */
 
 .artisan-grid {
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -2807,6 +2808,21 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   }
 }
 
+/* الهواتف الصغيرة بزاف (320px): 3 كروت فالصف بدل 4 */
+@media (max-width: 359px) {
+  body[data-view="home"] .quick-item {
+    flex-basis: calc((100% - 20px) / 3);
+  }
+
+  .services-cta {
+    padding: 14px;
+  }
+
+  .services-cta .btn {
+    width: 100%;
+  }
+}
+
 /* ============================================================
    ميزات: المفضلة · طلباتي · الشهادة · تبديل الصورة
    ============================================================ */
@@ -2958,6 +2974,76 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   background: #FFF1E5;
 }
 
+/* الإشعارات */
+.notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}.notif-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 14px;
+  background: #F2F4F7;
+  border: 1px solid #E8ECF2;
+}
+
+.notif-ico {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #FFF1E5;
+  font-size: 1.05rem;
+}
+
+.notif-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.notif-body strong {
+  font-size: 0.84rem;
+  color: #1E3A5F;
+}
+
+.notif-body p {
+  font-size: 0.72rem;
+  color: #7A7A7A;
+  line-height: 1.5;
+}
+
+.notif-act {
+  align-self: flex-start;
+  margin-top: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #FF7A00;
+  background: #FFF1E5;
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.notif-empty {
+  text-align: center;
+  color: #7A7A7A;
+  font-size: 0.8rem;
+  padding: 18px 8px;
+}
+
+.notif-empty span {
+  display: block;
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+  opacity: 0.6;
+}
+
 /* فلوحة الحرفي المقبول ما نبقاوش نعرضو سجل طلبات الزبون */
 #request.approved-view #my-requests {
   display: none;
@@ -3060,4 +3146,367 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 .cert-foot b {
   color: rgba(255, 255, 255, 0.8);
   font-weight: 700;
+}
+
+/* ============================================================
+   الأصدقاء والدردشة
+   ============================================================ */
+
+.friend-code-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #1E3A5F;
+  color: #FFFFFF;
+  margin-bottom: 10px;
+}
+
+.fc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fc-text span {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.fc-text strong {
+  font-size: 1.15rem;
+  letter-spacing: 1px;
+  font-family: Consolas, monospace;
+  color: #FFB067;
+  direction: ltr;
+  text-align: right;
+}
+
+.fc-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.fc-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.fc-btn:hover {
+  background: #FF7A00;
+  border-color: #FF7A00;
+}
+
+.friend-add {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.friend-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid #E8ECF2;
+  background: #FFFFFF;
+  color: #1E3A5F;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.friend-add input:focus {
+  border-color: #FF7A00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.12);
+}
+
+.friend-add .btn {
+  flex: none;
+  padding-inline: 16px;
+}
+
+.friends-sub {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #1E3A5F;
+  margin: 6px 0 8px;
+}
+
+.friends-note {
+  color: #7A7A7A;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 14px 8px;
+}
+
+.friend-req,
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  text-align: start;
+  box-shadow: 0 2px 8px rgba(30, 58, 95, 0.04);
+}
+
+.friend-row {
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.friend-row:hover {
+  border-color: #FFD9B8;
+  box-shadow: 0 8px 18px rgba(30, 58, 95, 0.08);
+}
+
+.friend-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 0.85rem;
+}
+
+.friend-req-body,
+.friend-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.friend-req-body strong,
+.friend-row-body strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: #1E3A5F;
+}
+
+.friend-req-body small,
+.friend-row-body small {
+  font-size: 0.68rem;
+  color: #7A7A7A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-unread {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-size: 0.6rem;
+  display: inline-grid;
+  place-items: center;
+}
+
+.friend-row-time {
+  font-size: 0.6rem;
+  color: #9AA1A9;
+  flex: none;
+}
+
+.friend-req-actions {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+
+.fr-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.fr-btn.ok {
+  background: #E9EEF5;
+  color: #1E3A5F;
+}
+
+.fr-btn.ok:hover {
+  background: #1E3A5F;
+  color: #FFFFFF;
+}
+
+.fr-btn.no {
+  background: #F2F4F7;
+  color: #7A7A7A;
+}
+
+.fr-btn.no:hover {
+  background: #FDF0EF;
+  color: #B42318;
+}
+
+/* ---------------- الدردشة ---------------- */
+
+.chat-card {
+  display: flex;
+  flex-direction: column;
+  height: min(76vh, 660px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.chat-card::before {
+  display: none;
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #E8ECF2;
+  flex: none;
+}
+
+.chat-avatar .avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+
+.chat-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.chat-id strong {
+  font-size: 0.9rem;
+  color: #1E3A5F;
+}
+
+.chat-id small {
+  font-size: 0.68rem;
+  color: #7A7A7A;
+}
+
+.chat-close {
+  position: static;
+  flex: none;
+}
+
+.chat-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: #F2F4F7;
+}
+
+.chat-bubble {
+  max-width: 82%;
+  padding: 8px 11px;
+  border-radius: 14px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.chat-bubble p {
+  margin: 0;
+  word-break: break-word;
+}
+
+.chat-bubble small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.56rem;
+  opacity: 0.6;
+}
+
+.chat-bubble.mine {
+  align-self: flex-end;
+  background: #FF7A00;
+  color: #FFFFFF;
+  border-bottom-inline-end-radius: 4px;
+}
+
+.chat-bubble.theirs {
+  align-self: flex-start;
+  background: #FFFFFF;
+  color: #1E3A5F;
+  border: 1px solid #E8ECF2;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  border-top: 1px solid #E8ECF2;
+  background: #FFFFFF;
+  flex: none;
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid #E8ECF2;
+  background: #F2F4F7;
+  color: #1E3A5F;
+  outline: none;
+}
+
+.chat-form input:focus {
+  border-color: #FF7A00;
+  background: #FFFFFF;
+}
+
+.chat-send {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: #FF7A00;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+}
+
+.chat-note {
+  text-align: center;
+  color: #7A7A7A;
+  font-size: 0.78rem;
+  padding: 20px 8px;
+}
+
+@media (max-width: 760px) {
+  .bottom-nav {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .chat-card {
+    height: min(80vh, 680px);
+  }
 }
