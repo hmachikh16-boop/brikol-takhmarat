@@ -942,6 +942,16 @@ route('PATCH', /^\/api\/admin\/applications\/([0-9a-fA-F-]{8,64})$/, async (req,
       experience = ?, bio = ?, avatar = ?, status = ?, updated_at = ? WHERE id = ?
   `).run(next.name, next.phone, next.specialty, next.city, next.neighborhood, next.experience, next.bio, next.avatar || '', next.status, next.updated_at, next.id);
 
+  // إلا ترفض طلب كان مقبول: الحرفي كيتحيد من اللائحة، والطلب كيبقى حتى يتحذف يدوياً
+  if (next.status === 'rejected' && existing.status === 'approved' && existing.artisan_id) {
+    const linked = stmt.artisanById.get(existing.artisan_id);
+    if (linked) {
+      stmt.deleteArtisan.run(linked.id);
+      cloudDelete('artisans', linked.id);
+      scheduleAutoPublish();
+    }
+  }
+
   const saved = db.prepare('SELECT * FROM applications WHERE id = ?').get(next.id);
   pushApplicationToCloud(saved);
   sendJson(res, 200, { application: saved });

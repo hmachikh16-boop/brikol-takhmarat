@@ -1143,14 +1143,19 @@ function chatBubbleHtml(m) {
 async function loadChat(scroll) {
   if (!friendsChat) return;
   const body = $('#chat-body');
+  const prev = body ? body.scrollTop : 0;
+  const atBottom = body ? body.scrollHeight - body.scrollTop - body.clientHeight < 40 : true;
   try {
     const rows = await cloudRpc('friend_messages', { p_device: deviceId(), p_with: friendsChat.ref, p_limit: 100 });
     const list = (Array.isArray(rows) ? rows : []).slice().reverse();
     if (!body) return;
-    body.innerHTML = list.length
+    const html = list.length
       ? list.map((m) => chatBubbleHtml(m)).join('')
       : '<div class="chat-empty"><span>💬</span><p>ما كاين حتى رسالة. بدا الدردشة</p></div>';
-    if (scroll) body.scrollTop = body.scrollHeight;
+    // ما نعاودوش نرسم إلا تبدل شي حاجة (بلا وميض)
+    if (body.innerHTML === html) return;
+    body.innerHTML = html;
+    body.scrollTop = (scroll || atBottom) ? body.scrollHeight : prev;
   } catch {
     if (body && !body.querySelector('.chat-bubble')) {
       body.innerHTML = '<div class="chat-empty"><span>⚠️</span><p>ما قدرناش نحمّلو الرسائل</p></div>';
