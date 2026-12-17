@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T14:02:27.808Z",
+  "generatedAt": "2026-12-17T14:02:30.729Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -151,27 +151,6 @@
       "bio": "تركيب وصيانة التمديدات الكهربائية للمنازل والمحلات.",
       "avatar": "",
       "created_at": "2026-11-05T21:49:25.812Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
-      "id": "d5c8abda-7b6d-4586-9b84-68fe7276f14a",
-      "name": "نبيل صحراوي",
-      "phone": "0660987654",
-      "specialty": "الألمنيوم والزجاج",
-      "city": "العقبة",
-      "neighborhood": "الجبل",
-      "experience": 10,
-      "competence": 5,
-      "reputation": 4.6,
-      "reviews": 12,
-      "status": "available",
-      "verified": 1,
-      "featured": 0,
-      "badges": "trusted,fast",
-      "can_sell": 0,
-      "bio": "تركيب الواجهات الزجاجية والألمنيوم.",
-      "avatar": "",
-      "created_at": "2026-11-13T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
