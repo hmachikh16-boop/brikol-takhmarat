@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T13:50:45.423Z",
+  "generatedAt": "2026-12-17T13:50:50.619Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -132,27 +132,6 @@
     ]
   },
   "artisans": [
-    {
-      "id": "19e9560a-35c1-456b-ad20-97bff831994d",
-      "name": "عمار شريفي",
-      "phone": "0655655454",
-      "specialty": "البناء",
-      "city": "الطوهرية",
-      "neighborhood": "الجديدة",
-      "experience": 20,
-      "competence": 5,
-      "reputation": 4.9,
-      "reviews": 21,
-      "status": "available",
-      "verified": 1,
-      "featured": 1,
-      "badges": "trusted,top_rated",
-      "can_sell": 0,
-      "bio": "بناء الدور وتقوية الهياكل وترميم الواجهات.",
-      "avatar": "",
-      "created_at": "2026-11-07T21:49:25.813Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
     {
       "id": "fecd6543-cada-4171-9a8f-58b392e423a6",
       "name": "عبد القادر هلالي",
