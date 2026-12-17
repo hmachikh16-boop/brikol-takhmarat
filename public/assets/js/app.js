@@ -56,6 +56,81 @@ function isNewArtisan(a) {
   const t = Date.parse(a && a.created_at);
   return Number.isFinite(t) && Date.now() - t < 30 * 24 * 3600 * 1000;
 }
+
+// خريطة البلدية -> الولاية (من التقسيم الإداري)
+let communeWilayaMap = null;
+// أسماء قديمة كانت فالتطبيق (كلها فتيارت)
+const OLD_CITY_ALIASES = {
+  'تخمارت البالية': 'تيارت', 'البوازيد': 'تيارت', 'الطوهرية': 'تيارت', 'الكسارنة': 'تيارت',
+  'ولاد بليل': 'تيارت', 'القرشة': 'تيارت', 'قرية صفراء': 'تيارت', 'العقبة': 'تيارت',
+  'قرية بنيران': 'تيارت', 'قرية دقداق': 'تيارت',
+};
+
+function communeToWilaya(name) {
+  const key = String(name || '').trim();
+  if (!key) return '';
+  if (!communeWilayaMap) {
+    communeWilayaMap = new Map();
+    for (const w of state.wilayas || []) {
+      for (const d of w.dairas || []) {
+        for (const c of d.communes || []) {
+          if (!communeWilayaMap.has(c)) communeWilayaMap.set(c, w.name);
+        }
+      }
+    }
+  }
+  return communeWilayaMap.get(key) || OLD_CITY_ALIASES[key] || '';
+}
+
+// اختيار المدينة: ولاية -> دائرة -> بلدية
+function cityCascadeHtml(selected = '') {
+  const here = selected ? dairaOfCommune(selected) : null;
+  return `
+    <div class="city-cascade">
+      <select data-wilaya aria-label="الولاية">
+        <option value="">الولاية</option>
+        ${(state.wilayas || []).map((w) => `<option value="${esc(w.name)}" ${here && here.wilaya.name === w.name ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+      </select>
+      <select data-daira aria-label="الدائرة" ${here ? '' : 'disabled'}>
+        <option value="">الدائرة</option>
+        ${here ? here.wilaya.dairas.map((da) => `<option value="${esc(da.name)}" ${da.name === here.daira.name ? 'selected' : ''}>${esc(da.name)}</option>`).join('') : ''}
+      </select>
+      <select data-commune aria-label="البلدية" ${here ? '' : 'disabled'}>
+        <option value="">البلدية</option>
+        ${here ? here.daira.communes.map((c) => `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)}</option>`).join('') : ''}
+      </select>
+      <input type="hidden" name="city" class="cascade-value" value="${esc(selected)}">
+    </div>`;
+}
+
+function fillDairas(box, wilayaName) {
+  const w = (state.wilayas || []).find((x) => x.name === wilayaName);
+  const daira = box.querySelector('[data-daira]');
+  const commune = box.querySelector('[data-commune]');
+  const value = box.querySelector('.cascade-value');
+  if (value) value.value = '';
+  if (commune) {
+    commune.innerHTML = '<option value="">البلدية</option>';
+    commune.disabled = true;
+  }
+  if (!daira) return;
+  daira.innerHTML = '<option value="">الدائرة</option>' +
+    (w ? w.dairas.map((da) => `<option value="${esc(da.name)}">${esc(da.name)}</option>`).join('') : '');
+  daira.disabled = !w;
+}
+
+function fillCommunes(box, dairaName) {
+  const wName = box.querySelector('[data-wilaya]')?.value;
+  const w = (state.wilayas || []).find((x) => x.name === wName);
+  const da = w && w.dairas.find((x) => x.name === dairaName);
+  const commune = box.querySelector('[data-commune]');
+  const value = box.querySelector('.cascade-value');
+  if (value) value.value = '';
+  if (!commune) return;
+  commune.innerHTML = '<option value="">البلدية</option>' +
+    (da ? da.communes.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('') : '');
+  commune.disabled = !da;
+}
 // صورة المستخدم العادي (محلية فالهاتف)
 function userAvatar() {
   const v = readJson(USER_AVATAR_KEY, null);
@@ -93,6 +168,7 @@ const PUBLIC_VERSION_URL = PUBLIC_BASE + '/downloads/version.json';
 const state = {
   artisans: [],
   cities: [],
+  wilayas: [],
   specialties: [],
   q: '',
   specialty: '',
@@ -1062,6 +1138,8 @@ function renderFriendsList(rows) {
     : '<p class="friends-note">ما عندك حتى صديق بعد. شارك الكود ديالك ولا اكتب كود صاحبك فوق.</p>';
 }
 
+let friendsProfile = { code: '', kind: '', city: '' };
+
 async function loadFriends() {
   const codeEl = $('#friend-code');
   const listEl = $('#friends-list');
@@ -1070,7 +1148,10 @@ async function loadFriends() {
   try {
     const reg = await cloudRpc('friend_register', { p_device: deviceId(), p_name: userName() || 'مستخدم', p_avatar: (userAvatar() && userAvatar().src) || '' });
     const regRow = Array.isArray(reg) ? reg[0] : reg;
-    codeEl.textContent = (regRow && regRow.code) || '—';
+    friendsProfile = { code: (regRow && regRow.code) || '', kind: (regRow && regRow.kind) || '', city: (regRow && regRow.city) || '' };
+    codeEl.textContent = friendsProfile.code || '—';
+    renderFriendPlace();
+    loadFriendSuggestions();
     const [friends, requests] = await Promise.all([
       cloudRpc('my_friends', { p_device: deviceId() }),
       cloudRpc('my_friend_requests', { p_device: deviceId() }),
@@ -1081,6 +1162,106 @@ async function loadFriends() {
     codeEl.textContent = '—';
     listEl.innerHTML = '<p class="friends-note">ما قدرناش نحمّلو الأصدقاء. تحقق من الإنترنت.</p>';
   }
+}
+
+// بلاصة المستخدم (لاقتراحات الصداقة)
+function myPlaceCity() {
+  const app = myApplication();
+  const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
+  if (me && me.city) return me.city;
+  return friendsProfile.city || '';
+}
+
+function dairaOfCommune(commune) {
+  for (const w of state.wilayas || []) {
+    for (const da of w.dairas || []) {
+      if (da.communes.includes(commune)) return { wilaya: w, daira: da };
+    }
+  }
+  return null;
+}
+
+function renderFriendPlace() {
+  const el = $('#friend-place-value');
+  if (el) el.textContent = myPlaceCity() || 'ما محددةش';
+  // الحرفي بلاصتو من بروفيلو
+  $('#friend-place-btn')?.classList.toggle('hidden', friendsProfile.kind === 'artisan');
+}
+
+function placeScope(city) {
+  const mine = dairaOfCommune(myPlaceCity());
+  const other = dairaOfCommune(city);
+  if (!mine || !other) return '';
+  if (city === myPlaceCity()) return 'نفس البلدية';
+  if (mine.daira.name === other.daira.name) return 'نفس الدائرة';
+  if (mine.wilaya.name === other.wilaya.name) return 'نفس الولاية';
+  return '';
+}
+
+async function loadFriendSuggestions() {
+  const box = $('#friend-suggestions');
+  if (!box) return;
+  const city = myPlaceCity();
+  const here = city ? dairaOfCommune(city) : null;
+  if (!here) {
+    box.innerHTML = '';
+    return;
+  }
+  const wilayaCommunes = here.wilaya.dairas.reduce((acc, da) => acc.concat(da.communes), []);
+  box.innerHTML = '<p class="friends-note">راه يقترح ليك...</p>';
+  try {
+    const rows = await cloudRpc('friend_suggestions', {
+      p_device: deviceId(),
+      p_commune: city,
+      p_daira: here.daira.communes,
+      p_wilaya: wilayaCommunes,
+    });
+    renderFriendSuggestions(Array.isArray(rows) ? rows : []);
+  } catch {
+    box.innerHTML = '';
+  }
+}
+
+function renderFriendSuggestions(rows) {
+  const box = $('#friend-suggestions');
+  if (!box) return;
+  box.innerHTML = rows.length ? `
+    <h3 class="friends-sub">اقتراحات ليك <span class="suggest-scope">حسب بلاصتك</span></h3>
+    ${rows.map((r) => `
+      <div class="suggest-row">
+        ${friendPhoto(r)}
+        <span class="suggest-body">
+          <strong>${esc(r.name || 'واحد')}</strong>
+          <small>${esc(r.specialty || '')}${r.specialty && r.city ? ' · ' : ''}${esc(r.city || '')}${placeScope(r.city) ? ' · ' + esc(placeScope(r.city)) : ''}</small>
+        </span>
+        <button class="suggest-add" type="button" data-add-ref="${esc(r.ref)}">+ صداقة</button>
+      </div>`).join('')}` : '';
+}
+
+async function savePlace() {
+  const city = $('#friend-place-city .cascade-value')?.value || '';
+  if (!city) return toast('اختار البلدية', 'error');
+  try {
+    await cloudRpc('set_my_place', { p_device: deviceId(), p_city: city });
+    friendsProfile.city = city;
+    $('#friend-place-picker')?.classList.add('hidden');
+    renderFriendPlace();
+    loadFriendSuggestions();
+    toast('تسجلت بلاصتك ✅', 'success');
+  } catch {
+    toast('ما قدرناش نحفظو البلاصة', 'error');
+  }
+}
+
+async function addSuggestedFriend(ref) {
+  try {
+    const result = await cloudRpc('send_friend_request_ref', { p_device: deviceId(), p_ref: ref });
+    const msg = result === 'sent' ? 'تبعثت طلب الصداقة ✅'
+      : result === 'mixed' ? 'الصداقة غير بين نفس النوع'
+        : result === 'already' ? 'كاين طلب من قبل' : 'وقع مشكل';
+    toast(msg, result === 'sent' ? 'success' : 'error', 3500);
+    if (result === 'sent') loadFriends();
+  } catch { toast('ما قدرناش نبعثو الطلب', 'error'); }
 }
 
 async function addFriend(code) {
@@ -1755,11 +1936,8 @@ function renderSpecialties() {
 
   const citySelect = $('#city-filter');
   const current = state.city;
-  citySelect.innerHTML = `<option value="">كل المدن</option>` +
-    state.cities.map((c) => `<option value="${esc(c)}" ${c === current ? 'selected' : ''}>${esc(c)}</option>`).join('');
-
-  const cityList = $('#city-list');
-  if (cityList) cityList.innerHTML = state.cities.map((c) => `<option value="${esc(c)}"></option>`).join('');
+  citySelect.innerHTML = `<option value="">كل الولايات</option>` +
+    (state.wilayas || []).map((w) => `<option value="${esc(w.name)}" ${w.name === current ? 'selected' : ''}>${esc(w.name)}</option>`).join('');
 }
 
 function visibleArtisans() {
@@ -1771,7 +1949,7 @@ function visibleArtisans() {
     );
   }
   if (state.specialty) rows = rows.filter((a) => a.specialty === state.specialty);
-  if (state.city) rows = rows.filter((a) => a.city === state.city);
+  if (state.city) rows = rows.filter((a) => communeToWilaya(a.city) === state.city);
   if (state.favOnly) rows = rows.filter((a) => isFav(a.id));
 
   const sorters = {
@@ -2998,7 +3176,7 @@ function joinFormHtml(rejected) {
         <label class="field"><span>الاسم <em>*</em></span><input name="name" maxlength="80" value="${esc(userName() || '')}" placeholder="سميتك الكاملة"></label>
         <label class="field"><span>التيليفون <em>*</em></span><input name="phone" inputmode="tel" maxlength="24" placeholder="06 00 00 00 00"></label>
         <label class="field"><span>الحرفة <em>*</em></span><select name="specialty"><option value="">اختار الحرفة</option>${state.specialties.map((s) => `<option value="${esc(s.label)}">${esc(s.label)}</option>`).join('')}</select></label>
-        <label class="field"><span>المدينة</span><select name="city"><option value="">اختار المدينة</option>${state.cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
+        <div class="field"><span>المدينة</span>${cityCascadeHtml()}</div>
         <label class="field"><span>الحي</span><input name="neighborhood" maxlength="60" placeholder="الحي / المنطقة"></label>
         <label class="field"><span>سنوات الخبرة</span><input name="experience" type="number" min="0" max="70" value="0"></label>
         <div class="field field-full">
@@ -3426,6 +3604,8 @@ function openRequest(specialty = '') {
   const select = $('#request-specialty');
   select.innerHTML = `<option value="">اختار الخدمة (اختياري)</option>` +
     state.specialties.map((s) => `<option value="${esc(s.label)}" ${s.label === specialty ? 'selected' : ''}>${s.emoji} ${esc(s.label)}</option>`).join('');
+  const cityBox = $('#request-city');
+  if (cityBox) cityBox.innerHTML = cityCascadeHtml();
   openModal('request-modal');
 }
 
@@ -3669,6 +3849,22 @@ function bindEvents() {
     const btn = e.target.closest('[data-fa]');
     if (btn) runFriendAction(btn);
   });
+  $('#friend-place-btn')?.addEventListener('click', () => {
+    const picker = $('#friend-place-picker');
+    if (!picker) return;
+    if (picker.classList.contains('hidden')) {
+      const slot = $('#friend-place-city');
+      if (slot && !slot.querySelector('.city-cascade')) slot.innerHTML = cityCascadeHtml(myPlaceCity());
+      picker.classList.remove('hidden');
+    } else {
+      picker.classList.add('hidden');
+    }
+  });
+  $('#friend-place-save')?.addEventListener('click', savePlace);
+  $('#friend-suggestions')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add-ref]');
+    if (btn) addSuggestedFriend(btn.dataset.addRef);
+  });
   $('#chat-form')?.addEventListener('submit', sendChat);
 
   // الأخبار
@@ -3765,6 +3961,18 @@ function bindEvents() {
     if (e.target.closest('[data-join-open]')) openJoinForm();
   });
   $('#join-modal')?.addEventListener('submit', submitJoin);
+  // اختيار المدينة المتدرج: ولاية -> دائرة -> بلدية
+  document.addEventListener('change', (e) => {
+    const sel = e.target;
+    const box = sel.closest('.city-cascade');
+    if (!box) return;
+    if (sel.matches('[data-wilaya]')) fillDairas(box, sel.value);
+    else if (sel.matches('[data-daira]')) fillCommunes(box, sel.value);
+    else if (sel.matches('[data-commune]')) {
+      const value = box.querySelector('.cascade-value');
+      if (value) value.value = sel.value;
+    }
+  });
   // اختيار صورة البروفيل (فالتسجيل ولا فتبديل الصورة)
   document.addEventListener('click', (e) => {
     const choice = e.target.closest('.avatar-choice');
@@ -3885,6 +4093,8 @@ function applyData(meta, artisans, cities, source, products) {
     state.meta.specialties = Array.isArray(embeddedMeta.specialties) ? embeddedMeta.specialties : [];
   }
   state.specialties = state.meta.specialties || [];
+  state.wilayas = Array.isArray(state.meta.wilayas) ? state.meta.wilayas : (state.wilayas || []);
+  communeWilayaMap = null;
   state.artisans = artisans || [];
   state.cities = cities || [];
   if (meta && meta.about) $('#about-text').textContent = meta.about;

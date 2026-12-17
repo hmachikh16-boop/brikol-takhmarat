@@ -3200,6 +3200,36 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   font-weight: 700;
 }
 
+/* اختيار المدينة المتدرج */
+.city-cascade {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.city-cascade select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid #E8ECF2;
+  background: #FFFFFF;
+  color: #1E3A5F;
+  font-size: 0.86rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.city-cascade select:focus {
+  border-color: #FF7A00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.12);
+}
+
+.city-cascade select:disabled {
+  opacity: 0.55;
+  background: #F2F4F7;
+}
+
 /* ============================================================
    الأصدقاء والدردشة
    ============================================================ */
@@ -3518,6 +3548,117 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 .fr-btn.no:hover {
   background: #FDF0EF;
   color: #B42318;
+}
+
+/* البلاصة واقتراحات الصداقة */
+.friend-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  border-radius: 14px;
+}
+
+.fp-ico {
+  font-size: 1rem;
+  flex: none;
+}
+
+.fp-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.fp-body small {
+  font-size: 0.62rem;
+  color: #7A7A7A;
+}
+
+.fp-body strong {
+  font-size: 0.82rem;
+  color: #1E3A5F;
+}
+
+.fp-btn {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #FFF1E5;
+  color: #B45600;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.friend-place-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  border-radius: 14px;
+}
+
+.suggest-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  box-shadow: 0 2px 8px rgba(30, 58, 95, 0.04);
+}
+
+.suggest-row .friend-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 0.78rem;
+}
+
+.suggest-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.suggest-body strong {
+  font-size: 0.8rem;
+  color: #1E3A5F;
+}
+
+.suggest-body small {
+  font-size: 0.64rem;
+  color: #7A7A7A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggest-add {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.suggest-scope {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #9AA1A9;
+  margin-inline-start: 4px;
 }
 
 /* ---------------- الدردشة ---------------- */

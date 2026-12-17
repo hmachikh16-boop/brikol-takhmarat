@@ -197,9 +197,9 @@
         <div class="chips-scroll" id="filter-chips" role="tablist" aria-label="تصفية حسب التخصص"></div>
         <div class="filter-selects">
           <label class="select-wrap">
-            <span class="sr-only">المدينة</span>
+            <span class="sr-only">الولاية</span>
             <select id="city-filter">
-              <option value="">كل المدن</option>
+              <option value="">كل الولايات</option>
             </select>
           </label>
           <label class="select-wrap">
@@ -252,12 +252,26 @@
         </div>
       </div>
 
+      <div class="friend-place" id="friend-place">
+        <span class="fp-ico" aria-hidden="true">📍</span>
+        <span class="fp-body">
+          <small>بلاصتك</small>
+          <strong id="friend-place-value">ما محددةش</strong>
+        </span>
+        <button class="fp-btn" type="button" id="friend-place-btn">بدّل</button>
+      </div>
+      <div class="friend-place-picker hidden" id="friend-place-picker">
+        <div id="friend-place-city"></div>
+        <button class="btn btn-primary btn-block btn-sm" type="button" id="friend-place-save">حفظ البلاصة</button>
+      </div>
+
       <form class="friend-add" id="friend-add-form">
         <input id="friend-code-input" maxlength="12" placeholder="اكتب كود صديقك (BR-XXXXX)" autocomplete="off" aria-label="كود الصديق">
         <button class="btn btn-primary" type="submit">زيد صديق</button>
       </form>
 
       <div id="friend-requests"></div>
+      <div id="friend-suggestions"></div>
       <div class="friends-list" id="friends-list"></div>
     </section>
 
@@ -409,11 +423,10 @@
             <span>الخدمة</span>
             <select name="specialty" id="request-specialty"></select>
           </label>
-          <label class="field">
+          <div class="field">
             <span>المدينة</span>
-            <input name="city" maxlength="60" list="city-list" placeholder="مثال: تخمارت">
-          </label>
-          <datalist id="city-list"></datalist>
+            <div id="request-city"></div>
+          </div>
           <label class="field field-full">
             <span>واش تحتاج؟ <em>*</em></span>
             <textarea name="message" required maxlength="1000" rows="4" placeholder="وصف الخدمة اللي تحوس عليها: مثلا تسرب في الحمام، محابس، صباغة صالون..."></textarea>

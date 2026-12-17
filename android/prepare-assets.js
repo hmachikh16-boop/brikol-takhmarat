@@ -13,7 +13,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { SPECIALTIES, CITIES, BADGES } = require('../shared/catalog');
+const { SPECIALTIES, BADGES } = require('../shared/catalog');
+const { WILAYAS, COMMUNES } = require('../shared/dz-cities');
 
 const ANDROID = __dirname;
 const ROOT = path.join(ANDROID, '..');
@@ -60,7 +61,7 @@ if (fs.existsSync(DB)) {
   } catch { /* الجدول ما موجودش فقاعدة قديمة */ }
   db.close();
 }
-const cities = [...CITIES];
+const cities = COMMUNES;
 
 const meta = {
   name: 'بريكول تخمارت',
@@ -68,6 +69,7 @@ const meta = {
   about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو وخبرتو، وعيّط عليه مباشرة.',
   specialties: SPECIALTIES,
   badges: BADGES,
+  wilayas: WILAYAS,
 };
 
 const payload = { meta, artisans, products, cities, generatedAt: new Date().toISOString() };

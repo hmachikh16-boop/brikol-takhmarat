@@ -34,7 +34,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 // ---------------------------------------------------------------------------
 // قائمة التخصصات
 // ---------------------------------------------------------------------------
-const { SPECIALTIES, CITIES, BADGES } = require('./shared/catalog');
+const { SPECIALTIES, BADGES } = require('./shared/catalog');
+const { WILAYAS, COMMUNES } = require('./shared/dz-cities');
 const SPECIALTY_LABELS = new Set(SPECIALTIES.map((s) => s.label));
 const STATUSES = new Set(['available', 'busy', 'hidden']);
 const REQUEST_STATUSES = new Set(['new', 'in_progress', 'done', 'cancelled']);
@@ -547,7 +548,8 @@ route('GET', /^\/api\/meta$/, async (req, res) => {
     tagline: 'الحرفي اللي قريب منك',
     about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة: البناء، الكهرباء، السباكة، الصباغة، النجارة، البلاط، التكييف... كلشي اللي تحتاجو الدار والحي. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
     specialties: SPECIALTIES,
-    cities: CITIES,
+    cities: COMMUNES,
+    wilayas: WILAYAS,
     badges: BADGES,
     urls: [
       `http://localhost:${PORT}/`,
@@ -594,7 +596,7 @@ route('GET', /^\/api\/artisans$/, async (req, res, url) => {
   sendJson(res, 200, {
     artisans: rows,
     products: stmt.publicProducts.all(),
-    cities: CITIES,
+    cities: COMMUNES,
     reviews: db.prepare(`
       SELECT artisan_id, user_name, rating, comment, created_at
       FROM ratings
@@ -1396,10 +1398,11 @@ function buildPublicData() {
       about: 'بريكول تخمارت هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي، شوف سمعتو وكفاءتو، وعيّط عليه مباشرة.',
       specialties: SPECIALTIES,
       badges: BADGES,
+      wilayas: WILAYAS,
     },
     artisans: stmt.publicArtisans.all(),
     products: stmt.publicProducts.all(),
-    cities: CITIES,
+    cities: COMMUNES,
     reviews: db.prepare(`
       SELECT artisan_id, user_name, rating, comment, created_at
       FROM ratings

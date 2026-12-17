@@ -1420,6 +1420,163 @@ $$;
 grant execute on function public.artisan_stats(text, text) to anon;
 
 -- ============================================================================
+-- اقتراحات الأصدقاء حسب البلاصة (نفس البلدية / الدائرة / الولاية)
+-- ============================================================================
+alter table public.app_users add column if not exists city text not null default '';
+
+-- friend_register كيرجع حتى المدينة
+drop function if exists public.friend_register(text, text, text);
+create or replace function public.friend_register(p_device text, p_name text, p_avatar text)
+returns table(code text, kind text, city text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_ref text;
+  v_code text;
+  v_try int := 0;
+begin
+  if p_device is null or length(p_device) < 6 then
+    raise exception 'device required';
+  end if;
+  select m.p_kind, m.p_ref into v_kind, v_ref from public._friend_me(p_device) m;
+  select u.code into v_code from public.app_users u where u.device_id = p_device;
+  if v_code is null then
+    loop
+      v_try := v_try + 1;
+      v_code := 'BR-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 5));
+      begin
+        insert into public.app_users (device_id, code, name, avatar)
+        values (p_device, v_code, left(coalesce(p_name, ''), 60), left(coalesce(p_avatar, ''), 200));
+        exit;
+      exception when unique_violation then
+        if v_try > 5 then raise; end if;
+      end;
+    end loop;
+  else
+    update public.app_users
+    set name = left(coalesce(p_name, ''), 60), avatar = left(coalesce(p_avatar, ''), 200), updated_at = now()
+    where device_id = p_device;
+  end if;
+  return query select v_code, v_kind, (select u.city from public.app_users u where u.device_id = p_device);
+end;
+$$;
+
+-- تحديد بلاصة المستخدم
+create or replace function public.set_my_place(p_device text, p_city text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.app_users
+  set city = left(coalesce(p_city, ''), 80), updated_at = now()
+  where device_id = p_device;
+end;
+$$;
+
+-- طلب صداقة بمرجع (من الاقتراحات)
+create or replace function public.send_friend_request_ref(p_device text, p_ref text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_tkind text;
+  v_target text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if p_ref is null or p_ref = '' or p_ref = v_me then return 'self'; end if;
+  if exists (select 1 from public.artisans a where a.id = p_ref) then
+    v_tkind := 'artisan';
+    v_target := p_ref;
+  else
+    select 'user', u.device_id into v_tkind, v_target from public.app_users u where u.device_id = p_ref;
+  end if;
+  if v_target is null then return 'not_found'; end if;
+  if v_tkind is distinct from v_kind then return 'mixed'; end if;
+  if exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind
+      and ((f.requester = v_me and f.addressee = v_target) or (f.requester = v_target and f.addressee = v_me))
+      and f.status = 'blocked'
+  ) then return 'blocked'; end if;
+  if exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind
+      and ((f.requester = v_me and f.addressee = v_target) or (f.requester = v_target and f.addressee = v_me))
+      and f.status in ('pending', 'accepted')
+  ) then return 'already'; end if;
+  insert into public.friendships (kind, requester, addressee, status)
+  values (v_kind, v_me, v_target, 'pending')
+  on conflict (kind, requester, addressee) do update set status = 'pending', updated_at = now();
+  return 'sent';
+end;
+$$;
+
+-- اقتراحات: نفس البلدية قبل، من بعد نفس الدائرة، من بعد نفس الولاية
+create or replace function public.friend_suggestions(
+  p_device text,
+  p_commune text default '',
+  p_daira text[] default '{}',
+  p_wilaya text[] default '{}'
+)
+returns table(ref text, kind text, name text, avatar text, specialty text, city text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_wilaya text[] := coalesce(p_wilaya, '{}');
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if coalesce(array_length(v_wilaya, 1), 0) = 0 then
+    return;
+  end if;
+  return query
+  with cand as (
+    select a.id as cref, 'artisan'::text as ckind, a.name as cname, a.avatar as cavatar, a.specialty as cspecialty, a.city as ccity
+    from public.artisans a
+    where v_kind = 'artisan' and a.city = any(v_wilaya) and a.status <> 'hidden'
+    union all
+    select u.device_id, 'user', u.name, u.avatar, '', u.city
+    from public.app_users u
+    where v_kind = 'user' and u.city = any(v_wilaya)
+  )
+  select c.cref, c.ckind, c.cname, c.cavatar, c.cspecialty, c.ccity
+  from cand c
+  where c.cref <> v_me
+    and not exists (
+      select 1 from public.friendships f
+      where f.kind = v_kind
+        and ((f.requester = v_me and f.addressee = c.cref) or (f.requester = c.cref and f.addressee = v_me))
+        and f.status in ('pending', 'accepted', 'blocked')
+    )
+  order by
+    case
+      when c.ccity = p_commune then 1
+      when c.ccity = any(coalesce(p_daira, '{}')) then 2
+      else 3
+    end,
+    random()
+  limit 30;
+end;
+$$;
+
+grant execute on function public.set_my_place(text, text) to anon;
+grant execute on function public.send_friend_request_ref(text, text) to anon;
+grant execute on function public.friend_suggestions(text, text, text[], text[]) to anon;
+grant execute on function public.friend_register(text, text, text) to anon;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).
