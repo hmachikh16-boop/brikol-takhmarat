@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T14:02:17.189Z",
+  "generatedAt": "2026-12-17T14:02:19.999Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -132,27 +132,6 @@
     ]
   },
   "artisans": [
-    {
-      "id": "fecd6543-cada-4171-9a8f-58b392e423a6",
-      "name": "عبد القادر هلالي",
-      "phone": "0554871236",
-      "specialty": "حفر الآبار",
-      "city": "الكسارنة",
-      "neighborhood": "الجبل",
-      "experience": 22,
-      "competence": 3,
-      "reputation": 4.9,
-      "reviews": 20,
-      "status": "available",
-      "verified": 1,
-      "featured": 1,
-      "badges": "top_rated",
-      "can_sell": 0,
-      "bio": "حفر الآبار وتركيب المضخات وصيانتها.",
-      "avatar": "",
-      "created_at": "2026-11-20T21:49:25.813Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
     {
       "id": "6d28e3fd-737b-44db-be00-8bf09b8a629d",
       "name": "سمير دحماني",
