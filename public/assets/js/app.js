@@ -18,6 +18,8 @@ const AVATARS = Array.from({ length: 20 }, (_, i) => `assets/avatars/av-${String
 const AVATARS_MEN = Array.from({ length: 15 }, (_, i) => `assets/avatars/men/m-${String(i + 1).padStart(2, '0')}.jpg`);
 const AVATARS_WOMEN = Array.from({ length: 15 }, (_, i) => `assets/avatars/women/w-${String(i + 1).padStart(2, '0')}.jpg`);
 const USER_AVATAR_KEY = 'bricol_user_avatar';
+// خيار رفع صورة من الهاتف فكل منتقي صور
+const AVATAR_UPLOAD_TILE = '<button type="button" class="avatar-choice avatar-upload" data-avatar-upload aria-label="صورة من الهاتف"><span aria-hidden="true">📷</span><small>من الهاتف</small></button>';
 
 // المفضلة + سجل الطلبات (محليين فالهاتف)
 const FAV_KEY = 'bricol_favorites';
@@ -1332,7 +1334,19 @@ function chatTime(iso) {
 }
 
 function chatBubbleHtml(m) {
-  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p><small>${chatTime(m.created_at)}</small></div>`;
+  const time = `<small>${chatTime(m.created_at)}</small>`;
+  if (m.type === 'image' && m.image_url) {
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img"><img src="${esc(m.image_url)}" alt="" loading="lazy">${time}</div>`;
+  }
+  if (m.type === 'post' && m.post_id) {
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-open-post="${esc(m.post_id)}" role="button" tabindex="0">
+      <span class="cp-head">📰 ${esc(m.post_author || 'حرفي')}</span>
+      ${m.post_image ? `<img src="${esc(m.post_image)}" alt="" loading="lazy">` : ''}
+      ${m.post_body ? `<p>${esc(String(m.post_body).slice(0, 120))}</p>` : ''}
+      ${time}
+    </div>`;
+  }
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p>${time}</div>`;
 }
 
 async function loadChat(scroll) {
@@ -1474,6 +1488,17 @@ function postImageList(p) {
   return list.filter(Boolean).slice(0, 4);
 }
 
+// ملخص التفاعلات: ❤️🔥👍
+function reactionsEmojis(p) {
+  const counts = {};
+  String(p.reactions || '').split(',').filter(Boolean).forEach((part) => {
+    const [r, c] = part.split(':');
+    counts[r] = Number(c) || 0;
+  });
+  const emojis = ['love', 'fire', 'like'].filter((r) => counts[r]).map((r) => REACTIONS[r]).join('');
+  return emojis || ICO_HEART;
+}
+
 function postGalleryHtml(p) {
   const imgs = postImageList(p);
   if (!imgs.length) return '';
@@ -1527,7 +1552,7 @@ function postCardHtml(p, myId) {
               ${p.following ? '✓ متابع' : '+ متابعة'}
             </button>`}
       </header>
-      ${p.body ? `<p class="post-body">${esc(p.body)}</p>` : ''}
+      ${p.body ? `<p class="post-body ${String(p.body).length > 220 ? 'clamped' : ''}">${esc(p.body)}</p>${String(p.body).length > 220 ? '<button class="post-more" type="button" data-more>شوف المزيد</button>' : ''}` : ''}
       ${postGalleryHtml(p)}
       ${(p.price || p.service_link) ? `
         <div class="post-extra">
@@ -1536,7 +1561,7 @@ function postCardHtml(p, myId) {
         </div>` : ''}
       <div class="post-stats">
         <span title="مشاهدات">${ICO_EYE} <b data-views="${id}">${Number(p.views) || 0}</b></span>
-        <span title="تفاعلات">${ICO_HEART} <b data-likes="${id}">${Number(p.likes) || 0}</b></span>
+        <span class="post-reactions" title="تفاعلات">${reactionsEmojis(p)} <b data-likes="${id}">${Number(p.likes) || 0}</b></span>
         <span title="تعليقات">${ICO_CHAT} <b data-comments="${id}">${Number(p.comments) || 0}</b></span>
         <span class="post-followers" title="متابعين الحرفي">${ICO_USERS} <b data-followers="${esc(p.artisan_id)}">${Number(p.followers) || 0}</b></span>
       </div>
@@ -1552,7 +1577,7 @@ function postCardHtml(p, myId) {
           </div>
         </div>
         <button class="post-act" type="button" data-comment="${id}" data-name="${esc(p.name || '')}">${ICO_CHAT} تعليق</button>
-        <button class="post-act" type="button" data-share-post data-name="${esc(p.name || '')}" data-body="${esc(String(p.body || '').slice(0, 120))}">${ICO_SHARE} مشاركة</button>
+        <button class="post-act" type="button" data-share-post data-share-id="${id}" data-name="${esc(p.name || '')}" data-body="${esc(String(p.body || '').slice(0, 120))}">${ICO_SHARE} مشاركة</button>
         <button class="post-act post-flag" type="button" data-report="${id}" aria-label="تبليغ">⚑</button>
       </div>
     </article>`;
@@ -1631,12 +1656,12 @@ function renderCompose() {
   if (artisan) $('#compose-avatar').innerHTML = artisanAvatar(artisan);
 }
 
-async function uploadPostImage(file) {
+async function uploadPostImage(file, folder = 'posts') {
   if (!CLOUD || !CLOUD.url || !CLOUD.key) throw new Error('ما كاين حتى اتصال بالسحابة');
   const dataUrl = await resizeImage(file);
   const base64 = dataUrl.replace(/^data:[^,]+,/, '');
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const objectPath = 'posts/' + Date.now() + '-' + Math.random().toString(16).slice(2, 8) + '.jpg';
+  const objectPath = folder + '/' + Date.now() + '-' + Math.random().toString(16).slice(2, 8) + '.jpg';
   const base = CLOUD.url.replace(/\/+$/, '');
   const res = await fetch(base + '/storage/v1/object/works/' + objectPath, {
     method: 'POST',
@@ -1735,8 +1760,47 @@ async function toggleFollow(btn) {
   } catch { toast('وقع مشكل', 'error'); }
 }
 
-async function sharePost(btn) {
-  const text = `🔨 ${btn.dataset.name || 'حرفي'} ف تطبيق حرفي${btn.dataset.body ? ':\n' + btn.dataset.body : ''}`;
+let sharePostData = null;
+
+// مشاركة المنشور: فالدردشة ولا خارجياً
+async function openSharePost(btn) {
+  sharePostData = { id: btn.dataset.shareId, name: btn.dataset.name || '', body: btn.dataset.body || '' };
+  if (!sharePostData.id) return;
+  openModal('share-post-modal');
+  const box = $('#share-friends-list');
+  if (!box) return;
+  box.innerHTML = '<p class="friends-note">راه يجيب...</p>';
+  try {
+    const rows = await cloudRpc('my_friends', { p_device: deviceId() });
+    const list = Array.isArray(rows) ? rows : [];
+    box.innerHTML = list.length
+      ? list.map((fr) => `
+        <div class="friend-row">
+          <button class="friend-main" type="button" data-share-to="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}">
+            <span class="avatar-wrap">${friendPhoto(fr)}</span>
+            <span class="friend-row-body"><strong>${esc(fr.name || 'صديق')}</strong><small>${esc(fr.specialty || '')}</small></span>
+          </button>
+        </div>`).join('')
+      : '<p class="friends-note">ما عندك حتى صديق بعد.</p>';
+  } catch {
+    box.innerHTML = '<p class="friends-note">ما قدرناش نحمّلو الأصدقاء.</p>';
+  }
+}
+
+async function sharePostTo(ref, name) {
+  if (!sharePostData) return;
+  try {
+    await cloudRpc('send_message', { p_device: deviceId(), p_to: ref, p_body: '', p_type: 'post', p_post: sharePostData.id });
+    toast('تبعث المنشور لـ' + (name || 'صديقك'), 'success');
+    closeModal($('#share-post-modal'));
+  } catch {
+    toast('ما قدرناش نبعثو', 'error');
+  }
+}
+
+async function sharePostText() {
+  if (!sharePostData) return;
+  const text = `🔨 ${sharePostData.name || 'حرفي'} ف تطبيق حرفي${sharePostData.body ? ':\n' + sharePostData.body : ''}`;
   if (navigator.share) {
     try { await navigator.share({ title: 'حرفي', text }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
   }
@@ -2136,7 +2200,7 @@ function renderStore() {
   if (isMobile() && rows.length > 1) {
     grid.innerHTML += grid.innerHTML;
     if (keepScroll) grid.scrollLeft = keepScroll;
-    startMarquee(grid, 20);
+    startMarquee(grid, 30);
   }
 
   // تبديل أوتوماتيكي للصور (مؤقت واحد دايم — ما كيتصفّرش مع كل مزامنة)
@@ -2288,6 +2352,7 @@ function startMarquee(track, speed) {
       track._suppressClick = false;
       track._fling = 0;
       drag = { id: e.pointerId, x: e.clientX, offset: track._offset || 0, moved: 0, lastX: e.clientX, lastT: performance.now(), v: 0 };
+      track._dragTarget = track._offset || 0;
       track._dragging = true;
       track.classList.add('dragging');
       try { track.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -2306,8 +2371,8 @@ function startMarquee(track, speed) {
       const dx = e.clientX - drag.x;
       drag.moved = Math.max(drag.moved, Math.abs(dx));
       if (drag.moved > 8) track._suppressClick = true;
-      track._offset = mod(drag.offset + dx, track._loopWidth || 1);
-      if (track._inner) track._inner.style.transform = `translate3d(${track._offset}px, 0, 0)`;
+      // كنحفظو غير الهدف، والرسم كيتم مرة وحدة فكل إطار (60fps)
+      track._dragTarget = mod(drag.offset + dx, track._loopWidth || 1);
     }, { passive: true });
     const end = () => {
       if (!drag) return;
@@ -2317,6 +2382,7 @@ function startMarquee(track, speed) {
       }
       drag = null;
       track._dragging = false;
+      track._dragTarget = null;
       track.classList.remove('dragging');
     };
     track.addEventListener('pointerup', end);
@@ -2338,7 +2404,11 @@ function startMarquee(track, speed) {
   const step = (now) => {
     const dt = Math.min(64, now - last);
     last = now;
-    if (!track._dragging && !document.hidden) {
+    if (track._dragging) {
+      // حتى فالسحب: كتابة وحدة فالإطار = 60fps
+      if (track._dragTarget != null) track._offset = track._dragTarget;
+      if (track._inner) track._inner.style.transform = `translate3d(${track._offset}px, 0, 0)`;
+    } else if (!document.hidden) {
       if (track._fling) {
         track._offset = mod(track._offset + (track._fling * dt) / 1000, loopWidth);
         track._fling *= Math.pow(0.92, dt / 16.7);
@@ -3216,7 +3286,7 @@ function joinFormHtml(rejected) {
         <div class="field field-full">
           <span>صورة البروفيل <em>*</em></span>
           <div class="avatar-picker" role="radiogroup" aria-label="اختار صورة البروفيل">
-            ${AVATARS.map((src, i) => `<button type="button" class="avatar-choice" role="radio" aria-checked="false" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}
+            ${AVATARS.map((src, i) => `<button type="button" class="avatar-choice" role="radio" aria-checked="false" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}${AVATAR_UPLOAD_TILE}
           </div>
           <input type="hidden" name="avatar" class="avatar-value" value="">
         </div>
@@ -3245,7 +3315,7 @@ function openAvatarModal() {
   const value = $('#avatar-modal-value');
   if (!picker || !value) return;
   value.value = current;
-  picker.innerHTML = AVATARS.map((src, i) => `<button type="button" class="avatar-choice ${src === current ? 'selected' : ''}" role="radio" aria-checked="${src === current}" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('');
+  picker.innerHTML = AVATARS.map((src, i) => `<button type="button" class="avatar-choice ${src === current ? 'selected' : ''}" role="radio" aria-checked="${src === current}" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('') + AVATAR_UPLOAD_TILE;
   openModal('avatar-modal');
 }
 
@@ -3308,7 +3378,7 @@ function showGenderPicker(gender) {
   picker.innerHTML = list.map((src, i) => {
     const on = !!(current && current.src === src);
     return `<button type="button" class="avatar-choice ${on ? 'selected' : ''}" role="radio" aria-checked="${on}" data-avatar="${esc(src)}" aria-label="صورة ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`;
-  }).join('');
+  }).join('') + AVATAR_UPLOAD_TILE;
   const value = $('#user-avatar-value');
   if (value) value.value = current && list.includes(current.src) ? current.src : '';
 }
@@ -3958,6 +4028,35 @@ function bindEvents() {
     if (btn) addSuggestedFriend(btn.dataset.addRef);
   });
   $('#chat-form')?.addEventListener('submit', sendChat);
+  $('#chat-photo')?.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file || !friendsChat) return;
+    try {
+      toast('راه يرفع الصورة...', 'info', 1500);
+      const url = await uploadPostImage(file, 'chat');
+      await cloudRpc('send_message', { p_device: deviceId(), p_to: friendsChat.ref, p_body: '', p_type: 'image', p_image: url });
+      loadChat(true);
+    } catch {
+      toast('ما قدرناش نرسلو الصورة', 'error');
+    }
+  });
+  $('#chat-body')?.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-open-post]');
+    if (!card) return;
+    const id = card.dataset.openPost;
+    closeModal($('#chat-modal'));
+    setScreen('news');
+    openPost(id);
+  });
+  $('#share-friends-list')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-share-to]');
+    if (row) sharePostTo(row.dataset.shareTo, row.dataset.name);
+  });
+  $('#share-external')?.addEventListener('click', () => {
+    sharePostText();
+    closeModal($('#share-post-modal'));
+  });
 
   // الأخبار
   $('#news-refresh')?.addEventListener('click', () => loadNews(true));
@@ -4015,8 +4114,17 @@ function bindEvents() {
     if (follow) return toggleFollow(follow);
     const comment = e.target.closest('[data-comment]');
     if (comment) return openComments(comment.dataset.comment, comment.dataset.name);
+    const more = e.target.closest('[data-more]');
+    if (more) {
+      const body = more.previousElementSibling;
+      if (body) {
+        const clamped = body.classList.toggle('clamped');
+        more.textContent = clamped ? 'شوف المزيد' : 'شوف أقل';
+      }
+      return;
+    }
     const share = e.target.closest('[data-share-post]');
-    if (share) return sharePost(share);
+    if (share) return openSharePost(share);
     const report = e.target.closest('[data-report]');
     if (report) return reportPost(report);
   });
@@ -4084,7 +4192,7 @@ function bindEvents() {
   // اختيار صورة البروفيل (فالتسجيل ولا فتبديل الصورة)
   document.addEventListener('click', (e) => {
     const choice = e.target.closest('.avatar-choice');
-    if (!choice) return;
+    if (!choice || choice.classList.contains('avatar-upload')) return;
     const picker = choice.closest('.avatar-picker');
     if (!picker) return;
     $$('.avatar-choice', picker).forEach((b) => {
@@ -4095,6 +4203,39 @@ function bindEvents() {
     const holder = picker.parentElement;
     const input = holder.querySelector('.avatar-value') || picker.closest('.modal')?.querySelector('.avatar-value');
     if (input) input.value = choice.dataset.avatar;
+  });
+
+  // رفع صورة البروفيل من الهاتف
+  let pendingAvatarPicker = null;
+  document.addEventListener('click', (e) => {
+    const up = e.target.closest('[data-avatar-upload]');
+    if (!up) return;
+    pendingAvatarPicker = up.closest('.avatar-picker');
+    $('#avatar-phone-input')?.click();
+  });
+  $('#avatar-phone-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file || !pendingAvatarPicker) return;
+    const picker = pendingAvatarPicker;
+    pendingAvatarPicker = null;
+    try {
+      toast('راه يرفع الصورة...', 'info', 1600);
+      const url = await uploadPostImage(file, 'avatars');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'avatar-choice selected';
+      btn.dataset.avatar = url;
+      btn.setAttribute('aria-label', 'صورتي');
+      btn.innerHTML = `<img src="${url}" alt="">`;
+      picker.querySelectorAll('.avatar-choice').forEach((b) => b.classList.remove('selected'));
+      picker.insertBefore(btn, picker.firstChild);
+      const input = picker.parentElement.querySelector('.avatar-value') || picker.closest('.modal')?.querySelector('.avatar-value');
+      if (input) input.value = url;
+      toast('تزادت الصورة ✅', 'success', 1600);
+    } catch {
+      toast('ما قدرناش نرفعو الصورة', 'error');
+    }
   });
   $('#avatar-save-btn')?.addEventListener('click', saveAvatarChoice);
   $('#cert-download')?.addEventListener('click', downloadCert);

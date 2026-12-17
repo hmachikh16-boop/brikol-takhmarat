@@ -248,24 +248,26 @@
         </button>
       </div>
 
-      <div class="friend-code-card">
-        <div class="fc-text">
-          <span>كود الصداقة ديالك</span>
-          <strong id="friend-code">—</strong>
+      <div class="friend-id-card">
+        <div class="fic-row">
+          <span class="fic-ico" aria-hidden="true">🔑</span>
+          <span class="fic-body">
+            <small>كود الصداقة ديالك</small>
+            <strong id="friend-code">—</strong>
+          </span>
+          <span class="fic-actions">
+            <button class="fc-btn" type="button" data-copy-code>نسخ</button>
+            <button class="fc-btn" type="button" data-share-code>شارك</button>
+          </span>
         </div>
-        <div class="fc-actions">
-          <button class="fc-btn" type="button" data-copy-code>نسخ</button>
-          <button class="fc-btn" type="button" data-share-code>شارك</button>
+        <div class="fic-row">
+          <span class="fic-ico" aria-hidden="true">📍</span>
+          <span class="fic-body">
+            <small>بلاصتك</small>
+            <strong id="friend-place-value">ما محددةش</strong>
+          </span>
+          <button class="fp-btn" type="button" id="friend-place-btn">بدّل</button>
         </div>
-      </div>
-
-      <div class="friend-place" id="friend-place">
-        <span class="fp-ico" aria-hidden="true">📍</span>
-        <span class="fp-body">
-          <small>بلاصتك</small>
-          <strong id="friend-place-value">ما محددةش</strong>
-        </span>
-        <button class="fp-btn" type="button" id="friend-place-btn">بدّل</button>
       </div>
       <div class="friend-place-picker hidden" id="friend-place-picker">
         <div id="friend-place-city"></div>
@@ -722,11 +724,34 @@
       </div>
       <div class="chat-body" id="chat-body"></div>
       <form class="chat-form" id="chat-form">
+        <input type="file" id="chat-photo" accept="image/*" class="sr-only">
+        <label class="chat-img-btn" for="chat-photo" aria-label="أرسل صورة">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        </label>
         <input id="chat-input" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off" aria-label="رسالة">
         <button class="chat-send" type="submit" aria-label="أرسل">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- نافذة مشاركة منشور -->
+  <div class="modal" id="share-post-modal" role="dialog" aria-modal="true" aria-labelledby="share-post-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">↗</span>
+        <div>
+          <h3 id="share-post-title">شارك المنشور</h3>
+          <p>بعثو لصديق فالدردشة.</p>
+        </div>
+      </div>
+      <div class="friends-list" id="share-friends-list"></div>
+      <div class="form-actions">
+        <button class="btn btn-ghost btn-block" type="button" id="share-external">مشاركة خارجية</button>
+      </div>
     </div>
   </div>
 
@@ -753,6 +778,7 @@
   </div>
 
   <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="false"></div>
+  <input type="file" id="avatar-phone-input" accept="image/*" class="sr-only">
 
   <script src="/assets/js/app.js"></script>
 </body>

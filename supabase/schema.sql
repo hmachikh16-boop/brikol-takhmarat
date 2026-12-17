@@ -248,8 +248,8 @@ as $$
 declare
   v_artisan text;
 begin
-  -- غير الصور اللي فالتطبيق
-  if p_avatar !~ '^assets/avatars/av-[0-9]{2}\.jpg$' then
+  -- غير الصور اللي فالتطبيق (من المجموعة ولا صورة مرفوعة)
+  if p_avatar !~ '^assets/avatars/av-[0-9]{2}\.jpg$' and p_avatar !~ '^https://' then
     return;
   end if;
   select a.artisan_id into v_artisan
@@ -295,6 +295,11 @@ grant all on public.works to service_role;
 drop policy if exists "public read works files" on storage.objects;
 create policy "public read works files" on storage.objects
   for select using (bucket_id = 'works');
+
+-- رفع صور البروفيل من الهاتف
+drop policy if exists "public upload avatar images" on storage.objects;
+create policy "public upload avatar images" on storage.objects
+  for insert to anon with check (bucket_id = 'works' and name like 'avatars/%');
 
 -- ============================================================================
 -- المتجر: عتاد ومستلزمات الحرفيين
@@ -473,6 +478,7 @@ as $$
 $$;
 
 -- تسجيل الهوية: كود صداقة + الاسم والصورة
+drop function if exists public.friend_register(text, text, text);
 create or replace function public.friend_register(p_device text, p_name text, p_avatar text)
 returns table(code text, kind text)
 language plpgsql
@@ -843,6 +849,7 @@ end;
 $$;
 
 -- رسائل المحادثة (وكيعلم الواردة كمقروءة)
+drop function if exists public.friend_messages(text, text, integer);
 create or replace function public.friend_messages(p_device text, p_with text, p_limit integer default 100)
 returns table(id uuid, sender text, body text, created_at timestamptz, mine boolean)
 language plpgsql
@@ -1306,6 +1313,7 @@ end;
 $$;
 
 -- الفيد (مع الترتيب والبحث والمتابعين)
+drop function if exists public.feed_list(text, integer, timestamptz, text, text, boolean);
 drop function if exists public.feed_list(text, integer, timestamptz);
 create or replace function public.feed_list(p_device text, p_limit integer default 10, p_before timestamptz default null, p_sort text default 'new', p_q text default '', p_following boolean default false)
 returns table(id uuid, artisan_id text, name text, specialty text, avatar text, body text, image_url text, images text, price text, service_link text, created_at timestamptz, likes integer, comments integer, views integer, liked boolean, my_reaction text, following boolean, followers integer)
@@ -1605,6 +1613,140 @@ grant execute on function public.set_my_place(text, text) to anon;
 grant execute on function public.send_friend_request_ref(text, text) to anon;
 grant execute on function public.friend_suggestions(text, text, text[], text[]) to anon;
 grant execute on function public.friend_register(text, text, text) to anon;
+
+-- ============================================================================
+-- الدردشة v2: صور + مشاركة المنشورات
+-- ============================================================================
+alter table public.messages add column if not exists type text not null default 'text';
+alter table public.messages add column if not exists image_url text not null default '';
+alter table public.messages add column if not exists post_id uuid;
+
+drop policy if exists "public upload chat images" on storage.objects;
+create policy "public upload chat images" on storage.objects
+  for insert to anon with check (bucket_id = 'works' and name like 'chat/%');
+
+drop function if exists public.send_message(text, text, text);
+create or replace function public.send_message(p_device text, p_to text, p_body text, p_type text default 'text', p_image text default '', p_post uuid default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_id uuid;
+  v_body text;
+  v_type text;
+  v_img text;
+  v_cnt int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_body := left(trim(coalesce(p_body, '')), 1000);
+  v_type := case when p_type in ('text', 'image', 'post') then p_type else 'text' end;
+  v_img := left(coalesce(p_image, ''), 500);
+  if v_type = 'image' then
+    if v_img = '' then raise exception 'image required'; end if;
+    if v_img !~ '^https://' then raise exception 'bad image'; end if;
+  elsif v_type = 'post' then
+    if p_post is null then raise exception 'post required'; end if;
+  elsif length(v_body) < 1 then
+    raise exception 'message empty';
+  end if;
+  if not exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind and f.status = 'accepted'
+      and ((f.requester = v_me and f.addressee = p_to) or (f.requester = p_to and f.addressee = v_me))
+  ) then raise exception 'not friends'; end if;
+  select count(*) into v_cnt from public.messages m
+  where m.sender = v_me and m.created_at > now() - interval '1 day';
+  if v_cnt >= 200 then raise exception 'daily limit'; end if;
+  insert into public.messages (kind, sender, recipient, body, type, image_url, post_id)
+  values (v_kind, v_me, p_to, v_body, v_type, v_img, p_post)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+drop function if exists public.friend_messages(text, text, integer);
+create or replace function public.friend_messages(p_device text, p_with text, p_limit integer default 100)
+returns table(id uuid, sender text, body text, created_at timestamptz, mine boolean, type text, image_url text, post_id uuid, post_body text, post_image text, post_author text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_limit int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if not exists (
+    select 1 from public.friendships f
+    where f.kind = v_kind and f.status = 'accepted'
+      and ((f.requester = v_me and f.addressee = p_with) or (f.requester = p_with and f.addressee = v_me))
+  ) then raise exception 'not friends'; end if;
+  update public.messages m set read_at = now()
+  where m.kind = v_kind and m.sender = p_with and m.recipient = v_me and m.read_at is null;
+  v_limit := least(greatest(coalesce(p_limit, 100), 1), 200);
+  return query
+  select m.id, m.sender, m.body, m.created_at, (m.sender = v_me), m.type, m.image_url, m.post_id,
+    coalesce(pst.body, ''), coalesce(pst.image_url, ''), coalesce(ar.name, '')
+  from public.messages m
+  left join public.posts pst on pst.id = m.post_id
+  left join public.artisans ar on ar.id = pst.artisan_id
+  where m.kind = v_kind
+    and ((m.sender = v_me and m.recipient = p_with) or (m.sender = p_with and m.recipient = v_me))
+  order by m.created_at desc
+  limit v_limit;
+end;
+$$;
+
+grant execute on function public.send_message(text, text, text, text, text, uuid) to anon;
+grant execute on function public.friend_messages(text, text, integer) to anon;
+
+-- ============================================================================
+-- الأخبار v3: ملخص التفاعلات
+-- ============================================================================
+drop function if exists public.feed_list(text, integer, timestamptz, text, text, boolean);
+create or replace function public.feed_list(p_device text, p_limit integer default 10, p_before timestamptz default null, p_sort text default 'new', p_q text default '', p_following boolean default false)
+returns table(id uuid, artisan_id text, name text, specialty text, avatar text, body text, image_url text, images text, price text, service_link text, created_at timestamptz, likes integer, comments integer, views integer, liked boolean, my_reaction text, following boolean, followers integer, reactions text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_limit int;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  v_limit := least(greatest(coalesce(p_limit, 10), 1), 30);
+  return query
+  select p.id, p.artisan_id, ar.name, ar.specialty, ar.avatar, p.body, p.image_url, p.images, p.price, p.service_link, p.created_at,
+    (select count(*)::int from public.post_likes l where l.post_id = p.id),
+    (select count(*)::int from public.post_comments c where c.post_id = p.id),
+    (select count(*)::int from public.post_views v where v.post_id = p.id),
+    exists (select 1 from public.post_likes l where l.post_id = p.id and l.viewer_ref = v_me),
+    (select l.reaction from public.post_likes l where l.post_id = p.id and l.viewer_ref = v_me limit 1),
+    exists (select 1 from public.follows fo where fo.artisan_id = p.artisan_id and fo.follower_ref = v_me),
+    (select count(*)::int from public.follows fo where fo.artisan_id = p.artisan_id),
+    (select string_agg(t.r || ':' || t.c, ',') from (select l.reaction as r, count(*) as c from public.post_likes l where l.post_id = p.id group by l.reaction) t)
+  from public.posts p
+  join public.artisans ar on ar.id = p.artisan_id
+  where (p_before is null or p.created_at < p_before)
+    and (p_q is null or p_q = '' or p.body ilike '%' || p_q || '%' or ar.name ilike '%' || p_q || '%' or ar.specialty ilike '%' || p_q || '%')
+    and (not coalesce(p_following, false) or exists (select 1 from public.follows fo where fo.artisan_id = p.artisan_id and fo.follower_ref = v_me))
+  order by
+    case when p_sort = 'top'
+      then (select count(*) from public.post_likes l where l.post_id = p.id) + (select count(*) from public.post_comments c where c.post_id = p.id)
+    end desc nulls last,
+    p.created_at desc
+  limit v_limit;
+end;
+$$;
+
+grant execute on function public.feed_list(text, integer, timestamptz, text, text, boolean) to anon;
 
 -- ============================================================================
 -- تم! من بعد:
