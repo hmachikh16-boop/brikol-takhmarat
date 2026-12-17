@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T23:56:22.008Z",
+  "generatedAt": "2026-12-17T23:56:40.146Z",
   "meta": {
     "name": "حرفي",
     "tagline": "الحرفي اللي قريب منك",
@@ -4869,14 +4869,14 @@
       "reputation": 0,
       "reviews": 0,
       "status": "available",
-      "verified": 0,
-      "featured": 0,
-      "badges": "",
-      "can_sell": 0,
+      "verified": 1,
+      "featured": 1,
+      "badges": "quality",
+      "can_sell": 1,
       "bio": "",
       "avatar": "assets/avatars/av-06.jpg",
       "created_at": "2026-12-17T23:56:20.756Z",
-      "updated_at": "2026-12-17T23:56:20.756Z"
+      "updated_at": "2026-12-17T23:56:38.903Z"
     }
   ],
   "products": [
