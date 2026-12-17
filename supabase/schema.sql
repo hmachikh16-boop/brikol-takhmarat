@@ -856,8 +856,8 @@ begin
     where f.kind = v_kind and f.status = 'accepted'
       and ((f.requester = v_me and f.addressee = p_with) or (f.requester = p_with and f.addressee = v_me))
   ) then raise exception 'not friends'; end if;
-  update public.messages set read_at = now()
-  where kind = v_kind and sender = p_with and recipient = v_me and read_at is null;
+  update public.messages m set read_at = now()
+  where m.kind = v_kind and m.sender = p_with and m.recipient = v_me and m.read_at is null;
   v_limit := least(greatest(coalesce(p_limit, 100), 1), 200);
   return query
   select m.id, m.sender, m.body, m.created_at, (m.sender = v_me)
@@ -1394,6 +1394,30 @@ grant execute on function public.post_create(text, text, text, text[], text, tex
 grant execute on function public.feed_list(text, integer, timestamptz, text, text, boolean) to anon;
 grant execute on function public.post_like(text, uuid, text) to anon;
 grant execute on function public.post_report(text, uuid, text) to anon;
+
+-- إحصائيات بروفيل الحرفي (متابعين / منشورات / إعجابات / مشاهدات)
+create or replace function public.artisan_stats(p_device text, p_artisan text)
+returns table(followers integer, posts integer, likes integer, views integer, following boolean)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  return query
+  select
+    (select count(*)::int from public.follows f where f.artisan_id = p_artisan),
+    (select count(*)::int from public.posts p where p.artisan_id = p_artisan),
+    (select count(*)::int from public.post_likes l join public.posts p on p.id = l.post_id where p.artisan_id = p_artisan),
+    (select count(*)::int from public.post_views v join public.posts p on p.id = v.post_id where p.artisan_id = p_artisan),
+    exists (select 1 from public.follows f where f.artisan_id = p_artisan and f.follower_ref = v_me);
+end;
+$$;
+
+grant execute on function public.artisan_stats(text, text) to anon;
 
 -- ============================================================================
 -- تم! من بعد:

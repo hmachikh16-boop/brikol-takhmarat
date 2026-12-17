@@ -808,6 +808,57 @@ function renderPending() {
     : '<p class="pending-empty">ما عندك حتى طلب معلق.</p>';
 }
 
+// إحصائيات بروفيل الحرفي
+async function loadArtisanStats(id) {
+  try {
+    const rows = await cloudRpc('artisan_stats', { p_device: deviceId(), p_artisan: id });
+    const s = Array.isArray(rows) ? rows[0] : rows;
+    if (!s) return;
+    const set = (sel, v) => { const el = document.querySelector(sel); if (el) el.textContent = v; };
+    set(`[data-followers="${id}"]`, s.followers);
+    set(`[data-posts="${id}"]`, s.posts);
+    set(`[data-total-likes="${id}"]`, s.likes);
+    set(`[data-total-views="${id}"]`, s.views);
+    const btn = $('#profile-follow-btn');
+    if (btn) {
+      btn.classList.toggle('on', !!s.following);
+      const label = btn.querySelector('[data-follow-label]');
+      if (label) label.textContent = s.following ? 'متابع ✓' : 'متابعة';
+    }
+  } catch { /* ignore */ }
+}
+
+async function toggleProfileFollow() {
+  const btn = $('#profile-follow-btn');
+  if (!btn) return;
+  const id = btn.dataset.follow;
+  try {
+    const rows = await cloudRpc('follow_toggle', { p_device: deviceId(), p_artisan: id });
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    if (!row) return;
+    btn.classList.toggle('on', !!row.following);
+    const label = btn.querySelector('[data-follow-label]');
+    if (label) label.textContent = row.following ? 'متابع ✓' : 'متابعة';
+    const el = document.querySelector(`[data-followers="${id}"]`);
+    if (el) el.textContent = row.followers;
+  } catch { toast('وقع مشكل', 'error'); }
+}
+
+// نوديك مباشرة لمنشور معيّن من الإشعار
+async function openPost(id) {
+  if (!id) return;
+  const find = () => document.querySelector(`.post-card[data-post="${id}"]`);
+  // نسنو أي تحميل جاري قبل ما نحكمو
+  for (let i = 0; i < 20 && !find() && newsState.loading; i++) await new Promise((r) => setTimeout(r, 150));
+  if (!find()) await loadNews(true);
+  for (let i = 0; i < 20 && !find() && newsState.loading; i++) await new Promise((r) => setTimeout(r, 150));
+  const card = find();
+  if (!card) return toast('المنشور ما بقاش موجود', 'error');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.add('post-highlight');
+  setTimeout(() => card.classList.remove('post-highlight'), 2400);
+}
+
 // سجل الطلبات اللي بعثها المستخدم من هاد الهاتف
 function renderMyRequests() {
   const box = $('#my-requests');
@@ -858,11 +909,11 @@ async function collectNotifications() {
       : app.status === 'rejected'
         ? { ico: '⚠️', title: 'طلبك ما تقبلش', text: 'تقدر تعاود ترسلو بمعلومات أحسن من شاشة «حرفي».' }
         : { ico: '⏳', title: 'طلبك قيد المراجعة', text: 'الإدارة كتراجع طلب التسجيل ديالك.' };
-    list.push({ ...st, action: 'request', actionText: 'شوف الطلب' });
+    list.push({ ...st, actions: [{ act: 'request', label: 'شوف الطلب' }] });
   }
   const pending = readOutbox().filter((i) => i.type === 'request').length;
   if (pending) {
-    list.push({ ico: '📤', title: 'طلبات معلقة', text: `عندك ${pending} طلب خدمة ما تبعثش مازال.`, action: 'request', actionText: 'شوفهم' });
+    list.push({ ico: '📤', title: 'طلبات معلقة', text: `عندك ${pending} طلب خدمة ما تبعثش مازال.`, actions: [{ act: 'request', label: 'شوفهم' }] });
   }
   const bridge = window.AndroidBridge;
   if (bridge && bridge.getAppVersion) {
@@ -877,9 +928,7 @@ async function collectNotifications() {
           ico: '⬆️',
           title: `تحديث جديد v${info.apkVersion || info.version}`,
           text: info.notes || 'نسخة جديدة من التطبيق واجدة.',
-          action: 'update',
-          actionText: 'حمّل التحديث',
-          apkUrl,
+          actions: [{ act: 'update', label: 'حمّل التحديث', apkUrl }],
         });
       }
     } catch { /* بلا إنترنت */ }
@@ -896,15 +945,24 @@ async function collectNotifications() {
     };
     (Array.isArray(rows) ? rows : []).filter((n) => !n.seen).slice(0, 6).forEach((n) => {
       const m = map[n.kind] || { ico: '🔔', title: 'إشعار', text: () => n.body || '', action: 'news' };
-      list.push({ ico: m.ico, title: m.title, text: m.text(n), action: m.action, actionText: m.action === 'store' ? 'شوف المتجر' : 'شوف الأخبار' });
+      list.push({ ico: m.ico, title: m.title, text: m.text(n), actions: [{ act: m.action, label: m.action === 'store' ? 'شوف المتجر' : 'عرض', post: n.post_id || '' }] });
     });
   } catch { /* ignore */ }
 
-  // طلبات الصداقة
+  // طلبات الصداقة (قبول مباشرة من الإشعار)
   try {
     const reqs = await cloudRpc('my_friend_requests', { p_device: deviceId() });
     (Array.isArray(reqs) ? reqs : []).filter((r) => r.direction === 'in').slice(0, 3).forEach((r) => {
-      list.push({ ico: '👥', title: 'طلب صداقة', text: `${r.name || 'واحد'} بغا يتصادق معاك`, action: 'friends', actionText: 'شوف الطلب' });
+      list.push({
+        ico: '👥',
+        title: 'طلب صداقة',
+        text: `${r.name || 'واحد'} بغا يتصادق معاك`,
+        actions: [
+          { act: 'friend-accept', label: 'قبول', id: r.id, cls: 'primary' },
+          { act: 'friend-decline', label: 'رفض', id: r.id, cls: 'ghost' },
+          { act: 'friends', label: 'شوف الكل', cls: 'link' },
+        ],
+      });
     });
   } catch { /* ignore */ }
   return list;
@@ -931,7 +989,7 @@ async function openNotifications() {
         <span class="notif-body">
           <strong>${esc(n.title)}</strong>
           <p>${esc(n.text)}</p>
-          <button class="notif-act" type="button" data-notif="${esc(n.action)}"${n.apkUrl ? ` data-apk="${esc(n.apkUrl)}"` : ''}>${esc(n.actionText)}</button>
+          <span class="notif-acts">${(n.actions || []).map((a) => `<button class="notif-act ${a.cls || ''}" type="button" data-notif="${esc(a.act)}"${a.id ? ` data-id="${esc(a.id)}"` : ''}${a.post ? ` data-post="${esc(a.post)}"` : ''}${a.apkUrl ? ` data-apk="${esc(a.apkUrl)}"` : ''}>${esc(a.label)}</button>`).join('')}</span>
         </span>
       </div>`).join('')
     : '<div class="notif-empty"><span>🔔</span>ما عندك حتى إشعار جديد.</div>';
@@ -1072,18 +1130,32 @@ async function checkOnline(ref) {
   } catch { return false; }
 }
 
+function chatTime(iso) {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+}
+
+function chatBubbleHtml(m) {
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p><small>${chatTime(m.created_at)}</small></div>`;
+}
+
 async function loadChat(scroll) {
   if (!friendsChat) return;
+  const body = $('#chat-body');
   try {
     const rows = await cloudRpc('friend_messages', { p_device: deviceId(), p_with: friendsChat.ref, p_limit: 100 });
     const list = (Array.isArray(rows) ? rows : []).slice().reverse();
-    const body = $('#chat-body');
     if (!body) return;
     body.innerHTML = list.length
-      ? list.map((m) => `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p><small>${relTime(m.created_at)}</small></div>`).join('')
-      : '<p class="chat-note">ما كاين حتى رسالة. بدا الدردشة 👋</p>';
+      ? list.map((m) => chatBubbleHtml(m)).join('')
+      : '<div class="chat-empty"><span>💬</span><p>ما كاين حتى رسالة. بدا الدردشة</p></div>';
     if (scroll) body.scrollTop = body.scrollHeight;
-  } catch { /* ignore */ }
+  } catch {
+    if (body && !body.querySelector('.chat-bubble')) {
+      body.innerHTML = '<div class="chat-empty"><span>⚠️</span><p>ما قدرناش نحمّلو الرسائل</p></div>';
+    }
+  }
 }
 
 async function openChat(btn) {
@@ -1119,7 +1191,7 @@ async function openChat(btn) {
       return;
     }
     if (!document.hidden) loadChat(false);
-  }, 4000);
+  }, 1000);
 
   clearInterval(chatOnlineTimer);
   chatOnlineTimer = setInterval(async () => {
@@ -1139,8 +1211,18 @@ async function sendChat(e) {
   input.value = '';
   try {
     await cloudRpc('send_message', { p_device: deviceId(), p_to: friendsChat.ref, p_body: body });
-    await loadChat(true);
-  } catch { toast('ما تبعثتش الرسالة', 'error'); }
+    // كتبان دغيا حتى قبل ما نعاودو نجيبو
+    const box = $('#chat-body');
+    if (box) {
+      box.querySelector('.chat-empty')?.remove();
+      box.insertAdjacentHTML('beforeend', chatBubbleHtml({ body, mine: true, created_at: new Date().toISOString() }));
+      box.scrollTop = box.scrollHeight;
+    }
+    loadChat(true);
+  } catch {
+    toast('ما تبعثتش الرسالة', 'error');
+    if (input) input.value = body;
+  }
 }
 
 async function copyFriendCode() {
@@ -1174,6 +1256,7 @@ const ICO_USERS = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" s
 const ICO_SHARE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
 
 const ICO_LINK = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
+const ICO_POST = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>';
 
 const REACTIONS = { love: '❤️', like: '👍', fire: '🔥' };
 const REACTION_LABELS = { love: 'إعجاب', like: 'مزيان', fire: 'نار' };
@@ -1440,6 +1523,8 @@ async function sharePost(btn) {
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
 
+let commentsTimer = null;
+
 async function openComments(postId, name) {
   newsCommentPost = postId;
   const sub = $('#comments-sub');
@@ -1448,16 +1533,28 @@ async function openComments(postId, name) {
   if (list) list.innerHTML = '<p class="chat-note">راه يجيب...</p>';
   openModal('comments-modal');
   await loadComments();
+  // تحديث سريع (كل ثانية) باش التعليقات تبان دغيا
+  clearInterval(commentsTimer);
+  commentsTimer = setInterval(() => {
+    if (!newsCommentPost || !$('#comments-modal')?.classList.contains('open')) {
+      clearInterval(commentsTimer);
+      commentsTimer = null;
+      return;
+    }
+    if (!document.hidden) loadComments();
+  }, 1000);
 }
 
 async function loadComments() {
   if (!newsCommentPost) return;
+  const box = $('#comments-list');
+  const prev = box ? box.scrollTop : 0;
+  const atBottom = box ? box.scrollHeight - box.scrollTop - box.clientHeight < 40 : true;
   try {
     const rows = await cloudRpc('post_comments_list', { p_post: newsCommentPost });
     const list = Array.isArray(rows) ? rows : [];
-    const box = $('#comments-list');
     if (!box) return;
-    box.innerHTML = list.length
+    const html = list.length
       ? list.map((c) => `
         <div class="comment-row">
           <span class="review-avatar" aria-hidden="true">${esc(initials(c.user_name || '؟'))}</span>
@@ -1467,6 +1564,9 @@ async function loadComments() {
           </div>
         </div>`).join('')
       : '<p class="chat-note">ما كاين حتى تعليق. كن أول واحد 💬</p>';
+    if (box.innerHTML === html) return;
+    box.innerHTML = html;
+    box.scrollTop = atBottom ? box.scrollHeight : prev;
   } catch { /* ignore */ }
 }
 
@@ -2050,21 +2150,45 @@ function openArtisan(id) {
   if (!a) return;
   $('#artisan-modal-body').innerHTML = `
     <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
-    <div class="profile">
+    <div class="profile profile-hero">
       <span class="avatar-wrap">${artisanAvatar(a)}<span class="online-dot hidden" id="profile-online-dot" title="متصل دابا"></span></span>
-      <div>
+      <div class="ph-id">
         <h3 id="artisan-modal-title">${esc(a.name)} ${a.verified ? verifiedSvg : ''}</h3>
         <div class="artisan-meta">
           <span>${catIcon(a.specialty)} ${esc(a.specialty)}</span>
           ${a.city ? `<span>${uiIcon('pin', 13)} ${esc(a.city)}${a.neighborhood ? ' — ' + esc(a.neighborhood) : ''}</span>` : ''}
         </div>
-        <div class="stars-row" style="margin-top:6px">
+        <div class="stars-row">
           ${starsHtml(a.reputation)}
           <span class="rating-num">${Number(a.reputation).toFixed(1)}</span>
           <span class="reviews-count">(${a.reviews} تقييم)</span>
         </div>
       </div>
     </div>
+
+    <div class="profile-social">
+      <button class="ps-tile" type="button" id="profile-follow-btn" data-follow="${esc(a.id)}">
+        <span class="ps-ico">${ICO_USERS}</span>
+        <strong data-followers="${esc(a.id)}">0</strong>
+        <small data-follow-label>متابعة</small>
+      </button>
+      <div class="ps-tile">
+        <span class="ps-ico">${ICO_POST}</span>
+        <strong data-posts="${esc(a.id)}">0</strong>
+        <small>منشور</small>
+      </div>
+      <div class="ps-tile">
+        <span class="ps-ico">${ICO_HEART}</span>
+        <strong data-total-likes="${esc(a.id)}">0</strong>
+        <small>إعجاب</small>
+      </div>
+      <div class="ps-tile">
+        <span class="ps-ico">${ICO_EYE}</span>
+        <strong data-total-views="${esc(a.id)}">0</strong>
+        <small>مشاهدة</small>
+      </div>
+    </div>
+
     <div class="friend-actions" id="friend-actions"></div>
     <div class="profile-stats">
       <div class="profile-stat"><span class="pstat-ic tone-emerald">${uiIcon('briefcase', 15)}</span><strong>${a.experience}</strong><span>عام خبرة</span></div>
@@ -2122,6 +2246,8 @@ function openArtisan(id) {
     <p class="profile-note">بريكول تخمارت ما تاخذ حتى فلوس منك — الاتصال مباشر مع الحرفي.</p>`;
   openModal('artisan-modal');
   renderProfileFriendActions(a);
+  $('#profile-follow-btn')?.addEventListener('click', toggleProfileFollow);
+  loadArtisanStats(a.id);
   checkOnline(a.id).then((on) => {
     if (on) $('#profile-online-dot')?.classList.remove('hidden');
   });
@@ -3475,17 +3601,26 @@ function bindEvents() {
 
   // الإشعارات
   $('#notif-btn')?.addEventListener('click', openNotifications);
-  $('#notif-list')?.addEventListener('click', (e) => {
+  $('#notif-list')?.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-notif]');
     if (!btn) return;
     const action = btn.dataset.notif;
+    if (action === 'friend-accept' || action === 'friend-decline') {
+      await respondFriend(btn.dataset.id, action === 'friend-accept');
+      openNotifications();
+      return;
+    }
     closeModal($('#notif-modal'));
     if (action === 'update') {
       const url = btn.dataset.apk;
       const bridge = window.AndroidBridge;
       if (bridge && bridge.installUpdate && url) bridge.installUpdate(url);
       else if (url) window.open(url, '_blank');
-    } else if (action === 'news' || action === 'store' || action === 'friends') {
+    } else if (action === 'news') {
+      setScreen('news');
+      if (btn.dataset.post) openPost(btn.dataset.post);
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action === 'store' || action === 'friends') {
       setScreen(action);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {

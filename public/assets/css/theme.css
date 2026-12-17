@@ -3039,15 +3039,47 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   line-height: 1.5;
 }
 
+.notif-acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
 .notif-act {
-  align-self: flex-start;
-  margin-top: 6px;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  color: #FF7A00;
-  background: #FFF1E5;
+  color: #7A7A7A;
+  background: #F2F4F7;
   border-radius: 999px;
-  padding: 3px 10px;
+  padding: 4px 12px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.notif-act:hover {
+  background: #E8ECF2;
+  color: #1E3A5F;
+}
+
+.notif-act.primary {
+  background: #FF7A00;
+  color: #FFFFFF;
+}
+
+.notif-act.primary:hover {
+  background: #F06F00;
+  color: #FFFFFF;
+}
+
+.notif-act.ghost {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+}
+
+.notif-act.link {
+  background: transparent;
+  color: #FF7A00;
+  padding-inline: 4px;
 }
 
 .notif-empty {
@@ -3557,6 +3589,11 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   border-radius: 14px;
   font-size: 0.8rem;
   line-height: 1.5;
+  animation: bubble-in 0.18s ease;
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(4px); }
 }
 
 .chat-bubble p {
@@ -3575,7 +3612,7 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   align-self: flex-end;
   background: #FF7A00;
   color: #FFFFFF;
-  border-bottom-inline-end-radius: 4px;
+  border-end-end-radius: 5px;
 }
 
 .chat-bubble.theirs {
@@ -3583,6 +3620,30 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   background: #FFFFFF;
   color: #1E3A5F;
   border: 1px solid #E8ECF2;
+  border-end-start-radius: 5px;
+  box-shadow: 0 1px 3px rgba(30, 58, 95, 0.05);
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  color: #9AA1A9;
+  text-align: center;
+  padding: 30px 10px;
+}
+
+.chat-empty span {
+  font-size: 1.8rem;
+  opacity: 0.5;
+}
+
+.chat-empty p {
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .chat-form {
@@ -3626,6 +3687,134 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   color: #7A7A7A;
   font-size: 0.78rem;
   padding: 20px 8px;
+}
+
+/* ---------------- بروفيل الحرفي (النافذة) ---------------- */
+
+.profile.profile-hero {
+  position: relative;
+  overflow: hidden;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 16px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  background:
+    radial-gradient(220px 160px at 100% 0%, rgba(255, 122, 0, 0.28), transparent 70%),
+    linear-gradient(150deg, #1E3A5F, #0F2440);
+  color: #FFFFFF;
+  box-shadow: 0 14px 30px rgba(30, 58, 95, 0.24);
+}
+
+.profile-hero .avatar-wrap {
+  flex: none;
+}
+
+.profile-hero .avatar {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+
+.profile-hero .ph-id {
+  min-width: 0;
+  flex: 1;
+  padding-inline-end: 22px;
+}
+
+.profile-hero h3 {
+  color: #FFFFFF;
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.profile-hero h3 .verified-badge {
+  color: #FFB067;
+}
+
+.profile-hero .artisan-meta {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.profile-hero .stars {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.profile-hero .stars > i {
+  color: #FFB067;
+}
+
+.profile-hero .rating-num {
+  color: #FFFFFF;
+}
+
+.profile-hero .reviews-count {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.profile-hero .stars-row {
+  margin-top: 6px;
+}
+
+.profile-social {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.ps-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 9px 4px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #1E3A5F;
+  text-align: center;
+}
+
+.ps-ico {
+  color: #FF7A00;
+  line-height: 1;
+}
+
+.ps-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ps-tile strong {
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.ps-tile small {
+  font-size: 0.58rem;
+  color: #7A7A7A;
+  font-weight: 700;
+}
+
+button.ps-tile {
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+button.ps-tile.on {
+  background: #FFF1E5;
+  border-color: #FFE2C7;
+}
+
+button.ps-tile.on small {
+  color: #B45600;
+}
+
+button.ps-tile:active {
+  transform: scale(0.97);
 }
 
 @media (max-width: 760px) {
@@ -4000,6 +4189,16 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   background: #FFFFFF;
   border: 1px solid #E8ECF2;
   box-shadow: 0 2px 10px rgba(30, 58, 95, 0.04);
+}
+
+.post-highlight {
+  animation: post-glow 2.4s ease;
+  border-color: #FF7A00;
+}
+
+@keyframes post-glow {
+  0%, 100% { box-shadow: 0 2px 10px rgba(30, 58, 95, 0.04); }
+  15%, 60% { box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.25), 0 10px 24px rgba(255, 122, 0, 0.16); }
 }
 
 .post-head {
