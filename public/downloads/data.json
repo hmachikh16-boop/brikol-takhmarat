@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T13:50:23.684Z",
+  "generatedAt": "2026-12-17T13:50:45.423Z",
   "meta": {
     "name": "بريكول تخمارت",
     "tagline": "الحرفي اللي قريب منك",
@@ -280,27 +280,6 @@
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
-      "id": "05a37654-c95d-4dae-b6ba-6bd7fd5de842",
-      "name": "قادة بلقاسم",
-      "phone": "0326564550",
-      "specialty": "السباكة",
-      "city": "البوازيد",
-      "neighborhood": "الوسط",
-      "experience": 9,
-      "competence": 4,
-      "reputation": 4.6,
-      "reviews": 11,
-      "status": "available",
-      "verified": 1,
-      "featured": 1,
-      "badges": "trusted,professional",
-      "can_sell": 0,
-      "bio": "سباكة وتركيب المواسير وإصلاح التسريبات.",
-      "avatar": "",
-      "created_at": "2026-11-06T21:49:25.812Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
       "id": "148bdc00-af36-4653-bdda-67c4d0c19d4d",
       "name": "عيسى بوعلام",
       "phone": "0329876543",
@@ -427,27 +406,6 @@
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
-      "id": "c7dfb305-e7a4-40c7-a208-e51bd48f9b60",
-      "name": "صالح بوعلي",
-      "phone": "0773567890",
-      "specialty": "السباكة",
-      "city": "القرشة",
-      "neighborhood": "الوادي",
-      "experience": 12,
-      "competence": 5,
-      "reputation": 4.2,
-      "reviews": 7,
-      "status": "available",
-      "verified": 0,
-      "featured": 0,
-      "badges": "fast",
-      "can_sell": 0,
-      "bio": "تركيب الصحية والتدفئة وإصلاح الأعطاب.",
-      "avatar": "",
-      "created_at": "2026-11-22T21:49:25.813Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
       "id": "c8b7a100-7bd7-4072-8448-a7df2b13b1d8",
       "name": "محمد لمين",
       "phone": "0663456789",
@@ -466,27 +424,6 @@
       "bio": "جبص بوردو والأسقف المعلقة والديكور الداخلي.",
       "avatar": "",
       "created_at": "2026-11-11T21:49:25.813Z",
-      "updated_at": "2026-12-15T21:49:25.809Z"
-    },
-    {
-      "id": "5ccc15fa-6238-4c87-aad8-84961e168382",
-      "name": "منى بلحاج",
-      "phone": "0665456789",
-      "specialty": "الصباغة",
-      "city": "تخمارت البالية",
-      "neighborhood": "القصبة",
-      "experience": 8,
-      "competence": 3,
-      "reputation": 4.1,
-      "reviews": 5,
-      "status": "available",
-      "verified": 0,
-      "featured": 0,
-      "badges": "loyal",
-      "can_sell": 0,
-      "bio": "صباغة دقيقة وتزيين الجدران بالستنسل.",
-      "avatar": "",
-      "created_at": "2026-11-23T21:49:25.813Z",
       "updated_at": "2026-12-15T21:49:25.809Z"
     },
     {
