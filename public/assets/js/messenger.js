@@ -227,8 +227,7 @@ function bind() {
   $('#ms-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
     if (row) openChat(row);
-  });
-  $('#ms-back')?.addEventListener('click', closeChat);
+  });  $('#ms-back')?.addEventListener('click', closeChat);
   $('#ms-chat-form')?.addEventListener('submit', sendText);
   $('#ms-search')?.addEventListener('input', renderList);
   $('#ms-me')?.addEventListener('click', () => toast('بدّل معلوماتك من تطبيق حرفي', 'info', 2500));
@@ -245,8 +244,40 @@ function bind() {
   });
 }
 
+// تحديث راسل الحرفي (بحال تطبيق حرفي)
+async function checkUpdate() {
+  const bridge = window.AndroidBridge;
+  if (!bridge || !bridge.getAppVersion) return;
+  const cmp = (a, b) => {
+    const pa = String(a || '0').split('.').map(Number);
+    const pb = String(b || '0').split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0;
+      const y = pb[i] || 0;
+      if (x !== y) return x - y;
+    }
+    return 0;
+  };
+  try {
+    const res = await fetch('https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/messenger-version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const info = await res.json();
+    if (cmp(info.apkVersion, bridge.getAppVersion()) <= 0) return;
+    const bar = document.createElement('div');
+    bar.className = 'ms-update';
+    bar.innerHTML = `<span>تحديث جديد v${esc(info.apkVersion)}</span><button type="button">حمّل</button>`;
+    bar.querySelector('button').addEventListener('click', () => {
+      const url = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/messenger.apk';
+      if (bridge.installUpdate) bridge.installUpdate(url);
+      else window.open(url, '_blank');
+    });
+    document.querySelector('.ms-header')?.after(bar);
+  } catch { /* بلا إنترنت */ }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   bind();
   loadList();
+  checkUpdate();
   setInterval(() => { if (!document.hidden && !chat) loadList(); }, 20000);
 });
