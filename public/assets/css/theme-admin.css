@@ -677,6 +677,24 @@ select option {
   color: #7A7A7A;
 }
 
+.ap-del {
+  margin-inline-start: auto;
+  flex: none;
+}
+
+.ap-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #F2F4F7;
+  color: #1E3A5F;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ap-btn:hover {
+  background: #E8ECF2;
+}
+
 .ap-body {
   margin: 0;
   font-size: 0.82rem;

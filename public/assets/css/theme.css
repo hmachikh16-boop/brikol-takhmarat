@@ -4337,6 +4337,82 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   background: #FFF1E5;
 }
 
+/* إعلانات المتجر فالأخبار */
+.ad-card {
+  border: 1px solid #FFE2C7;
+  background: linear-gradient(180deg, #FFFDFB, #FFFFFF 40%);
+}
+
+.ad-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ad-label {
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #B45600;
+  background: #FFF1E5;
+  border: 1px solid #FFE2C7;
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+
+.ad-store {
+  font-size: 0.64rem;
+  color: #9AA1A9;
+  font-weight: 700;
+}
+
+.ad-image img {
+  aspect-ratio: 16 / 10;
+}
+
+.ad-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ad-body strong {
+  font-size: 0.92rem;
+  color: #1E3A5F;
+}
+
+.ad-price {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #B45600;
+  background: #FFF1E5;
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+
+.ad-body p {
+  font-size: 0.74rem;
+  color: #7A7A7A;
+  line-height: 1.5;
+}
+
+.ad-body small {
+  font-size: 0.62rem;
+  color: #9AA1A9;
+  font-weight: 700;
+}
+
+.ad-cta {
+  width: 100%;
+  padding: 9px;
+  border-radius: 10px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.76rem;
+}
+
 .messages-search {
   position: relative;
   margin-bottom: 10px;

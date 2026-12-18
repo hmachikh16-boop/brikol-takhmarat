@@ -1587,8 +1587,30 @@ function skeletonPosts(n) {
     </div>`).join('');
 }
 
-function postCardHtml(p, myId) {
-  const id = esc(p.id);
+// إعلان احترافي فالأخبار: منتج من متجر الحرفيين
+function adCardHtml(p) {
+  let imgs = [];
+  try { imgs = typeof p.images === 'string' ? JSON.parse(p.images || '[]') : (p.images || []); } catch { imgs = []; }
+  const img = p.url || (Array.isArray(imgs) ? imgs[0] : '') || '';
+  const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
+  return `
+    <article class="post-card ad-card">
+      <header class="ad-head">
+        <span class="ad-label">إعلان</span>
+        <span class="ad-store">متجر الحرفيين</span>
+      </header>
+      ${img ? `<div class="post-image ad-image"><img src="${esc(img)}" alt="" loading="lazy"></div>` : ''}
+      <div class="ad-body">
+        <strong>${esc(p.name || 'منتج')}</strong>
+        ${p.price ? `<span class="ad-price">${esc(formatPrice(p.price))}</span>` : ''}
+        ${p.description ? `<p>${esc(String(p.description).slice(0, 90))}</p>` : ''}
+        ${seller ? `<small>من ${esc(seller.name)}</small>` : ''}
+      </div>
+      <button class="ad-cta" type="button" data-ad-product="${esc(p.id)}">شوف فالمتجر</button>
+    </article>`;
+}
+
+function postCardHtml(p, myId) {  const id = esc(p.id);
   const mine = myId && myId === p.artisan_id;
   const reaction = p.my_reaction || '';
   return `
@@ -1607,11 +1629,6 @@ function postCardHtml(p, myId) {
       </header>
       ${p.body ? `<p class="post-body ${String(p.body).length > 220 ? 'clamped' : ''}">${esc(p.body)}</p>${String(p.body).length > 220 ? '<button class="post-more" type="button" data-more>شوف المزيد</button>' : ''}` : ''}
       ${postGalleryHtml(p)}
-      ${(p.price || p.service_link) ? `
-        <div class="post-extra">
-          ${p.price ? `<span class="post-price">${esc(p.price)}</span>` : ''}
-          ${p.service_link ? `<a class="post-service" href="${esc(p.service_link)}" target="_blank" rel="noopener">${ICO_LINK} شوف الخدمة</a>` : ''}
-        </div>` : ''}
       <div class="post-stats">
         <span title="مشاهدات">${ICO_EYE} <b data-views="${id}">${Number(p.views) || 0}</b></span>
         <span class="post-reactions" title="تفاعلات">${reactionsEmojis(p)} <b data-likes="${id}">${Number(p.likes) || 0}</b></span>
@@ -1684,7 +1701,14 @@ async function loadNews(reset = true) {
     } else {
       const app = myApplication();
       const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
-      box.insertAdjacentHTML('beforeend', list.map((p) => postCardHtml(p, me && me.id)).join(''));
+      const ads = (state.products || []).filter((x) => x && x.id && Number(x.active) !== 0 && !x.sold);
+      let html = '';
+      list.forEach((p, i) => {
+        html += postCardHtml(p, me && me.id);
+        // إعلان كل 3 منشورات
+        if (ads.length && (i + 1) % 3 === 0) html += adCardHtml(ads[(Math.floor((i + 1) / 3) - 1) % ads.length]);
+      });
+      box.insertAdjacentHTML('beforeend', html);
       newsState.count += list.length;
       newsState.before = list[list.length - 1].created_at;
       if (!newsState.firstId) newsState.firstId = list[0].id;
@@ -1737,10 +1761,7 @@ function renderComposePreviews() {
 
 async function submitPost() {
   const body = ($('#post-body')?.value || '').trim();
-  const price = ($('#post-price')?.value || '').trim();
-  const service = ($('#post-service')?.value || '').trim();
   if (!body && !composeFiles.length) return toast('كتب شي حاجة ولا زيد صورة', 'error');
-  if (service && !/^https?:\/\//i.test(service)) return toast('رابط الخدمة خاصو يبدا بـ https://', 'error');
   const btn = $('#post-submit');
   if (btn) btn.disabled = true;
   try {
@@ -1751,15 +1772,11 @@ async function submitPost() {
       p_body: body,
       p_image: urls[0] || '',
       p_images: urls,
-      p_price: price,
-      p_service: service,
+      p_price: '',
+      p_service: '',
     });
     const ta = $('#post-body');
     if (ta) ta.value = '';
-    const priceEl = $('#post-price');
-    if (priceEl) priceEl.value = '';
-    const serviceEl = $('#post-service');
-    if (serviceEl) serviceEl.value = '';
     composeFiles.forEach((file) => URL.revokeObjectURL(file._url));
     composeFiles = [];
     renderComposePreviews();
@@ -4208,6 +4225,11 @@ function bindEvents() {
     renderComposePreviews();
   });
   $('#news-feed')?.addEventListener('click', async (e) => {
+    const ad = e.target.closest('[data-ad-product]');
+    if (ad) {
+      setScreen('store');
+      return;
+    }
     const img = e.target.closest('.post-image img, .post-gallery img');
     if (img) return openImageLightbox(img.src);
     const del = e.target.closest('[data-del-post]');

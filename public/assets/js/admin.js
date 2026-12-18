@@ -754,6 +754,7 @@ function renderPosts() {
           <strong>${esc(p.artisan_name || 'حرفي')}</strong>
           <small>${relTime(p.created_at)}</small>
         </span>
+        <button class="ac-btn danger ap-del" type="button" data-post-del="${esc(p.id)}" title="حذف المنشور" aria-label="حذف المنشور">${trashSvg}</button>
       </header>
       ${p.body ? `<p class="ap-body">${esc(p.body)}</p>` : ''}
       ${all.length ? `<div class="ap-gallery count-${all.length}">${all.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>` : ''}
@@ -764,8 +765,7 @@ function renderPosts() {
         <span title="تعليقات">💬 ${Number(p.comments) || 0}</span>
       </div>
       <div class="ap-actions">
-        <button class="ac-btn" type="button" data-post-comments="${esc(p.id)}">التعليقات</button>
-        <button class="ac-btn danger" type="button" data-post-del="${esc(p.id)}" title="حذف المنشور" aria-label="حذف المنشور">${trashSvg}</button>
+        <button class="ap-btn" type="button" data-post-comments="${esc(p.id)}">💬 شوف التعليقات (${Number(p.comments) || 0})</button>
       </div>
       <div class="ap-comments hidden" data-comments-box="${esc(p.id)}"></div>
     </article>`;
