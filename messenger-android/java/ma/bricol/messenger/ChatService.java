@@ -106,12 +106,14 @@ public class ChatService extends Service {
                 .build();
     }
 
-    private void notifyNew(int count) {
+    private void notifyNew(int count, String name, String last) {
+        String title = name == null || name.isEmpty() ? "رسائل جديدة" : name;
+        String text = last == null || last.isEmpty() ? ("عندك " + count + " رسالة ما قريتيهاش") : last;
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE);
         Notification n = baseBuilder(CHANNEL_ID)
-                .setContentTitle("رسائل جديدة")
-                .setContentText("عندك " + count + " رسالة ما قريتيهاش")
+                .setContentTitle(title)
+                .setContentText(text)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setContentIntent(pi)
                 .setAutoCancel(true)
@@ -153,15 +155,22 @@ public class ChatService extends Service {
 
                     JSONArray rows = new JSONArray(sb.toString());
                     int total = 0;
+                    String name = "";
+                    String last = "";
                     for (int i = 0; i < rows.length(); i++) {
                         JSONObject row = rows.getJSONObject(i);
-                        total += row.optInt("unread", 0);
+                        int unread = row.optInt("unread", 0);
+                        total += unread;
+                        if (unread > 0 && name.isEmpty()) {
+                            name = row.optString("name", "");
+                            last = row.optString("last_message", "");
+                        }
                     }
                     if (firstRun) {
                         lastCount = total; // ما نزعقوش على القديم
                         firstRun = false;
                     } else if (total > lastCount) {
-                        notifyNew(total);
+                        notifyNew(total, name, last);
                         lastCount = total;
                     } else {
                         lastCount = total;

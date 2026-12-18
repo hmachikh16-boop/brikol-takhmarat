@@ -1915,6 +1915,35 @@ $$;
 grant execute on function public.feed_list(text, integer, timestamptz, text, text, boolean) to anon;
 
 -- ============================================================================
+-- حق الحذف: المستخدم كيقدر يمسح داتو
+-- ============================================================================
+create or replace function public.erase_my_data(p_device text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  delete from public.messages where sender = v_me or recipient = v_me;
+  delete from public.friendships where requester = v_me or addressee = v_me;
+  delete from public.presence where ref = v_me;
+  delete from public.post_likes where viewer_ref = v_me;
+  delete from public.post_comments where viewer_ref = v_me;
+  delete from public.post_views where viewer_ref = v_me;
+  delete from public.follows where follower_ref = v_me;
+  delete from public.message_reactions where reactor_ref = v_me;
+  delete from public.notifications where recipient_ref = v_me;
+  delete from public.app_users where device_id = p_device;
+end;
+$$;
+
+grant execute on function public.erase_my_data(text) to anon;
+
+-- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.
 -- 2. حطهم فإعدادات لوحة التحكم (الحاسوب).

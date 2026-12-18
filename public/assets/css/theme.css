@@ -4167,6 +4167,68 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   margin-top: 8px;
 }
 
+/* الخصوصية */
+.privacy-card {
+  max-width: 460px;
+}
+
+.privacy-text {
+  font-size: 0.8rem;
+  line-height: 1.8;
+  color: #475569;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.privacy-text p {
+  margin: 0 0 8px;
+}
+
+.privacy-text strong {
+  color: #1E3A5F;
+}
+
+.privacy-text ul {
+  padding-inline-start: 18px;
+  margin: 0 0 8px;
+  list-style: disc;
+}
+
+.privacy-text li {
+  margin-bottom: 3px;
+}
+
+.profile-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.link-soft {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #F2F4F7;
+  color: #1E3A5F;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.link-soft:hover {
+  background: #E8ECF2;
+}
+
+.link-soft.danger {
+  color: #B42318;
+  background: #FDF0EF;
+}
+
+.link-soft.danger:hover {
+  background: #F9E1DE;
+}
+
 /* فالتليفون: كارت المنشور كامل العرض بحال فيسبوك */
 @media (max-width: 760px) {
   #news-feed .post-card:not(.ad-card) {

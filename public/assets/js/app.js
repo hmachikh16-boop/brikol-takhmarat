@@ -618,6 +618,47 @@ function askConfirm(title, message, okLabel = 'حذف') {
   return new Promise((resolve) => { confirmResolve = resolve; });
 }
 
+// الخصوصية
+const PRIVACY_KEY = 'bricol_privacy_ok';
+
+function privacyTextHtml() {
+  return `
+    <p><strong>شنو كنجمعو:</strong></p>
+    <ul>
+      <li>معرّف هاتف مجهول — بلا اسم، بلا إيميل، بلا كلمة سر.</li>
+      <li>الاسم والصورة اللي كتختار، والخدمة والمدينة اللي كتكتب.</li>
+      <li>الرسائل والمنشورات والتفاعلات اللي كتدير.</li>
+    </ul>
+    <p><strong>علاش:</strong> باش توصلك الرسائل، يبانو الحرفيين، وتخدم الأخبار والدردشة.</p>
+    <p><strong>ما كنديروش:</strong> ما كنبيعو حتى داتا، ما كاين حتى تتبع ولا إعلانات، وما كنجمعوش الموقع ولا جهات الاتصال ولا الكاميرا.</p>
+    <p><strong>فين كتخزن:</strong> فالهاتف (محلي) وفـSupabase (السحابة).</p>
+    <p><strong>حقوقك:</strong> تقدر تحذف كل داتيك من هنا بزر «حذف داتي»، ولا تبدل معلوماتك فأي وقت.</p>`;
+}
+
+function privacyOk() {
+  try { return localStorage.getItem(PRIVACY_KEY) !== null; } catch { return true; }
+}
+
+function showPrivacy(force) {
+  const text = $('#privacy-text');
+  if (text) text.innerHTML = privacyTextHtml();
+  $('#privacy-actions')?.classList.toggle('hidden', !force);
+  openModal('privacy-modal');
+}
+
+async function eraseMyData() {
+  const sure = await askConfirm('حذف داتي؟', 'غادي يتحيد كلشي: الاسم، الصورة، الرسائل، المنشورات والتفاعلات. ما تقدرش ترجع.', 'حذف نهائي');
+  if (!sure) return;
+  try {
+    await cloudRpc('erase_my_data', { p_device: deviceId() });
+  } catch { /* السحابة ما مفعّلة */ }
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('bricol_')).forEach((k) => localStorage.removeItem(k));
+  } catch { /* ignore */ }
+  toast('تحيدت داتيك', 'success', 3000);
+  setTimeout(() => location.reload(), 1300);
+}
+
 function telHref(phone) {
   return 'tel:' + String(phone).replace(/[^\d+]/g, '');
 }
@@ -4400,6 +4441,18 @@ function bindEvents() {
     if (confirmResolve) confirmResolve(false);
     confirmResolve = null;
   });
+  // الخصوصية
+  $('#privacy-open')?.addEventListener('click', () => showPrivacy(false));
+  $('#erase-data-btn')?.addEventListener('click', eraseMyData);
+  $('#privacy-accept')?.addEventListener('click', () => {
+    try { localStorage.setItem(PRIVACY_KEY, '1'); } catch { /* ignore */ }
+    closeModal($('#privacy-modal'));
+    if (!userName()) openNamePrompt();
+  });
+  $('#privacy-decline')?.addEventListener('click', () => {
+    try { localStorage.setItem(PRIVACY_KEY, '0'); } catch { /* ignore */ }
+    closeModal($('#privacy-modal'));
+  });
   $('#schema-banner-x')?.addEventListener('click', () => {
     $('#schema-banner')?.classList.add('hidden');
     try { sessionStorage.setItem('bricol_schema_warned', 'off'); } catch { /* ignore */ }
@@ -5009,7 +5062,8 @@ async function init() {
   renderPending();
   // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
   restoreApplication().finally(() => {
-    if (!userName()) openNamePrompt();
+    if (!privacyOk()) showPrivacy(true);
+    else if (!userName()) openNamePrompt();
     refreshHeaderCounts();
   });
 
