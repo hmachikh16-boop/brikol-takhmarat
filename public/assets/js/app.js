@@ -925,6 +925,7 @@ function setScreen(name) {
   if (name === 'store') renderStore();
   if (name === 'friends') loadFriends();
   if (name === 'news') loadNews();
+  scheduleFit();
 }
 
 function renderPending() {
@@ -2711,6 +2712,7 @@ function renderHome() {
     if (rows.length > 1) featured.innerHTML += featured.innerHTML;
     startSpotlight();
   }
+  scheduleFit();
 }
 
 // دوران متواصل بلا توقف (المحتوى خاصو يكون مكرر جوج مرات)
@@ -4216,28 +4218,40 @@ async function submitRequest(e) {
   showArtisanPicker(data);
 }
 
-// نافذة اختيار الحرفي (من نفس البلدية، الأعلى تقييماً)
+// نافذة اختيار الحرفي (نفس البلدية، ونفس الحرفة قبل، الأعلى تقييماً)
 function showArtisanPicker(data) {
   const city = data.city || '';
+  const spec = data.specialty || '';
   const here = city ? dairaOfCommune(city) : null;
-  let rows = city ? (state.artisans || []).filter((a) => a.city === city) : [];
-  let scope = rows.length ? 'نفس البلدية' : '';
-  if (!rows.length && here) {
-    rows = (state.artisans || []).filter((a) => here.daira.communes.includes(a.city));
-    scope = rows.length ? 'نفس الدائرة' : '';
-  }
-  if (!rows.length && here) {
-    const wilayaCommunes = here.wilaya.dairas.reduce((acc, da) => acc.concat(da.communes), []);
-    rows = (state.artisans || []).filter((a) => wilayaCommunes.includes(a.city));
-    scope = rows.length ? 'نفس الولاية' : '';
-  }
-  rows = rows
-    .filter((a) => a.status !== 'hidden')
-    .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
-    .slice(0, 4);
+  const all = (state.artisans || []).filter((a) => a.status !== 'hidden');
+  const matchSpec = (a) => !spec || a.specialty === spec;
+  const wilayaCommunes = here ? here.wilaya.dairas.reduce((acc, da) => acc.concat(da.communes), []) : [];
 
-  const sub = $('#pick-artisan-sub');
-  if (sub) sub.textContent = scope ? `حرفيين من ${scope}، الأعلى تقييماً.` : 'ما لقيناش حرفيين فهاد المنطقة — الطلب غادي يوصل للإدارة.';
+  let rows = [];
+  let sub = 'ما لقيناش حرفيين فهاد المنطقة — الطلب غادي يوصل للإدارة.';
+  if (city) {
+    const sameCommune = all.filter((a) => a.city === city);
+    const dairaRows = here ? all.filter((a) => here.daira.communes.includes(a.city)) : [];
+    const wilayaRows = here ? all.filter((a) => wilayaCommunes.includes(a.city)) : [];
+    const tries = [
+      { rows: sameCommune.filter(matchSpec), scope: 'نفس البلدية' },
+      { rows: dairaRows.filter(matchSpec), scope: 'نفس الدائرة' },
+      { rows: wilayaRows.filter(matchSpec), scope: 'نفس الولاية' },
+      { rows: sameCommune, scope: 'نفس البلدية' },
+    ];
+    const fi = tries.findIndex((t) => t.rows.length);
+    if (fi > -1) {
+      rows = tries[fi].rows;
+      const scope = tries[fi].scope;
+      sub = fi === 3 && spec
+        ? `ما لقيناش ${spec} فديك المنطقة — هادو حرفيين من ${scope}، الأعلى تقييماً.`
+        : `حرفيين${spec ? ' ' + spec : ''} من ${scope}، الأعلى تقييماً.`;
+    }
+  }
+  rows = rows.sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews).slice(0, 4);
+
+  const subEl = $('#pick-artisan-sub');
+  if (subEl) subEl.textContent = sub;
   const list = $('#pick-artisan-list');
   if (list) {
     list.innerHTML = rows.length
@@ -4547,7 +4561,9 @@ function bindEvents() {
     try { if (appUpdateInfo) sessionStorage.setItem('bricol_update_off', String(appUpdateInfo.version)); } catch { /* ignore */ }
   });
   window.addEventListener('online', updateOnlineState);
-  window.addEventListener('offline', updateOnlineState);  $('#messages-list')?.addEventListener('click', (e) => {
+  window.addEventListener('offline', updateOnlineState);
+  window.addEventListener('resize', scheduleFit);
+  window.addEventListener('orientationchange', scheduleFit);  $('#messages-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
     if (!row) return;
     // إلا كان راسل الحرفي مثبّت: نفتحوه مباشرة على المحادثة
@@ -5135,6 +5151,37 @@ function hideSplash() {
   if (!splash || splash.classList.contains('hide')) return;
   splash.classList.add('hide');
   setTimeout(() => splash.remove(), 650);
+}
+
+// التأقلم مع مقاس الشاشة: نصغرو الرئيسية باش تدخل كاملة بلا سحب وبلا إخفاء
+let fitTimer = null;
+function fitHomeZoom() {
+  const main = document.querySelector('main');
+  if (!main) return;
+  if (!isMobile() || state.screen !== 'home') {
+    main.style.zoom = '';
+    main.style.transform = '';
+    main.style.height = '';
+    return;
+  }
+  main.style.zoom = '';
+  main.style.transform = '';
+  main.style.height = '';
+  const overflow = document.documentElement.scrollHeight - window.innerHeight;
+  if (overflow <= 0) return;
+  const content = main.scrollHeight;
+  if (!content) return;
+  const z = Math.max(0.62, Math.min(1, 1 - overflow / content));
+  if (z >= 0.999) return;
+  // نصغرو بصرياً ونقصو المساحة المحجوزة باش ما يبقاش سحب
+  main.style.transformOrigin = 'top center';
+  main.style.transform = 'scale(' + Math.round(z * 1000) / 1000 + ')';
+  main.style.height = Math.ceil(content * z) + 'px';
+}
+
+function scheduleFit() {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitHomeZoom, 120);
 }
 
 async function init() {

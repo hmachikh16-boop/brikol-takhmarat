@@ -2856,6 +2856,67 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   }
 }
 
+/* التأقلم مع مقاس الشاشة كيتم فـ fitHomeZoom (app.js) */
+
+/* الشاشات القصيرة: نضغتو كلشي بلا ما نخفيو حتى حاجة */
+@media (max-width: 760px) and (max-height: 800px) {
+  .home-top {
+    padding-top: 8px;
+  }
+
+  .home-top .search-box {
+    margin-top: 8px;
+  }
+
+  .section {
+    padding-block: 14px;
+  }
+
+  .home-block .section-head {
+    margin-bottom: 6px;
+  }
+
+  body[data-view="home"] .quick-item {
+    min-height: 76px;
+    padding: 10px 6px;
+  }
+
+  body[data-view="home"] .quick-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  body[data-view="home"] .spot-card {
+    padding: 12px;
+  }
+
+  .home-request-card {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+
+  #about {
+    padding-top: 2px;
+    padding-bottom: 6px;
+  }
+
+  .dev-strip {
+    min-height: 32px;
+    padding: 4px 8px;
+  }
+
+  .bottom-nav {
+    padding-block: 6px;
+  }
+}
+
+/* ما نخفيوش قسم المطور فالشاشات القصيرة */
+@media (max-width: 760px) and (max-height: 700px) {
+  body[data-view="home"] #about {
+    display: block !important;
+  }
+}
+
 /* ============================================================
    ميزات: المفضلة · طلباتي · الشهادة · تبديل الصورة
    ============================================================ */
