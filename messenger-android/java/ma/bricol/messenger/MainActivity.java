@@ -82,6 +82,15 @@ public class MainActivity extends Activity {
         });
 
         webView.loadUrl(startUrl());
+
+        // إذن الإشعارات + خدمة الخلفية (باش توصل الرسائل حتى والتطبيق مسدود)
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11);
+        }
+        Intent service = new Intent(this, ChatService.class);
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+        else startService(service);
     }
 
     @Override
@@ -226,6 +235,20 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "";
             }
+        }
+
+        /** كيتسجل معرّف الهاتف وإعدادات السحابة باش خدمة الخلفية تعرف تقلب على الرسائل. */
+        @JavascriptInterface
+        public void setDeviceId(String id) {
+            getSharedPreferences("rassil", MODE_PRIVATE).edit().putString("device_id", id == null ? "" : id).apply();
+        }
+
+        @JavascriptInterface
+        public void setCloudConfig(String url, String key) {
+            getSharedPreferences("rassil", MODE_PRIVATE).edit()
+                    .putString("cloud_url", url == null ? "" : url)
+                    .putString("cloud_key", key == null ? "" : key)
+                    .apply();
         }
 
         @JavascriptInterface

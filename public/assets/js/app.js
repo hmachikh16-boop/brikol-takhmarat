@@ -4509,6 +4509,7 @@ function bindEvents() {
   // ضغطة طويلة على الرسالة = تفاعلات
   let pressTimer = null;
   let pressStart = null;
+  let suppressClick = false;
   const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; pressStart = null; };
   $('#chat-body')?.addEventListener('pointerdown', (e) => {
     const bubble = e.target.closest('.chat-bubble');
@@ -4517,6 +4518,7 @@ function bindEvents() {
     pressStart = { x: e.clientX, y: e.clientY };
     pressTimer = setTimeout(() => {
       pressTimer = null;
+      suppressClick = true;
       showMsgReactions(bubble);
     }, 450);
   });
@@ -4541,6 +4543,13 @@ function bindEvents() {
   }, true);
 
   $('#chat-body')?.addEventListener('click', async (e) => {
+    // الكليك اللي كيجي من بعد الضغطة الطويلة ما يخدمش (غير على الفقاعة، ماشي على شريط التفاعلات)
+    if (suppressClick && !e.target.closest('.msg-react-bar')) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const zoom = e.target.closest('.chat-img img');
     if (zoom) {
       openImageLightbox(zoom.src);

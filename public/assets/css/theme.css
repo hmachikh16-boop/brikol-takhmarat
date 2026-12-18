@@ -3987,6 +3987,7 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   width: min(290px, 80%);
   max-width: 80%;
   padding: 4px;
+  overflow: visible;
 }
 
 .chat-bubble.chat-img img {

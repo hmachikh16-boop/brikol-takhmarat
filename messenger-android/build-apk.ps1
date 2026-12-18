@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force (Join-Path $BUILD 'gen'), (Join-Path $BUILD 
 New-Item -ItemType Directory -Force (Join-Path $PRJ 'res\drawable') | Out-Null
 
 # App icon comes from the web assets (single source of truth)
-Copy-Item (Join-Path $PRJ '..\public\assets\icons\icon-192.png') (Join-Path $PRJ 'res\drawable\icon.png') -Force
+Copy-Item (Join-Path $PRJ '..\public\assets\icons\messenger-192.png') (Join-Path $PRJ 'res\drawable\icon.png') -Force
 
 Write-Host '== 1/9 prepare bundled web app =='
 & node (Join-Path $PRJ 'prepare-assets.js')

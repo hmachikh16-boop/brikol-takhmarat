@@ -176,6 +176,8 @@ function bubble(m) {
 
 async function loadChat(scroll) {
   if (!chat) return;
+  // ما نعاودوش نرسم والحوار ديال التفاعلات مفتوح
+  if (document.querySelector('.msg-react-bar')) return;
   const body = $('#ms-chat-body');
   const atBottom = body ? body.scrollHeight - body.scrollTop - body.clientHeight < 40 : true;
   try {
@@ -299,6 +301,12 @@ function bind() {
 
   // الصورة كاملة ولا تفاعل على الرسالة
   $('#ms-chat-body')?.addEventListener('click', async (e) => {
+    if (suppressClick && !e.target.closest('.msg-react-bar')) {
+      suppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const react = e.target.closest('[data-react-id]');
     if (react) {
       e.stopPropagation();
@@ -316,13 +324,14 @@ function bind() {
   // ضغطة طويلة على الرسالة = تفاعلات
   let pressTimer = null;
   let pressStart = null;
+  let suppressClick = false;
   const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; pressStart = null; };
   $('#ms-chat-body')?.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('.chat-bubble');
     if (!b || e.target.closest('button')) return;
     cancelPress();
     pressStart = { x: e.clientX, y: e.clientY };
-    pressTimer = setTimeout(() => { pressTimer = null; showReactions(b); }, 450);
+    pressTimer = setTimeout(() => { pressTimer = null; suppressClick = true; showReactions(b); }, 450);
   });
   $('#ms-chat-body')?.addEventListener('pointermove', (e) => {
     if (!pressStart) return;
