@@ -4020,6 +4020,21 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   padding: 0 2px;
 }
 
+/* فالتليفون: كارت المنشور كامل العرض بحال فيسبوك */
+@media (max-width: 760px) {
+  #news-feed .post-card:not(.ad-card) {
+    margin-inline: -20px;
+    border-radius: 0;
+    border-inline: 0;
+    box-shadow: none;
+    border-bottom: 8px solid #F2F4F7;
+  }
+
+  body.dark #news-feed .post-card:not(.ad-card) {
+    border-bottom-color: #0F1720;
+  }
+}
+
 /* ============================================================
    تحسينات الأصدقاء · الدردشة · الإشعارات
    ============================================================ */
