@@ -1428,7 +1428,7 @@ function chatBubbleHtml(m) {
       ${time}${ticks}${del}${rx}
     </div>`;
   }
-  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}" data-msg="${esc(m.id || '')}"><p>${esc(m.body)}</p>${time}${ticks}${del}${rx}</div>`;
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}" data-msg="${esc(m.id || '')}">${m.body ? `<p>${esc(m.body)}</p>` : '<p class="chat-empty-msg">📎 مرفق قديم ما بانش</p>'}${time}${ticks}${del}${rx}</div>`;
 }
 
 async function loadChat(scroll) {
@@ -2009,6 +2009,7 @@ async function submitPost() {
     });
     const ta = $('#post-body');
     if (ta) ta.value = '';
+    $('#nc-editor')?.classList.add('hidden');
     composeFiles.forEach((file) => URL.revokeObjectURL(file._url));
     composeFiles = [];
     renderComposePreviews();
@@ -4566,6 +4567,10 @@ function bindEvents() {
   // الأخبار
   bindAdSwipe();
   startAdRotation();
+  $('#nc-open')?.addEventListener('click', () => {
+    $('#nc-editor')?.classList.remove('hidden');
+    $('#post-body')?.focus();
+  });
   $('#news-refresh')?.addEventListener('click', () => loadNews(true));
   $('#post-submit')?.addEventListener('click', submitPost);
   $('#post-photo')?.addEventListener('change', (e) => {
@@ -4683,12 +4688,24 @@ function bindEvents() {
   });
   $('#comment-form')?.addEventListener('submit', submitComment);
   let newsSearchTimer = null;
+  const updateNewsSearchClear = () => $('#news-search-clear')?.classList.toggle('hidden', !$('#news-search')?.value);
   $('#news-search')?.addEventListener('input', (e) => {
+    updateNewsSearchClear();
     clearTimeout(newsSearchTimer);
     newsSearchTimer = setTimeout(() => {
       newsState.q = e.target.value.trim();
       loadNews(true);
     }, 350);
+  });
+  $('#news-search-clear')?.addEventListener('click', () => {
+    const input = $('#news-search');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    updateNewsSearchClear();
+    newsState.q = '';
+    loadNews(true);
   });
   $('#news-sort')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sort]');

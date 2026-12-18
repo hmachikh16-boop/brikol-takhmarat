@@ -3858,6 +3858,7 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   position: relative;
   max-width: 82%;
   padding: 8px 11px;
+  min-height: 34px;
   border-radius: 14px;
   font-size: 0.8rem;
   line-height: 1.5;
@@ -3978,6 +3979,11 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   color: #7A7A7A;
   font-size: 0.7rem;
   font-weight: 700;
+}
+
+.chat-empty-msg {
+  font-size: 0.74rem;
+  opacity: 0.7;
 }
 
 .chat-bubble.chat-img small {
@@ -5158,6 +5164,205 @@ body.dark .splash-name {
 .chat-send {
   width: 40px;
   height: 40px;
+}
+
+/* ============================================================
+   الأخبار: البحث والخيارات والكومبوزر (بحال فيسبوك)
+   ============================================================ */
+.news-tools {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.news-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #F2F4F7;
+  border: 1px solid transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.news-search svg {
+  position: static;
+  transform: none;
+  color: #7A7A7A;
+  flex: none;
+}
+
+.news-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  padding: 0;
+  color: #1E3A5F;
+  font-size: 0.86rem;
+}
+
+.news-search:focus-within {
+  background: #FFFFFF;
+  border-color: #FF7A00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.12);
+}
+
+.news-search:focus-within svg {
+  color: #FF7A00;
+}
+
+.news-search-clear {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #E0E5EC;
+  color: #7A7A7A;
+  font-size: 0.6rem;
+  display: grid;
+  place-items: center;
+}
+
+.news-sort button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #7A7A7A;
+  font-size: 0.7rem;
+  font-weight: 800;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.news-sort button svg {
+  flex: none;
+  opacity: 0.75;
+}
+
+.news-sort button.active {
+  background: #FFF1E5;
+  border-color: #FFE2C7;
+  color: #FF7A00;
+}
+
+.news-sort button.active svg {
+  opacity: 1;
+}
+
+/* الكومبوزر */
+.news-compose {
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 3px 14px rgba(30, 58, 95, 0.06);
+}
+
+.nc-head {
+  align-items: center;
+}
+
+.nc-head .avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.nc-fake-input {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #F2F4F7;
+  color: #7A7A7A;
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background 0.18s ease;
+}
+
+.nc-fake-input:hover {
+  background: #E8ECF2;
+}
+
+.nc-editor {
+  margin-top: 10px;
+}
+
+.nc-editor textarea {
+  width: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: #F2F4F7;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #1E3A5F;
+  font-size: 0.86rem;
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+.nc-actions {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #F2F4F7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nc-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #FFF1E5;
+  color: #B45600;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nc-photo-btn:hover {
+  background: #FFE8D4;
+}
+
+/* الوضع الليلي */
+body.dark .news-search {
+  background: #1F2E3F;
+}
+
+body.dark .news-search input {
+  color: #E6EDF5;
+}
+
+body.dark .news-sort button {
+  background: #182432;
+  border-color: #26374A;
+  color: #9AA6B4;
+}
+
+body.dark .news-sort button.active {
+  background: #2A1E12;
+  border-color: #5A3A16;
+  color: #FF9A3D;
+}
+
+body.dark .nc-fake-input,
+body.dark .nc-editor textarea {
+  background: #1F2E3F;
+  color: #E6EDF5;
+}
+
+body.dark .nc-actions {
+  border-top-color: #26374A;
 }
 
 .chat-form {
