@@ -1591,20 +1591,32 @@ function skeletonPosts(n) {
 function adCardHtml(p) {
   let imgs = [];
   try { imgs = typeof p.images === 'string' ? JSON.parse(p.images || '[]') : (p.images || []); } catch { imgs = []; }
-  const img = p.url || (Array.isArray(imgs) ? imgs[0] : '') || '';
+  if (!Array.isArray(imgs)) imgs = [];
+  const pics = [...new Set([p.url, ...imgs].filter(Boolean))].slice(0, 4);
   const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
+  const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
   return `
     <article class="post-card ad-card">
       <header class="ad-head">
         <span class="ad-label">إعلان</span>
         <span class="ad-store">متجر الحرفيين</span>
       </header>
-      ${img ? `<div class="post-image ad-image"><img src="${esc(img)}" alt="" loading="lazy"></div>` : ''}
+      ${pics.length ? `<div class="ad-image"><div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div></div>` : ''}
       <div class="ad-body">
         <strong>${esc(p.name || 'منتج')}</strong>
         ${p.price ? `<span class="ad-price">${esc(formatPrice(p.price))}</span>` : ''}
         ${p.description ? `<p>${esc(String(p.description).slice(0, 90))}</p>` : ''}
         ${seller ? `<small>من ${esc(seller.name)}</small>` : ''}
+      </div>
+      <div class="product-actions ad-actions">
+        <a class="btn-call" href="${esc(telHref(phone))}">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+          عيّط
+        </a>
+        <a class="btn-wa" href="${esc(waHref(phone))}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
+          واتساب
+        </a>
       </div>
       <button class="ad-cta" type="button" data-ad-product="${esc(p.id)}">شوف فالمتجر</button>
     </article>`;
@@ -2235,7 +2247,7 @@ function renderStore() {
     <article class="product-card ${p.sold ? 'sold' : ''}" data-id="${esc(p.id)}">
       <div class="product-img">
         ${pics.length
-          ? `<img class="product-main-img" src="${esc(pics[0])}" alt="${esc(p.name)}" loading="lazy">`
+          ? `<div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="${i === 0 ? esc(p.name) : ''}" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div>`
           : `<span class="product-ph" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></span>`}
         ${pics.length > 1 ? `<div class="product-thumbs">${pics.map((u, i) => `<button class="product-thumb ${i === 0 ? 'active' : ''}" type="button" data-full="${esc(u)}" aria-label="شوف الصورة ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>
@@ -2283,12 +2295,11 @@ function renderStore() {
       const thumb = e.target.closest('.product-thumb');
       if (!thumb) return;
       const card = thumb.closest('.product-card');
-      const main = card && card.querySelector('.product-main-img');
-      if (main) main.src = thumb.dataset.full;
-      const thumbs = [...card.querySelectorAll('.product-thumb')];
+      const slides = card && card.querySelector('.fade-slides');
+      const thumbs = card ? [...card.querySelectorAll('.product-thumb')] : [];
+      const idx = thumbs.indexOf(thumb);
+      if (slides) [...slides.children].forEach((im, i) => im.classList.toggle('active', i === idx));
       thumbs.forEach((x) => x.classList.toggle('active', x === thumb));
-      // يكمل الدوران من نفس الصورة اللي اختار المستخدم
-      storeImgStart = Date.now() - thumbs.indexOf(thumb) * STORE_IMG_MS;
     });
   }
 }
@@ -2298,18 +2309,18 @@ const STORE_IMG_MS = 3000;
 function startStoreImageLoop() {
   if (storeImgTimer) return;
   storeImgTimer = setInterval(() => {
-    if (document.hidden || state.screen !== 'store') return;
-    const step = Math.floor((Date.now() - storeImgStart) / STORE_IMG_MS);
-    $$('#store-grid .product-card').forEach((card) => {
-      const thumbs = $$('.product-thumb', card);
-      const main = $('.product-main-img', card);
-      if (thumbs.length < 2 || !main) return;
-      const idx = ((step % thumbs.length) + thumbs.length) % thumbs.length;
-      const target = thumbs[idx].dataset.full;
-      if (main.getAttribute('src') !== target) main.src = target;
-      thumbs.forEach((t, i) => t.classList.toggle('active', i === idx));
+    if (document.hidden) return;
+    $$('.fade-slides').forEach((slides) => {
+      const imgs = [...slides.children];
+      if (imgs.length < 2) return;
+      const i = Math.max(0, imgs.findIndex((x) => x.classList.contains('active')));
+      const next = (i + 1) % imgs.length;
+      imgs.forEach((x) => x.classList.remove('active'));
+      imgs[next].classList.add('active');
+      const card = slides.closest('.product-card');
+      if (card) [...card.querySelectorAll('.product-thumb')].forEach((t, k) => t.classList.toggle('active', k === next));
     });
-  }, 1000);
+  }, 3500);
 }
 
 function renderAll() {
@@ -4155,24 +4166,46 @@ function bindEvents() {
   });
   // ضغطة طويلة على الرسالة = تفاعلات
   let pressTimer = null;
-  const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+  let pressStart = null;
+  const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; pressStart = null; };
   $('#chat-body')?.addEventListener('pointerdown', (e) => {
     const bubble = e.target.closest('.chat-bubble');
     if (!bubble || e.target.closest('button')) return;
     cancelPress();
+    pressStart = { x: e.clientX, y: e.clientY };
     pressTimer = setTimeout(() => {
       pressTimer = null;
       showMsgReactions(bubble);
     }, 450);
   });
-  ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach((ev) =>
+  $('#chat-body')?.addEventListener('pointermove', (e) => {
+    if (!pressStart) return;
+    if (Math.abs(e.clientX - pressStart.x) > 10 || Math.abs(e.clientY - pressStart.y) > 10) cancelPress();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
     $('#chat-body')?.addEventListener(ev, cancelPress));
+  // باش ما يتحددش النص وقت الضغطة الطويلة
+  $('#chat-body')?.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.chat-bubble')) e.preventDefault();
+  });
 
   $('#chat-body')?.addEventListener('click', async (e) => {
     const rx = e.target.closest('[data-msg-react]');
     if (rx) {
       e.stopPropagation();
       document.querySelectorAll('.msg-react-bar').forEach((b) => b.remove());
+      // كتبان دغيا حتى قبل ما نعاودو نجيبو
+      const emoji = MSG_REACTIONS[rx.dataset.msgReact] || '❤️';
+      const bubble = rx.closest('.chat-bubble');
+      if (bubble) {
+        let chips = bubble.querySelector('.msg-reactions');
+        if (!chips) {
+          chips = document.createElement('span');
+          chips.className = 'msg-reactions';
+          bubble.appendChild(chips);
+        }
+        chips.innerHTML = `<i>${emoji}</i>`;
+      }
       try {
         await cloudRpc('react_message', { p_device: deviceId(), p_id: rx.dataset.msgId, p_reaction: rx.dataset.msgReact });
       } catch { /* ignore */ }
@@ -4551,6 +4584,8 @@ async function init() {
 
   // تحديث الأخبار شبه اللحظي
   startNewsLive();
+  // تبديل الصور بسلاسة فالمتجر والإعلانات
+  startStoreImageLoop();
 
   // واش السحابة فيها آخر نسخة من SQL؟
   checkCloudSchema();
