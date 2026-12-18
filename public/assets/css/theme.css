@@ -3702,6 +3702,78 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   font-size: 0.7rem;
 }
 
+/* بانر بلا إنترنت */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #FDF0EF;
+  color: #8A2B25;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-bottom: 1px solid #F2CBC7;
+}
+
+/* نافذة التحديث الصغيرة */
+.update-banner {
+  position: fixed;
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  inset-inline: 12px;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #1E3A5F;
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 700;
+  box-shadow: 0 14px 30px rgba(30, 58, 95, 0.3);
+  animation: splash-up 0.3s ease;
+}
+
+.ub-ico {
+  font-size: 1rem;
+}
+
+.ub-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ub-text b {
+  color: #FFB067;
+  font-weight: 900;
+}
+
+.ub-dl {
+  flex: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.ub-x {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.66rem;
+}
+
+.ub-x:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+
 /* حذف المنشور ديالك */
 .post-del {
   width: 30px;
@@ -4651,6 +4723,249 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   .news-fab {
     display: none;
   }
+}
+
+/* ============================================================
+   الوضع الليلي
+   ============================================================ */
+.dark-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 2px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1E3A5F;
+  cursor: pointer;
+}
+
+.dark-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dark-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #DCE3EC;
+  transition: background 0.2s ease;
+  flex: none;
+}
+
+.dark-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(30, 58, 95, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.dark-toggle input:checked + .dark-switch {
+  background: #FF7A00;
+}
+
+.dark-toggle input:checked + .dark-switch::after {
+  transform: translateX(-18px);
+}
+
+body.dark {
+  --bg: #0F1720;
+  --ink: #E6EDF5;
+  --muted: #9AA6B4;
+  --muted-2: #7C8A99;
+  --glass: #182432;
+  --glass-strong: #1F2E3F;
+  --glass-soft: #182432;
+  --stroke: #26374A;
+  --stroke-2: #2E4056;
+  --line: #26374A;
+  background: #0F1720;
+  color: #E6EDF5;
+}
+
+body.dark .site-header,
+body.dark .bottom-nav {
+  background: #121C27;
+  border-color: #223142;
+}
+
+body.dark .head-circle {
+  background: #182432;
+  border-color: #26374A;
+  color: #E6EDF5;
+}
+
+body.dark .brand-text strong,
+body.dark h1, body.dark h2, body.dark h3, body.dark h4,
+body.dark .hero-loc,
+body.dark .me-info strong,
+body.dark .post-who strong,
+body.dark .artisan-name,
+body.dark .friend-row-body strong,
+body.dark .suggest-body strong,
+body.dark .friend-req-body strong,
+body.dark .notif-body strong,
+body.dark .ad-body strong,
+body.dark .product-name,
+body.dark .store-cta-text strong,
+body.dark .bottom-nav button {
+  color: #E6EDF5;
+}
+
+body.dark .bottom-nav button.active,
+body.dark .bottom-nav [data-tab].active {
+  color: #FF7A00;
+}
+
+body.dark .quick-item,
+body.dark .specialty-card,
+body.dark .artisan-card,
+body.dark .post-card,
+body.dark .chip,
+body.dark .modal-card,
+body.dark .friend-id-card,
+body.dark .friend-row,
+body.dark .suggest-row,
+body.dark .friend-place,
+body.dark .friend-place-picker,
+body.dark .messages-search input,
+body.dark .myreq-card,
+body.dark .join-cta,
+body.dark .join-status,
+body.dark .about-card,
+body.dark .dev-strip,
+body.dark .profile-bio,
+body.dark .rate-box,
+body.dark .reviews-box,
+body.dark .works-preview,
+body.dark .level-card,
+body.dark .psg-item,
+body.dark .achievements,
+body.dark .artisan-tabs,
+body.dark .product-card,
+body.dark .store-cta,
+body.dark .news-compose,
+body.dark .comments-list,
+body.dark .comment-form input,
+body.dark .chat-form input,
+body.dark .notif-item,
+body.dark .spot-card,
+body.dark .ad-card,
+body.dark .search-box,
+body.dark .select-wrap select,
+body.dark .field input,
+body.dark .field select,
+body.dark .field textarea,
+body.dark .nc-head textarea,
+body.dark .nc-fields input,
+body.dark .store-empty,
+body.dark .empty,
+body.dark .news-empty,
+body.dark .pcta,
+body.dark .works-btn,
+body.dark .panel-more,
+body.dark .artisan-hero,
+body.dark .me-card,
+body.dark .join-form,
+body.dark .my-ratings,
+body.dark .join-success,
+body.dark .join-pending,
+body.dark .feed-day {
+  background: #182432 !important;
+  border-color: #26374A !important;
+  color: #E6EDF5 !important;
+}
+
+body.dark .search-box input {
+  color: #E6EDF5;
+}
+
+body.dark .search-box input::placeholder,
+body.dark .field input::placeholder,
+body.dark .chat-form input::placeholder {
+  color: #7C8A99;
+}
+
+body.dark .section-head p,
+body.dark .artisan-meta,
+body.dark .post-who small,
+body.dark .post-stats,
+body.dark .spot-card small,
+body.dark .friend-row-body small,
+body.dark .suggest-body small {
+  color: #9AA6B4 !important;
+}
+
+body.dark .post-body,
+body.dark .ad-body p,
+body.dark .modal-card p,
+body.dark .about-card p {
+  color: #C9D4E0;
+}
+
+body.dark .post-actions,
+body.dark .ap-actions {
+  border-color: #26374A;
+}
+
+body.dark .post-menu {
+  background: #1F2E3F;
+  border-color: #2E4056;
+}
+
+body.dark .post-menu button {
+  color: #E6EDF5;
+}
+
+body.dark .chat-head {
+  background: #182432;
+  border-color: #26374A;
+}
+
+body.dark .chat-body {
+  background: #0F1720;
+}
+
+body.dark .chat-bubble.theirs {
+  background: #1F2E3F;
+  color: #E6EDF5;
+  border-color: #2E4056;
+}
+
+body.dark .chat-form {
+  background: #182432;
+  border-color: #26374A;
+}
+
+body.dark .artisan-fact,
+body.dark .friends-note,
+body.dark .tag {
+  color: #9AA6B4;
+}
+
+body.dark .tag,
+body.dark .psg-item,
+body.dark .fav-btn,
+body.dark .friend-act {
+  background: #1F2E3F;
+  border-color: #2E4056;
+}
+
+body.dark .splash {
+  background: radial-gradient(600px 400px at 50% 32%, #1A2836, #0F1720 72%);
+}
+
+body.dark .splash-name {
+  color: #E6EDF5;
 }
 
 .chat-form {

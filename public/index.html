@@ -59,9 +59,16 @@
   </header>
 
   <main id="top">
+    <div class="offline-banner hidden" id="offline-banner" role="status">📴 ما كاينش اتصال بالإنترنت — بعض الحوايج ما غاديش يخدمو.</div>
     <div class="schema-banner hidden" id="schema-banner">
       <span>⚠️ بعض الميزات الجديدة ما مفعّلاش: الإدارة خاصها تشغّل ملف SQL فـ Supabase.</span>
       <button type="button" id="schema-banner-x" aria-label="سد">✕</button>
+    </div>
+    <div class="update-banner hidden" id="update-banner" role="status">
+      <span class="ub-ico" aria-hidden="true">⬆️</span>
+      <span class="ub-text">تحديث جديد متوفر <b id="update-banner-ver"></b></span>
+      <button class="ub-dl" type="button" id="update-banner-btn">حمّل</button>
+      <button class="ub-x" type="button" id="update-banner-x" aria-label="سد">✕</button>
     </div>
     <section class="home-top container" data-screen="home">
       <div class="home-top-bar">
@@ -313,6 +320,7 @@
           <button class="active" type="button" data-sort="new">الأحدث</button>
           <button type="button" data-sort="top">الأكثر تفاعلاً</button>
           <button type="button" data-sort="following">متابعينك</button>
+          <button type="button" data-sort="saved">المحفوظات</button>
         </div>
       </div>
 
@@ -618,6 +626,11 @@
         <span>بلاصتك (باش نقترحو ليك أصدقاء من نفس المنطقة)</span>
         <div id="user-place"></div>
       </div>
+      <label class="dark-toggle">
+        <span>الوضع الليلي</span>
+        <input type="checkbox" id="dark-toggle">
+        <span class="dark-switch" aria-hidden="true"></span>
+      </label>
       <div class="form-actions">
         <button class="btn btn-primary" type="button" id="user-avatar-save">حفظ</button>
         <button class="btn btn-ghost" type="button" data-close>إلغاء</button>

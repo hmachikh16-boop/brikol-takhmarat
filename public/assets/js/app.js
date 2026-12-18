@@ -1116,6 +1116,35 @@ async function checkCloudSchema() {
   }
 }
 
+// بلا إنترنت؟
+function updateOnlineState() {
+  $('#offline-banner')?.classList.toggle('hidden', !!navigator.onLine);
+}
+
+// تحديث التطبيق: بانر واضح فوق + إشعار
+let appUpdateInfo = null;
+async function checkAppUpdate() {
+  const bridge = window.AndroidBridge;
+  if (!bridge || !bridge.getAppVersion) return;
+  try {
+    const current = bridge.getAppVersion();
+    const res = await fetch(PUBLIC_VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    const info = res.ok ? await res.json() : null;
+    if (!info || cmpVersion(info.apkVersion || info.version, current) <= 0) return;
+    let apkUrl = info.apkUrl || '';
+    if (apkUrl && !/^https?:\/\//i.test(apkUrl)) apkUrl = PUBLIC_BASE + apkUrl;
+    appUpdateInfo = { version: info.apkVersion || info.version, apkUrl };
+    let off = '';
+    try { off = sessionStorage.getItem('bricol_update_off') || ''; } catch { /* ignore */ }
+    if (off !== String(appUpdateInfo.version)) {
+      $('#update-banner')?.classList.remove('hidden');
+      const ver = $('#update-banner-ver');
+      if (ver) ver.textContent = 'v' + appUpdateInfo.version;
+    }
+    updateNotifDot((await cloudNotifCount()) + 1);
+  } catch { /* بلا إنترنت */ }
+}
+
 
 // ---------------------------------------------------------------------------
 // الأصدقاء والدردشة
@@ -1546,6 +1575,61 @@ function hidePost(id) {
   writeJson('bricol_hidden_posts', list);
 }
 
+// المنشورات المحفوظة (محلية)
+const SAVED_POSTS_KEY = 'bricol_saved_posts';
+function savedPosts() {
+  const v = readJson(SAVED_POSTS_KEY, []);
+  return Array.isArray(v) ? v : [];
+}
+function isPostSaved(id) {
+  return savedPosts().some((p) => p.id === id);
+}
+function toggleSavePost(id) {
+  const list = savedPosts();
+  const i = list.findIndex((p) => p.id === id);
+  if (i > -1) {
+    list.splice(i, 1);
+    writeJson(SAVED_POSTS_KEY, list);
+    return false;
+  }
+  const card = document.querySelector(`.post-card[data-post="${id}"]`);
+  list.unshift({
+    id,
+    name: card?.querySelector('.post-who strong')?.textContent.trim() || '',
+    body: card?.querySelector('.post-body')?.textContent || '',
+    image: card?.querySelector('.post-image img, .post-gallery img')?.getAttribute('src') || '',
+    at: Date.now(),
+  });
+  writeJson(SAVED_POSTS_KEY, list.slice(0, 100));
+  return true;
+}
+
+function savedCardHtml(s) {
+  return `
+    <article class="post-card saved-card" data-post="${esc(s.id)}">
+      <header class="post-head">
+        <span class="avatar-wrap"><span class="avatar friend-avatar" aria-hidden="true">🔖</span></span>
+        <div class="post-who">
+          <strong>${esc(s.name || 'منشور محفوظ')}</strong>
+          <small>محفوظ · ${relTime(new Date(s.at || Date.now()).toISOString())}</small>
+        </div>
+        <button class="post-menu-btn" type="button" data-unsave="${esc(s.id)}" aria-label="حيد من المحفوظات">✕</button>
+      </header>
+      ${s.body ? `<p class="post-body">${esc(s.body)}</p>` : ''}
+      ${s.image ? `<div class="post-image"><img src="${esc(s.image)}" alt="" loading="lazy"></div>` : ''}
+    </article>`;
+}
+
+function renderSavedPosts() {
+  const box = $('#news-feed');
+  if (!box) return;
+  const rows = savedPosts();
+  $('#news-empty')?.classList.toggle('hidden', rows.length > 0);
+  box.innerHTML = rows.map(savedCardHtml).join('');
+  const more = $('#news-more');
+  if (more) more.innerHTML = '';
+}
+
 function dayLabel(iso) {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return '';
@@ -1664,6 +1748,7 @@ function postCardHtml(p, myId) {  const id = esc(p.id);
         <div class="post-menu hidden" data-post-menu-box="${id}">
           ${p.body ? `<button type="button" data-post-copy="${id}">نسخ النص</button>` : ''}
           <button type="button" data-hide-post="${id}">خفّي المنشور</button>
+          <button type="button" data-save-post="${id}">${isPostSaved(p.id) ? 'حيد من المحفوظات' : 'حفظ المنشور'}</button>
           ${mine
             ? `<button type="button" class="danger" data-del-post="${id}">حذف المنشور</button>`
             : `<button type="button" class="danger" data-report="${id}">تبليغ</button>`}
@@ -1708,6 +1793,10 @@ function markViews(list) {
 async function loadNews(reset = true) {
   const box = $('#news-feed');
   if (!box || newsState.loading) return;
+  if (newsState.sort === 'saved') {
+    renderSavedPosts();
+    return;
+  }
   if (!reset && newsState.done) return;
   renderCompose();
   newsState.loading = true;
@@ -4142,7 +4231,19 @@ function bindEvents() {
   $('#schema-banner-x')?.addEventListener('click', () => {
     $('#schema-banner')?.classList.add('hidden');
     try { sessionStorage.setItem('bricol_schema_warned', 'off'); } catch { /* ignore */ }
-  });  $('#messages-list')?.addEventListener('click', (e) => {
+  });
+  $('#update-banner-btn')?.addEventListener('click', () => {
+    if (!appUpdateInfo) return;
+    const bridge = window.AndroidBridge;
+    if (bridge && bridge.installUpdate && appUpdateInfo.apkUrl) bridge.installUpdate(appUpdateInfo.apkUrl);
+    else if (appUpdateInfo.apkUrl) window.open(appUpdateInfo.apkUrl, '_blank');
+  });
+  $('#update-banner-x')?.addEventListener('click', () => {
+    $('#update-banner')?.classList.add('hidden');
+    try { if (appUpdateInfo) sessionStorage.setItem('bricol_update_off', String(appUpdateInfo.version)); } catch { /* ignore */ }
+  });
+  window.addEventListener('online', updateOnlineState);
+  window.addEventListener('offline', updateOnlineState);  $('#messages-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
     if (!row) return;
     closeModal($('#messages-modal'));
@@ -4358,6 +4459,21 @@ function bindEvents() {
       toast('تخفى المنشور', 'success', 1600);
       return;
     }
+    const saveBtn = e.target.closest('[data-save-post]');
+    if (saveBtn) {
+      const on = toggleSavePost(saveBtn.dataset.savePost);
+      saveBtn.textContent = on ? 'حيد من المحفوظات' : 'حفظ المنشور';
+      toast(on ? 'تحفظ المنشور' : 'تحيد من المحفوظات', 'success', 1600);
+      document.querySelectorAll('.post-menu').forEach((b) => b.classList.add('hidden'));
+      return;
+    }
+    const unsaveBtn = e.target.closest('[data-unsave]');
+    if (unsaveBtn) {
+      toggleSavePost(unsaveBtn.dataset.unsave);
+      unsaveBtn.closest('.post-card')?.remove();
+      if (!savedPosts().length) renderSavedPosts();
+      return;
+    }
     const del = e.target.closest('[data-del-post]');
     if (del) {      const pid = del.dataset.delPost;
       const sure = await askConfirm('حذف المنشور؟', 'غادي يتحيد نهائياً من الأخبار.', 'حذف');
@@ -4421,7 +4537,8 @@ function bindEvents() {
     if (!b) return;
     $$('#news-sort button').forEach((x) => x.classList.toggle('active', x === b));
     newsState.sort = b.dataset.sort;
-    loadNews(true);
+    if (newsState.sort === 'saved') renderSavedPosts();
+    else loadNews(true);
   });
   $('#news-new-pill')?.addEventListener('click', () => loadNews(true));
   $('#news-fab')?.addEventListener('click', () => {
@@ -4537,6 +4654,11 @@ function bindEvents() {
   });
   $('#gender-back')?.addEventListener('click', openUserAvatarPicker);
   $('#user-avatar-save')?.addEventListener('click', saveUserAvatar);
+  $('#dark-toggle')?.addEventListener('change', (e) => {
+    const on = e.target.checked;
+    document.body.classList.toggle('dark', on);
+    try { localStorage.setItem('bricol_dark', on ? '1' : '0'); } catch { /* ignore */ }
+  });
 
   $('#complaint-wa').addEventListener('click', () => {
     const form = $('#complaint-form');
@@ -4697,6 +4819,9 @@ async function init() {
 
   // واش السحابة فيها آخر نسخة من SQL؟
   checkCloudSchema();
+  // واش كاين تحديث جديد ديال التطبيق؟
+  checkAppUpdate();
+  updateOnlineState();
 
   updateSyncLabel();
 
@@ -4736,7 +4861,17 @@ async function init() {
   }
 }
 
+// الوضع الليلي
+function applyDark() {
+  let on = false;
+  try { on = localStorage.getItem('bricol_dark') === '1'; } catch { /* ignore */ }
+  document.body.classList.toggle('dark', on);
+  const t = $('#dark-toggle');
+  if (t) t.checked = on;
+}
+
 document.addEventListener('DOMContentLoaded', init);
 
 // أمان: شاشة البداية ما كتبقاش أكثر من 2.6 ثانية
 setTimeout(hideSplash, 2600);
+applyDark();
