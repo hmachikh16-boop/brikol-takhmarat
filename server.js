@@ -1462,6 +1462,24 @@ route('GET', /^\/api\/admin\/export$/, async (req, res) => {
   res.end(body);
 }, { auth: true });
 
+// تصدير CSV (كيفتح فـExcel)
+route('GET', /^\/api\/admin\/export\/(artisans|requests)\.csv$/, async (req, res, url, params) => {
+  const what = params[0];
+  const rows = what === 'artisans' ? stmt.allArtisans.all() : stmt.requests.all();
+  const cols = what === 'artisans'
+    ? ['id', 'name', 'phone', 'specialty', 'city', 'neighborhood', 'experience', 'competence', 'reputation', 'reviews', 'status', 'verified', 'created_at']
+    : ['id', 'client_name', 'client_phone', 'specialty', 'city', 'message', 'status', 'created_at'];
+  const cell = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const body = '\uFEFF' + cols.join(',') + '\r\n' + rows.map((r) => cols.map((c) => cell(r[c])).join(',')).join('\r\n');
+  res.writeHead(200, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': `attachment; filename="harfi-${what}-${new Date().toISOString().slice(0, 10)}.csv"`,
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}, { auth: true });
+
 // ---- مزامنة تطبيق الهاتف: نشر الداتا العلنية ----
 const PUBLIC_DATA_FILE = path.join(PUBLIC_DIR, 'downloads', 'data.json');
 const AUTO_SYNC = process.env.BRICOL_AUTO_SYNC !== '0';

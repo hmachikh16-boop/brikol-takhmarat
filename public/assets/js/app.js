@@ -2351,6 +2351,53 @@ function formatPrice(price) {
   return /[a-zA-Z\u0600-\u06FF]/.test(text) ? text : text + ' دج';
 }
 
+// مفضلة المنتجات
+const FAV_PRODUCTS_KEY = 'bricol_fav_products';
+function favProducts() {
+  const v = readJson(FAV_PRODUCTS_KEY, []);
+  return Array.isArray(v) ? v : [];
+}
+function isProductFav(id) {
+  return favProducts().includes(id);
+}
+function toggleProductFav(id) {
+  const list = favProducts();
+  const i = list.indexOf(id);
+  if (i > -1) list.splice(i, 1);
+  else list.push(id);
+  writeJson(FAV_PRODUCTS_KEY, list);
+  return i === -1;
+}
+
+// تفاصيل المنتج
+function openProductView(id) {
+  const p = (state.products || []).find((x) => x.id === id);
+  if (!p) return;
+  const pics = productImageList(p);
+  const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
+  const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
+  const body = $('#product-view-body');
+  if (!body) return;
+  body.innerHTML = `
+    <div class="pv-gallery">
+      ${pics.length ? `<div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div>` : ''}
+      <button class="product-fav ${isProductFav(p.id) ? 'on' : ''}" type="button" data-fav-product="${esc(p.id)}" aria-label="مفضلة">${isProductFav(p.id) ? '❤️' : '♡'}</button>
+    </div>
+    <h3 class="pv-title" id="product-view-title">${esc(p.name)}</h3>
+    <div class="pv-meta">
+      ${p.price ? `<span class="product-price">${esc(formatPrice(p.price))}</span>` : ''}
+      ${p.category ? `<span class="product-cat">${esc(p.category)}</span>` : ''}
+      ${p.sold ? '<span class="product-state sold"><span class="dot"></span>مباع</span>' : '<span class="product-state available"><span class="dot"></span>متوفر</span>'}
+    </div>
+    ${seller ? `<p class="pv-seller">${artisanAvatar(seller)}<span>${esc(seller.name)}${seller.specialty ? ' · ' + esc(seller.specialty) : ''}</span></p>` : ''}
+    ${p.description ? `<p class="pv-desc">${esc(p.description)}</p>` : ''}
+    <div class="product-actions">
+      <a class="btn-call" href="${esc(telHref(phone))}">عيّط</a>
+      <a class="btn-wa" href="${esc(waHref(phone))}" target="_blank" rel="noopener">واتساب</a>
+    </div>`;
+  openModal('product-view-modal');
+}
+
 function renderStore() {
   const grid = $('#store-grid');
   if (!grid) return;
@@ -2375,16 +2422,16 @@ function renderStore() {
     const pics = productImageList(p);
     return `
     <article class="product-card ${p.sold ? 'sold' : ''}" data-id="${esc(p.id)}">
-      <div class="product-img">
+      <div class="product-img" data-view-product="${esc(p.id)}">
         ${pics.length
           ? `<div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="${i === 0 ? esc(p.name) : ''}" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div>`
           : `<span class="product-ph" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></span>`}
         ${pics.length > 1 ? `<div class="product-thumbs">${pics.map((u, i) => `<button class="product-thumb ${i === 0 ? 'active' : ''}" type="button" data-full="${esc(u)}" aria-label="شوف الصورة ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        <button class="product-fav ${isProductFav(p.id) ? 'on' : ''}" type="button" data-fav-product="${esc(p.id)}" aria-label="مفضلة">${isProductFav(p.id) ? '❤️' : '♡'}</button>
       </div>
       <div class="product-body">
         <div class="product-top">
-          <strong class="product-name">${esc(p.name)}</strong>
-          ${p.price ? `<span class="product-price">${esc(formatPrice(p.price))}</span>` : ''}
+          <strong class="product-name">${esc(p.name)}</strong>          ${p.price ? `<span class="product-price">${esc(formatPrice(p.price))}</span>` : ''}
         </div>
         <div class="product-meta-row">
           <span class="product-state ${p.sold ? 'sold' : 'available'}"><span class="dot"></span>${p.sold ? 'مباع' : 'متوفر'}</span>
@@ -2422,14 +2469,19 @@ function renderStore() {
   if (!grid.dataset.thumbsBound) {
     grid.dataset.thumbsBound = '1';
     grid.addEventListener('click', (e) => {
+      if (e.target.closest('[data-fav-product]')) return;
       const thumb = e.target.closest('.product-thumb');
-      if (!thumb) return;
-      const card = thumb.closest('.product-card');
-      const slides = card && card.querySelector('.fade-slides');
-      const thumbs = card ? [...card.querySelectorAll('.product-thumb')] : [];
-      const idx = thumbs.indexOf(thumb);
-      if (slides) [...slides.children].forEach((im, i) => im.classList.toggle('active', i === idx));
-      thumbs.forEach((x) => x.classList.toggle('active', x === thumb));
+      if (thumb) {
+        const card = thumb.closest('.product-card');
+        const slides = card && card.querySelector('.fade-slides');
+        const thumbs = card ? [...card.querySelectorAll('.product-thumb')] : [];
+        const idx = thumbs.indexOf(thumb);
+        if (slides) [...slides.children].forEach((im, i) => im.classList.toggle('active', i === idx));
+        thumbs.forEach((x) => x.classList.toggle('active', x === thumb));
+        return;
+      }
+      const view = e.target.closest('[data-view-product]');
+      if (view) openProductView(view.dataset.viewProduct);
     });
   }
 }
@@ -4154,6 +4206,20 @@ function bindEvents() {
     });
     toast(on ? 'تزاد فالمفضلة ❤️' : 'تحيد من المفضلة', 'success', 1800);
     if (state.favOnly) renderArtisans();
+  });
+
+  // مفضلة المنتجات
+  document.addEventListener('click', (e) => {
+    const fav = e.target.closest('[data-fav-product]');
+    if (!fav) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const on = toggleProductFav(fav.dataset.favProduct);
+    $$('[data-fav-product]').forEach((b) => {
+      if (b.dataset.favProduct !== fav.dataset.favProduct) return;
+      b.classList.toggle('on', on);
+      b.textContent = on ? '❤️' : '♡';
+    });
   });
 
   // فتح بطاقة حرفي

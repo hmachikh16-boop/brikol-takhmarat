@@ -4537,6 +4537,74 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   margin-top: 2px;
 }
 
+/* مفضلة المنتجات وتفاصيلها */
+.product-fav {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1E3A5F;
+  font-size: 0.9rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(30, 58, 95, 0.15);
+}
+
+.product-fav.on {
+  background: #FFF1E5;
+}
+
+.pv-gallery {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #F2F4F7;
+  margin-bottom: 12px;
+}
+
+.pv-title {
+  font-size: 1.1rem;
+  color: #1E3A5F;
+  font-weight: 900;
+}
+
+.pv-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.pv-seller {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #1E3A5F;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.pv-seller .avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+}
+
+.pv-desc {
+  font-size: 0.84rem;
+  line-height: 1.7;
+  color: #7A7A7A;
+  margin-bottom: 12px;
+}
+
 .ad-dots {
   position: absolute;
   bottom: 8px;
