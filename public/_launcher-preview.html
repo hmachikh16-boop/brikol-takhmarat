@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>معاينة شاشة الدخول</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+    color: #1f2937;
+    display: grid;
+    place-items: center;
+    padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(620px 440px at 86% -10%, #ffffff, transparent 62%),
+      radial-gradient(520px 400px at -10% 30%, rgba(148, 163, 184, .45), transparent 66%),
+      radial-gradient(620px 500px at 50% 116%, rgba(203, 213, 225, .72), transparent 72%),
+      linear-gradient(160deg, #eef1f4, #dfe4ea 55%, #d6dbe2);
+    background-attachment: fixed;
+  }
+  .card {
+    width: min(420px, 100%);
+    background: rgba(255, 255, 255, .45);
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 26px;
+    padding: 38px 24px 24px;
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: 0 28px 70px rgba(15, 23, 42, .18), inset 0 1px 0 rgba(255, 255, 255, .9);
+    text-align: center;
+  }
+  .logo {
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 16px;
+    filter: drop-shadow(0 12px 26px rgba(51, 65, 85, .28));
+  }
+  h1 { font-size: 1.55rem; margin: 0 0 4px; letter-spacing: -.3px; }
+  .sub { color: #5f6b7d; font-size: .87rem; margin: 0 0 26px; }
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #475569, #1e293b);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    font-size: 1.02rem;
+    box-shadow: 0 12px 28px rgba(30, 41, 59, .3), inset 0 1px 0 rgba(255, 255, 255, .2);
+  }
+  .footer {
+    margin-top: 22px;
+    color: #8a94a3;
+    font-size: .72rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .dotsep { width: 4px; height: 4px; border-radius: 50%; background: #aab4c0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo" aria-hidden="true">
+      <img src="/assets/icons/icon-192.png" width="82" height="82" alt="">
+    </div>
+    <h1>حرفي</h1>
+    <p class="sub">الحرفي اللي قريب منك</p>
+
+    <button class="btn" type="button">دخل للتطبيق</button>
+
+    <div class="footer">
+      <span>v1.6.46</span>
+      <span class="dotsep"></span>
+      <span>تطبيق الهاتف</span>
+    </div>
+  </div>
+</body>
+</html>

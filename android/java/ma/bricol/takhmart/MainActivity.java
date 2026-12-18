@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl("file:///android_asset/launcher.html");
+        webView.loadUrl("file:///android_asset/web/index.html");
     }
 
     @Override

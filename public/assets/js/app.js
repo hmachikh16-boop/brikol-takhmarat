@@ -1385,7 +1385,7 @@ function chatBubbleHtml(m) {
     : '';
   const del = m.mine && m.id ? `<button class="chat-del" type="button" data-del-msg="${esc(m.id)}" aria-label="حذف الرسالة">✕</button>` : '';
   const rx = m.reactions ? `<span class="msg-reactions">${reactionChips(m.reactions)}</span>` : '';
-  if (m.type === 'image') {
+  if (m.type === 'image' || (m.image_url && !m.body)) {
     const media = m.image_url
       ? `<img src="${esc(m.image_url)}" alt="" loading="lazy">`
       : '<span class="chat-img-broken">ما وصلاتش الصورة</span>';
