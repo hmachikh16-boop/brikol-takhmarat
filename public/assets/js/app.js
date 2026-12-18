@@ -1589,10 +1589,7 @@ function skeletonPosts(n) {
 
 // إعلان احترافي فالأخبار: منتج من متجر الحرفيين
 function adCardHtml(p) {
-  let imgs = [];
-  try { imgs = typeof p.images === 'string' ? JSON.parse(p.images || '[]') : (p.images || []); } catch { imgs = []; }
-  if (!Array.isArray(imgs)) imgs = [];
-  const pics = [...new Set([p.url, ...imgs].filter(Boolean))].slice(0, 4);
+  const pics = productImageList(p).slice(0, 4);
   const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
   const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
   return `
@@ -1601,7 +1598,11 @@ function adCardHtml(p) {
         <span class="ad-label">إعلان</span>
         <span class="ad-store">متجر الحرفيين</span>
       </header>
-      ${pics.length ? `<div class="ad-image"><div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div></div>` : ''}
+      ${pics.length ? `<div class="ad-image">
+        <div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div>
+        ${pics.length > 1 ? `<div class="ad-dots">${pics.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+        ${pics.length > 1 ? `<span class="ad-count">${pics.length} صور</span>` : ''}
+      </div>` : ''}
       <div class="ad-body">
         <strong>${esc(p.name || 'منتج')}</strong>
         ${p.price ? `<span class="ad-price">${esc(formatPrice(p.price))}</span>` : ''}
@@ -2314,13 +2315,22 @@ function startStoreImageLoop() {
       const imgs = [...slides.children];
       if (imgs.length < 2) return;
       const i = Math.max(0, imgs.findIndex((x) => x.classList.contains('active')));
-      const next = (i + 1) % imgs.length;
+      // نلقاو الصورة الجاية اللي كتحمّل مزيان
+      let next = i;
+      for (let k = 1; k <= imgs.length; k++) {
+        const cand = (i + k) % imgs.length;
+        const im = imgs[cand];
+        if (!im.complete || im.naturalWidth > 0) { next = cand; break; }
+      }
+      if (next === i) return;
       imgs.forEach((x) => x.classList.remove('active'));
       imgs[next].classList.add('active');
-      const card = slides.closest('.product-card');
-      if (card) [...card.querySelectorAll('.product-thumb')].forEach((t, k) => t.classList.toggle('active', k === next));
+      const card = slides.closest('.product-card, .ad-card');
+      if (!card) return;
+      [...card.querySelectorAll('.product-thumb')].forEach((t, k) => t.classList.toggle('active', k === next));
+      [...card.querySelectorAll('.ad-dots i')].forEach((t, k) => t.classList.toggle('on', k === next));
     });
-  }, 3500);
+  }, 2800);
 }
 
 function renderAll() {
@@ -4208,7 +4218,9 @@ function bindEvents() {
       }
       try {
         await cloudRpc('react_message', { p_device: deviceId(), p_id: rx.dataset.msgId, p_reaction: rx.dataset.msgReact });
-      } catch { /* ignore */ }
+      } catch {
+        toast('التفاعلات ما مفعّلاش فالسحابة مازال', 'error', 4000);
+      }
       loadChat(true);
       return;
     }

@@ -4449,6 +4449,44 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   margin-top: 2px;
 }
 
+.ad-dots {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+
+.ad-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.25);
+  transition: background 0.2s ease, width 0.2s ease;
+}
+
+.ad-dots i.on {
+  width: 14px;
+  border-radius: 999px;
+  background: #FF7A00;
+}
+
+.ad-count {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(30, 58, 95, 0.65);
+  color: #FFFFFF;
+  font-size: 0.58rem;
+  font-weight: 800;
+}
+
 .messages-search {
   position: relative;
   margin-bottom: 10px;
