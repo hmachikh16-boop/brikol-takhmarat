@@ -593,6 +593,11 @@ async function refreshArtisans(btn) {
   }
 }
 
+// هزة خفيفة فالهاتف
+function haptic(ms = 6) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* ignore */ }
+}
+
 function toast(message, type = 'success', ms = 3400) {
   const wrap = $('#toast-wrap');
   const el = document.createElement('div');
@@ -637,6 +642,43 @@ function privacyTextHtml() {
 
 function privacyOk() {
   try { return localStorage.getItem(PRIVACY_KEY) !== null; } catch { return true; }
+}
+
+// الترحيب أول تشغيل
+const ONBOARD_KEY = 'bricol_onboarded';
+const ONBOARD = [
+  { art: '🔎', title: 'مرحبا بيك فحرفي', text: 'حوس على الحرفي اللي قريب منك، وشوف سمعتو وكفاءتو قبل ما تعيّط.' },
+  { art: '📩', title: 'اطلب خدمة', text: 'عمّر طلبك، ونقترحو ليك حرفيين من بلديتك، وتواصل معاهم مباشرة.' },
+  { art: '💬', title: 'تابع وتواصل', text: 'تابع الحرفيين فالأخبار، صادق أصحابك فالدردشة، وشارك أعمالك.' },
+];
+let onboardStep = 0;
+
+function renderOnboarding() {
+  const s = ONBOARD[onboardStep];
+  if (!s) return;
+  const art = $('#onboard-art');
+  const title = $('#onboard-title');
+  const text = $('#onboard-text');
+  const dots = $('#onboard-dots');
+  const next = $('#onboard-next');
+  if (art) art.textContent = s.art;
+  if (title) title.textContent = s.title;
+  if (text) text.textContent = s.text;
+  if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i === onboardStep));
+  if (next) next.textContent = onboardStep === ONBOARD.length - 1 ? 'يلا نبداو' : 'التالي';
+}
+
+function showOnboarding() {
+  onboardStep = 0;
+  renderOnboarding();
+  openModal('onboard-modal');
+}
+
+function finishOnboarding() {
+  try { localStorage.setItem(ONBOARD_KEY, '1'); } catch { /* ignore */ }
+  closeModal($('#onboard-modal'));
+  if (!privacyOk()) showPrivacy(true);
+  else if (!userName()) openNamePrompt();
 }
 
 function showPrivacy(force) {
@@ -2506,6 +2548,7 @@ function openProductView(id) {
   const pics = productImageList(p);
   const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
   const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
+  const related = (state.products || []).filter((x) => x.id !== p.id && Number(x.active) !== 0 && !x.sold).slice(0, 3);
   const body = $('#product-view-body');
   if (!body) return;
   body.innerHTML = `
@@ -2524,7 +2567,8 @@ function openProductView(id) {
     <div class="product-actions">
       <a class="btn-call" href="${esc(telHref(phone))}">عيّط</a>
       <a class="btn-wa" href="${esc(waHref(phone))}" target="_blank" rel="noopener">واتساب</a>
-    </div>`;
+    </div>
+    ${related.length ? `<div class="pv-related"><h4>منتجات أخرى</h4><div class="pv-related-row">${related.map((x) => `<button type="button" class="pv-mini" data-view-product="${esc(x.id)}">${x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : ''}<span>${esc(x.name)}</span></button>`).join('')}</div></div>` : ''}`;
   openModal('product-view-modal');
 }
 
@@ -4494,6 +4538,20 @@ function bindEvents() {
     }
   });
 
+  $('#onboard-next')?.addEventListener('click', () => {
+    if (onboardStep < ONBOARD.length - 1) {
+      onboardStep++;
+      renderOnboarding();
+    } else {
+      finishOnboarding();
+    }
+  });
+  $('#onboard-skip')?.addEventListener('click', finishOnboarding);
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('#product-view-body [data-view-product]');
+    if (item) openProductView(item.dataset.viewProduct);
+  });
+
   // الرسائل من الهيدر
   $('#header-chat-btn')?.addEventListener('click', () => {
     // إلا كان راسل الحرفي مثبّت: نفتحوه مباشرة
@@ -4563,7 +4621,11 @@ function bindEvents() {
   window.addEventListener('online', updateOnlineState);
   window.addEventListener('offline', updateOnlineState);
   window.addEventListener('resize', scheduleFit);
-  window.addEventListener('orientationchange', scheduleFit);  $('#messages-list')?.addEventListener('click', (e) => {
+  window.addEventListener('orientationchange', scheduleFit);
+  // هزة خفيفة عند الأزرار
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.btn, .bottom-nav button, .pcta, .head-circle, .post-act, .hrc-btn, .product-fav')) haptic(6);
+  }, { passive: true });  $('#messages-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
     if (!row) return;
     // إلا كان راسل الحرفي مثبّت: نفتحوه مباشرة على المحادثة
@@ -5167,8 +5229,30 @@ function resetHomeFit() {
 }
 
 function fitHomeZoom() {
-  // التأقلم كيتم بالتصميم المتجاوب (CSS). ما كنفرضوش تصغير حيت كيضيّق العرض.
+  const main = document.querySelector('main');
+  if (!main) return;
   resetHomeFit();
+  if (!isMobile() || state.screen !== 'home') return;
+  const content = main.scrollHeight;
+  if (!content) return;
+  let z = Math.min(1, 1 - (document.documentElement.scrollHeight - window.innerHeight) / content);
+  if (z >= 0.999) return;
+  // نصغرو غير شوية (حتى 10%) باش العرض يبقى شبه كامل
+  if (z < 0.9) return;
+  const apply = (zz) => {
+    main.style.transformOrigin = 'top center';
+    main.style.transform = 'scale(' + Math.round(zz * 1000) / 1000 + ')';
+    main.style.height = Math.ceil(content * zz) + 'px';
+  };
+  apply(z);
+  for (let i = 0; i < 3; i++) {
+    const overflow = document.documentElement.scrollHeight - window.innerHeight;
+    if (overflow <= 0) break;
+    z = Math.max(0.9, z - overflow / content);
+    apply(z);
+  }
+  // إلا ما قدرناش ندخلو بلا ما نشوهو، نرجعو للعرض الكامل
+  if (document.documentElement.scrollHeight > window.innerHeight + 1) resetHomeFit();
 }
 
 function scheduleFit() {
@@ -5185,7 +5269,10 @@ async function init() {
   renderPending();
   // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
   restoreApplication().finally(() => {
-    if (!privacyOk()) showPrivacy(true);
+    let seen = false;
+    try { seen = localStorage.getItem(ONBOARD_KEY) === '1'; } catch { seen = true; }
+    if (!seen) showOnboarding();
+    else if (!privacyOk()) showPrivacy(true);
     else if (!userName()) openNamePrompt();
     refreshHeaderCounts();
   });

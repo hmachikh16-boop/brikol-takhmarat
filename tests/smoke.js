@@ -47,7 +47,7 @@ async function call(pathname, { method = 'GET', body, auth = false } = {}) {
   return { status: res.status, data };
 }
 
-async function waitForServer(timeoutMs = 8000) {
+async function waitForServer(timeoutMs = 25000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {

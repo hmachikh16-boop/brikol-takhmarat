@@ -899,6 +899,21 @@
     </div>
   </div>
 
+  <!-- نافذة الترحيب (أول تشغيل) -->
+  <div class="modal" id="onboard-modal" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card onboard-card">
+      <div class="onboard-art" id="onboard-art" aria-hidden="true">🔎</div>
+      <h3 id="onboard-title">مرحبا بيك فحرفي</h3>
+      <p id="onboard-text">حوس على الحرفي اللي قريب منك.</p>
+      <div class="onboard-dots" id="onboard-dots"><i class="on"></i><i></i><i></i></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="onboard-next">التالي</button>
+        <button class="btn btn-ghost" type="button" id="onboard-skip">تخطى</button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة الخصوصية -->
   <div class="modal" id="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
     <div class="modal-backdrop" data-close></div>

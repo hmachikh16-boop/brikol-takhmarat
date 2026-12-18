@@ -5065,6 +5065,118 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   font-weight: 700;
 }
 
+/* الترحيب أول تشغيل */
+.onboard-card {
+  text-align: center;
+  max-width: 400px;
+}
+
+.onboard-art {
+  width: 84px;
+  height: 84px;
+  margin: 6px auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: #FFF1E5;
+  font-size: 2.2rem;
+  animation: splash-pop 0.5s ease both;
+}
+
+.onboard-card h3 {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #1E3A5F;
+}
+
+.onboard-card p {
+  font-size: 0.82rem;
+  color: #7A7A7A;
+  line-height: 1.7;
+  margin-top: 6px;
+}
+
+.onboard-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 16px 0;
+}
+
+.onboard-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E0E5EC;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.onboard-dots i.on {
+  width: 18px;
+  border-radius: 999px;
+  background: #FF7A00;
+}
+
+/* منتجات مشابهة */
+.pv-related {
+  margin-top: 14px;
+  border-top: 1px solid #F2F4F7;
+  padding-top: 10px;
+}
+
+.pv-related h4 {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #1E3A5F;
+  margin-bottom: 8px;
+}
+
+.pv-related-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pv-mini {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E8ECF2;
+  text-align: start;
+}
+
+.pv-mini img {
+  width: 100%;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+}
+
+.pv-mini span {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #1E3A5F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* أنيميشن المفضلة */
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+.product-fav.on {
+  animation: heart-pop 0.3s ease;
+}
+
 /* قائمة المنشور */
 .post-head {
   position: relative;
