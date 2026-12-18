@@ -1408,27 +1408,23 @@ function showMsgReactions(bubble) {
 }
 
 function chatBubbleHtml(m) {
-  const time = `<small>${chatTime(m.created_at)}</small>`;
-  const ticks = m.mine
-    ? `<span class="chat-ticks ${m.read_at ? 'read' : ''}" title="${m.read_at ? 'تمت المشاهدة' : 'تم الإرسال'}">${m.read_at ? '✓✓' : '✓'}</span>`
-    : '';
-  const del = m.mine && m.id ? `<button class="chat-del" type="button" data-del-msg="${esc(m.id)}" aria-label="حذف الرسالة">✕</button>` : '';
+  const meta = `<span class="chat-meta">${chatTime(m.created_at)}${m.mine ? `<span class="chat-ticks ${m.read_at ? 'read' : ''}" title="${m.read_at ? 'تمت المشاهدة' : 'تم الإرسال'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}${m.mine && m.id ? `<button class="chat-del" type="button" data-del-msg="${esc(m.id)}" aria-label="حذف الرسالة">✕</button>` : ''}</span>`;
   const rx = m.reactions ? `<span class="msg-reactions">${reactionChips(m.reactions)}</span>` : '';
   if (m.type === 'image' || (m.image_url && !m.body)) {
     const media = m.image_url
       ? `<img src="${esc(m.image_url)}" alt="" loading="lazy">`
       : '<span class="chat-img-broken">ما وصلاتش الصورة</span>';
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img" data-msg="${esc(m.id || '')}">${media}${time}${ticks}${del}${rx}</div>`;
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img" data-msg="${esc(m.id || '')}">${media}${meta}${rx}</div>`;
   }
   if (m.type === 'post' && m.post_id) {
     return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-msg="${esc(m.id || '')}" data-open-post="${esc(m.post_id)}" role="button" tabindex="0">
       <span class="cp-head">📰 ${esc(m.post_author || 'حرفي')}</span>
       ${m.post_image ? `<img src="${esc(m.post_image)}" alt="" loading="lazy">` : ''}
       ${m.post_body ? `<p>${esc(String(m.post_body).slice(0, 120))}</p>` : ''}
-      ${time}${ticks}${del}${rx}
+      ${meta}${rx}
     </div>`;
   }
-  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}" data-msg="${esc(m.id || '')}">${m.body ? `<p>${esc(m.body)}</p>` : '<p class="chat-empty-msg">📎 مرفق قديم ما بانش</p>'}${time}${ticks}${del}${rx}</div>`;
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}" data-msg="${esc(m.id || '')}">${m.body ? `<p>${esc(m.body)}</p>` : '<p class="chat-empty-msg">📎 مرفق قديم ما بانش</p>'}${meta}${rx}</div>`;
 }
 
 async function loadChat(scroll) {
