@@ -3869,10 +3869,26 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 
 .chat-bubble.chat-img img {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  min-height: 110px;
   max-height: 260px;
-  border-radius: 11px;
   object-fit: cover;
+  border-radius: 11px;
+  background: #E8ECF2;
+}
+
+.chat-img-broken {
+  display: grid;
+  place-items: center;
+  min-width: 160px;
+  height: 110px;
+  border-radius: 11px;
+  background: #E8ECF2;
+  color: #7A7A7A;
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .chat-bubble.chat-img small {
@@ -5654,4 +5670,124 @@ button.ps-tile:active {
   background: linear-gradient(90deg, #EEF1F5 25%, #F8FAFC 50%, #EEF1F5 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* ============================================================
+   شاشة البداية والحركة
+   ============================================================ */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: radial-gradient(600px 400px at 50% 32%, #FFFFFF, #F2F4F7 72%);
+  transition: opacity 0.55s ease, visibility 0.55s;
+}
+
+.splash.hide {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.splash-logo {
+  width: 90px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  border-radius: 27px;
+  background: #FFFFFF;
+  box-shadow: 0 18px 40px rgba(30, 58, 95, 0.16);
+  animation: splash-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.splash-logo img {
+  width: 58px;
+  height: 58px;
+}
+
+.splash-name {
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #1E3A5F;
+  animation: splash-up 0.55s 0.12s ease both;
+}
+
+.splash-sub {
+  font-size: 0.78rem;
+  color: #7A7A7A;
+  font-weight: 700;
+  animation: splash-up 0.55s 0.22s ease both;
+}
+
+.splash-bar {
+  width: 120px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 99px;
+  background: #E8ECF2;
+  overflow: hidden;
+}
+
+.splash-bar span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #FF7A00, #FFB067);
+  animation: splash-load 1s ease-in-out infinite;
+}
+
+@keyframes splash-pop {
+  from { opacity: 0; transform: scale(0.7) rotate(-8deg); }
+}
+
+@keyframes splash-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes splash-load {
+  0% { transform: translateX(-130%); }
+  100% { transform: translateX(330%); }
+}
+
+/* انتقال ناعم بين الشاشات */
+@media (max-width: 760px) {
+  [data-screen].screen-active {
+    animation: screen-in 0.28s ease;
+  }
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* سلاسة عامة */
+.btn,
+.pcta,
+.chip,
+.head-circle,
+.bottom-nav button,
+.post-act,
+.fr-btn,
+.suggest-add,
+.follow-btn,
+.fav-btn {
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, transform 0.12s ease;
+}
+
+.btn:active,
+.pcta:active,
+.chip:active,
+.head-circle:active,
+.post-act:active,
+.fr-btn:active,
+.suggest-add:active,
+.follow-btn:active,
+.fav-btn:active {
+  transform: scale(0.96);
 }

@@ -1106,12 +1106,11 @@ async function refreshNotifDot() {
 
 // تنبيه إلا السحابة مازال ما فيها الدوال الجديدة
 async function checkCloudSchema() {
-  if (!CLOUD || !CLOUD.url || !CLOUD.key) return;
   try {
     if (sessionStorage.getItem('bricol_schema_warned') === 'off') return;
   } catch { /* ignore */ }
   try {
-    await cloudRpc('friend_online', { p_ref: '__check__' });
+    await cloudRpc('react_message', { p_device: '__check__', p_id: '00000000-0000-4000-8000-000000000000', p_reaction: 'like' });
   } catch (err) {
     if (/ 404\b/.test(String(err.message))) $('#schema-banner')?.classList.remove('hidden');
   }
@@ -1386,8 +1385,11 @@ function chatBubbleHtml(m) {
     : '';
   const del = m.mine && m.id ? `<button class="chat-del" type="button" data-del-msg="${esc(m.id)}" aria-label="حذف الرسالة">✕</button>` : '';
   const rx = m.reactions ? `<span class="msg-reactions">${reactionChips(m.reactions)}</span>` : '';
-  if (m.type === 'image' && m.image_url) {
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img" data-msg="${esc(m.id || '')}"><img src="${esc(m.image_url)}" alt="" loading="lazy">${time}${ticks}${del}${rx}</div>`;
+  if (m.type === 'image') {
+    const media = m.image_url
+      ? `<img src="${esc(m.image_url)}" alt="" loading="lazy">`
+      : '<span class="chat-img-broken">ما وصلاتش الصورة</span>';
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img" data-msg="${esc(m.id || '')}">${media}${time}${ticks}${del}${rx}</div>`;
   }
   if (m.type === 'post' && m.post_id) {
     return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-msg="${esc(m.id || '')}" data-open-post="${esc(m.post_id)}" role="button" tabindex="0">
@@ -4199,6 +4201,15 @@ function bindEvents() {
     if (e.target.closest('.chat-bubble')) e.preventDefault();
   });
 
+  $('#chat-body')?.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.closest('.chat-img')) return;
+    const span = document.createElement('span');
+    span.className = 'chat-img-broken';
+    span.textContent = 'ما قدرناش نبانو الصورة';
+    img.replaceWith(span);
+  }, true);
+
   $('#chat-body')?.addEventListener('click', async (e) => {
     const rx = e.target.closest('[data-msg-react]');
     if (rx) {
@@ -4566,6 +4577,14 @@ function renderSkeletons() {
     </div>`).join('');
 }
 
+// ميلاد التطبيق: نخفيو شاشة البداية ملي يوجّد
+function hideSplash() {
+  const splash = $('#splash');
+  if (!splash || splash.classList.contains('hide')) return;
+  splash.classList.add('hide');
+  setTimeout(() => splash.remove(), 650);
+}
+
 async function init() {
   $('#year').textContent = new Date().getFullYear();
   renderSkeletons();
@@ -4630,6 +4649,9 @@ async function init() {
     loadNews();
   }
 
+  // سالا التحميل: نخفيو شاشة البداية
+  hideSplash();
+
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => { /* ignore */ });
@@ -4638,3 +4660,6 @@ async function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// أمان: شاشة البداية ما كتبقاش أكثر من 2.6 ثانية
+setTimeout(hideSplash, 2600);
