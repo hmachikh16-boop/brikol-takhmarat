@@ -30,10 +30,13 @@
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #FF7A00, #FF9A3D);
-  color: #FFFFFF;
-  box-shadow: 0 6px 14px rgba(255, 122, 0, 0.28);
+}
+
+.ms-logo img {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: block;
 }
 
 .ms-brand {

@@ -4102,11 +4102,15 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 .ms-promo-logo {
   width: 64px;
   height: 64px;
-  border-radius: 20px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #FF7A00, #FF9A3D);
-  color: #FFFFFF;
+}
+
+.ms-promo-logo img {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: block;
   box-shadow: 0 12px 26px rgba(255, 122, 0, 0.3);
 }
 

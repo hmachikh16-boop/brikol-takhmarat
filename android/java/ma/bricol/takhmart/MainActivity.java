@@ -107,11 +107,13 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    private void openExternally(Uri uri) {
+    private boolean openExternally(Uri uri) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            return true;
         } catch (Exception e) {
             Toast.makeText(this, "ما لقيناش تطبيق يفتح هاد الرابط", Toast.LENGTH_SHORT).show();
+            return false;
         }
     }
 
@@ -212,8 +214,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void openUrl(String url) {
-            openExternally(Uri.parse(url));
+        public boolean openUrl(String url) {
+            return openExternally(Uri.parse(url));
         }
 
         /** كيحل التطبيق المضمّن فالـ APK. */

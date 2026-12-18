@@ -279,5 +279,12 @@ document.addEventListener('DOMContentLoaded', () => {
   bind();
   loadList();
   checkUpdate();
+  // دعوة من تطبيق حرفي: rassil://chat?ref=...&name=...
+  const params = new URLSearchParams(location.search);
+  const ref = params.get('ref');
+  if (ref) {
+    const name = params.get('name') || 'صديق';
+    setTimeout(() => openChat({ dataset: { chat: ref, name, avatar: '', specialty: '', online: '' } }), 300);
+  }
   setInterval(() => { if (!document.hidden && !chat) loadList(); }, 20000);
 });

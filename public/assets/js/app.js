@@ -4409,6 +4409,18 @@ function bindEvents() {
   window.addEventListener('offline', updateOnlineState);  $('#messages-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
     if (!row) return;
+    // إلا كان راسل الحرفي مثبّت: نفتحوه مباشرة على المحادثة
+    const bridge = window.AndroidBridge;
+    if (bridge && bridge.openUrl) {
+      let opened = false;
+      try {
+        opened = bridge.openUrl('rassil://chat?ref=' + encodeURIComponent(row.dataset.chat || '') + '&name=' + encodeURIComponent(row.dataset.name || ''));
+      } catch { opened = false; }
+      if (opened) {
+        closeModal($('#messages-modal'));
+        return;
+      }
+    }
     closeModal($('#messages-modal'));
     openChat(row);
   });

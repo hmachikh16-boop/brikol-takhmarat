@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl("file:///android_asset/web/messenger.html");
+        webView.loadUrl(startUrl());
     }
 
     @Override
@@ -176,6 +176,23 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "ما لقيناش مثبّت التطبيقات", Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** الرابط اللي كيتحل: messenger.html مع بارامترات الدعوة (rassil://chat?ref=...) */
+    private String startUrl() {
+        String query = "";
+        Intent intent = getIntent();
+        if (intent != null && intent.getData() != null && intent.getData().getQuery() != null) {
+            query = "?" + intent.getData().getQuery();
+        }
+        return "file:///android_asset/web/messenger.html" + query;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (webView != null) webView.loadUrl(startUrl());
     }
 
     @Override
