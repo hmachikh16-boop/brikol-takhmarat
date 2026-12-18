@@ -136,19 +136,42 @@ function renderList() {
     : '<p class="friends-note">ما كاين حتى محادثة بعد. زيد صديق من تطبيق حرفي.</p>';
 }
 
+const MSG_REACTIONS = { love: '❤️', like: '👍', haha: '😂', wow: '😮', sad: '😢' };
+
+function reactionChips(text) {
+  return String(text || '').split(',').filter(Boolean).map((part) => {
+    const [r, c] = part.split(':');
+    return `<i>${MSG_REACTIONS[r] || '❤️'}${Number(c) > 1 ? ' ' + c : ''}</i>`;
+  }).join('');
+}
+
+// شريط التفاعلات على رسالة
+function showReactions(bubble) {
+  document.querySelectorAll('.msg-react-bar').forEach((b) => b.remove());
+  const id = bubble.dataset.msg;
+  if (!id) return;
+  const bar = document.createElement('span');
+  bar.className = 'msg-react-bar';
+  bar.innerHTML = Object.entries(MSG_REACTIONS).map(([k, emoji]) => `<button type="button" data-react="${k}" data-react-id="${id}">${emoji}</button>`).join('');
+  bubble.appendChild(bar);
+  setTimeout(() => bar.remove(), 6000);
+}
+
 function bubble(m) {
   const meta = `<span class="chat-meta">${chatTime(m.created_at)}${m.mine ? `<span class="chat-ticks ${m.read_at ? 'read' : ''}" title="${m.read_at ? 'تمت المشاهدة' : 'تم الإرسال'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}</span>`;
+  const rx = m.reactions ? `<span class="msg-reactions">${reactionChips(m.reactions)}</span>` : '';
+  const mid = esc(m.id || '');
   if (m.type === 'image' || (m.image_url && !m.body)) {
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img">${m.image_url ? `<img src="${esc(m.image_url)}" alt="" loading="lazy">` : '<span class="chat-img-broken">ما وصلاتش الصورة</span>'}${meta}</div>`;
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img" data-msg="${mid}">${m.image_url ? `<img src="${esc(m.image_url)}" alt="" loading="lazy">` : '<span class="chat-img-broken">ما وصلاتش الصورة</span>'}${meta}${rx}</div>`;
   }
   if (m.type === 'post' && m.post_id) {
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post">
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-msg="${mid}">
       <span class="cp-head">📰 ${esc(m.post_author || 'حرفي')}</span>
       ${m.post_image ? `<img src="${esc(m.post_image)}" alt="" loading="lazy">` : ''}
       ${m.post_body ? `<p>${esc(String(m.post_body).slice(0, 120))}</p>` : ''}
-      ${meta}</div>`;
+      ${meta}${rx}</div>`;
   }
-  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}">${m.body ? `<p>${esc(m.body)}</p>` : '<p class="chat-empty-msg">📎 مرفق قديم ما بانش</p>'}${meta}</div>`;
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}" data-msg="${mid}">${m.body ? `<p>${esc(m.body)}</p>` : '<p class="chat-empty-msg">📎 مرفق قديم ما بانش</p>'}${meta}${rx}</div>`;
 }
 
 async function loadChat(scroll) {
@@ -274,11 +297,38 @@ function bind() {
     img.replaceWith(span);
   }, true);
 
-  // الصورة كاملة ملي نضغطو عليها
-  $('#ms-chat-body')?.addEventListener('click', (e) => {
+  // الصورة كاملة ولا تفاعل على الرسالة
+  $('#ms-chat-body')?.addEventListener('click', async (e) => {
+    const react = e.target.closest('[data-react-id]');
+    if (react) {
+      e.stopPropagation();
+      document.querySelectorAll('.msg-react-bar').forEach((b) => b.remove());
+      try {
+        await cloudRpc('react_message', { p_device: deviceId(), p_id: react.dataset.reactId, p_reaction: react.dataset.react });
+      } catch { toast('ما قدرناش نتفاعلو', 'error'); }
+      loadChat(true);
+      return;
+    }
     const img = e.target.closest('.chat-img img');
     if (img) openLightbox(img.src);
   });
+
+  // ضغطة طويلة على الرسالة = تفاعلات
+  let pressTimer = null;
+  let pressStart = null;
+  const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; pressStart = null; };
+  $('#ms-chat-body')?.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.chat-bubble');
+    if (!b || e.target.closest('button')) return;
+    cancelPress();
+    pressStart = { x: e.clientX, y: e.clientY };
+    pressTimer = setTimeout(() => { pressTimer = null; showReactions(b); }, 450);
+  });
+  $('#ms-chat-body')?.addEventListener('pointermove', (e) => {
+    if (!pressStart) return;
+    if (Math.abs(e.clientX - pressStart.x) > 10 || Math.abs(e.clientY - pressStart.y) > 10) cancelPress();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('#ms-chat-body')?.addEventListener(ev, cancelPress));
 
   $('#ms-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
