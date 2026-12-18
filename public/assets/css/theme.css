@@ -3867,6 +3867,23 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   -webkit-touch-callout: none;
 }
 
+/* فواصل الأيام فالدردشة */
+.chat-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+
+.chat-day span {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(30, 58, 95, 0.08);
+  color: #7A7A7A;
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
 @keyframes bubble-in {
   from { opacity: 0; transform: translateY(4px); }
 }
@@ -4658,6 +4675,45 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   font-weight: 800;
 }
 
+/* دوران الإعلانات */
+.ad-card {
+  touch-action: pan-y;
+}
+
+.ad-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  will-change: transform, opacity;
+}
+
+.ad-content.ad-out {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+
+.ad-pager {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+.ad-pager i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #E0E5EC;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.ad-pager i.on {
+  width: 14px;
+  border-radius: 999px;
+  background: #FF7A00;
+}
+
 .messages-search {
   position: relative;
   margin-bottom: 10px;
@@ -5049,6 +5105,59 @@ body.dark .splash {
 
 body.dark .splash-name {
   color: #E6EDF5;
+}
+
+/* ============================================================
+   الدردشة: تحسين بصري بحال ماسنجر
+   ============================================================ */
+.chat-body {
+  gap: 6px;
+  padding: 16px 14px;
+}
+
+.chat-bubble {
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 18px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.chat-bubble.mine {
+  background: linear-gradient(135deg, #FF7A00, #FF8F2E);
+  box-shadow: 0 4px 12px rgba(255, 122, 0, 0.22);
+  border-end-end-radius: 6px;
+}
+
+.chat-bubble.theirs {
+  box-shadow: 0 1px 2px rgba(30, 58, 95, 0.05);
+  border-end-start-radius: 6px;
+}
+
+.chat-bubble p {
+  font-size: inherit;
+}
+
+.chat-bubble small {
+  opacity: 0.62;
+  font-size: 0.54rem;
+}
+
+.chat-bubble.mine small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-ticks.read {
+  color: #FFFFFF;
+}
+
+.chat-form input {
+  padding: 10px 16px;
+}
+
+.chat-send {
+  width: 40px;
+  height: 40px;
 }
 
 .chat-form {

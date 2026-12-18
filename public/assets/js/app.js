@@ -1443,7 +1443,18 @@ async function loadChat(scroll) {
     const list = (Array.isArray(rows) ? rows : []).slice().reverse();
     if (!body) return;
     const html = list.length
-      ? list.map((m) => chatBubbleHtml(m)).join('')
+      ? (() => {
+          let lastDay = '';
+          return list.map((m) => {
+            const day = dayLabel(m.created_at);
+            let sep = '';
+            if (day && day !== lastDay) {
+              sep = `<div class="chat-day"><span>${esc(day)}</span></div>`;
+              lastDay = day;
+            }
+            return sep + chatBubbleHtml(m);
+          }).join('');
+        })()
       : '<div class="chat-empty"><span>💬</span><p>ما كاين حتى رسالة. بدا الدردشة</p></div>';
     // ما نعاودوش نرسم إلا تبدل شي حاجة (بلا وميض)
     if (body.innerHTML === html) return;
@@ -1560,7 +1571,7 @@ const ICO_TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 const REACTIONS = { love: '❤️', like: '👍', fire: '🔥' };
 const REACTION_LABELS = { love: 'إعجاب', like: 'مزيان', fire: 'نار' };
 
-const newsState = { before: null, loading: false, done: false, sort: 'new', q: '', firstId: null, count: 0, lastDay: '' };
+const newsState = { before: null, loading: false, done: false, sort: 'new', q: '', firstId: null, count: 0, lastDay: '', adSlot: 0 };
 let composeFiles = [];
 let newsLiveTimer = null;
 
@@ -1696,40 +1707,115 @@ function skeletonPosts(n) {
     </div>`).join('');
 }
 
-// إعلان احترافي فالأخبار: منتج من متجر الحرفيين
-function adCardHtml(p) {
+// إعلان احترافي فالأخبار: منتجات المتجر كتدور بيناتها
+function adProducts() {
+  return (state.products || []).filter((x) => x && x.id && Number(x.active) !== 0 && !x.sold);
+}
+
+function adContentHtml(p) {
   const pics = productImageList(p).slice(0, 4);
   const seller = (state.artisans || []).find((a) => a.id === p.seller_id);
   const phone = p.phone || (seller && seller.phone) || STORE_CONTACT;
   return `
-    <article class="post-card ad-card">
-      <header class="ad-head">
-        <span class="ad-label">إعلان</span>
-        <span class="ad-store">متجر الحرفيين</span>
-      </header>
-      ${pics.length ? `<div class="ad-image">
-        <div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div>
-        ${pics.length > 1 ? `<div class="ad-dots">${pics.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-        ${pics.length > 1 ? `<span class="ad-count">${pics.length} صور</span>` : ''}
-      </div>` : ''}
-      <div class="ad-body">
-        <strong>${esc(p.name || 'منتج')}</strong>
-        ${p.price ? `<span class="ad-price">${esc(formatPrice(p.price))}</span>` : ''}
-        ${p.description ? `<p>${esc(String(p.description).slice(0, 90))}</p>` : ''}
-        ${seller ? `<small>من ${esc(seller.name)}</small>` : ''}
-      </div>
-      <div class="product-actions ad-actions">
-        <a class="btn-call" href="${esc(telHref(phone))}">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
-          عيّط
-        </a>
-        <a class="btn-wa" href="${esc(waHref(phone))}" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
-          واتساب
-        </a>
-      </div>
-      <button class="ad-cta" type="button" data-ad-product="${esc(p.id)}">شوف فالمتجر</button>
+    <header class="ad-head">
+      <span class="ad-label">إعلان</span>
+      <span class="ad-store">متجر الحرفيين</span>
+    </header>
+    ${pics.length ? `<div class="ad-image">
+      <div class="fade-slides">${pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i === 0 ? 'active' : ''}" loading="lazy">`).join('')}</div>
+      ${pics.length > 1 ? `<div class="ad-dots">${pics.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      ${pics.length > 1 ? `<span class="ad-count">${pics.length} صور</span>` : ''}
+    </div>` : ''}
+    <div class="ad-body">
+      <strong>${esc(p.name || 'منتج')}</strong>
+      ${p.price ? `<span class="ad-price">${esc(formatPrice(p.price))}</span>` : ''}
+      ${p.description ? `<p>${esc(String(p.description).slice(0, 90))}</p>` : ''}
+      ${seller ? `<small>من ${esc(seller.name)}</small>` : ''}
+    </div>
+    <div class="product-actions ad-actions">
+      <a class="btn-call" href="${esc(telHref(phone))}">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+        عيّط
+      </a>
+      <a class="btn-wa" href="${esc(waHref(phone))}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.7-.9-2-1-.3-.1-.5-.1-.7.2s-.7 1-.9 1.2c-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Z"/></svg>
+        واتساب
+      </a>
+    </div>
+    <button class="ad-cta" type="button" data-ad-product="${esc(p.id)}">شوف فالمتجر</button>`;
+}
+
+function adCardHtml(index) {
+  const list = adProducts();
+  if (!list.length) return '';
+  const idx = index % list.length;
+  return `
+    <article class="post-card ad-card" data-ad-card data-ad-index="${idx}">
+      <div class="ad-content">${adContentHtml(list[idx])}</div>
+      ${list.length > 1 ? `<div class="ad-pager">${list.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     </article>`;
+}
+
+function showAdProduct(card, idx) {
+  const list = adProducts();
+  if (!list.length) return;
+  const content = card.querySelector('.ad-content');
+  if (!content) return;
+  card.dataset.adIndex = idx;
+  content.classList.add('ad-out');
+  setTimeout(() => {
+    content.innerHTML = adContentHtml(list[idx % list.length]);
+    content.classList.remove('ad-out');
+    card.querySelectorAll('.ad-pager i').forEach((d, i) => d.classList.toggle('on', i === idx % list.length));
+  }, 220);
+}
+
+// دوران الإعلانات بين المنتجات
+let adRotateTimer = null;
+function startAdRotation() {
+  if (adRotateTimer) return;
+  adRotateTimer = setInterval(() => {
+    if (document.hidden) return;
+    const list = adProducts();
+    if (list.length < 2) return;
+    document.querySelectorAll('[data-ad-card]').forEach((card) => {
+      showAdProduct(card, (Number(card.dataset.adIndex) + 1) % list.length);
+    });
+  }, 5000);
+}
+
+// سحب الإعلان يمين/يسار
+function bindAdSwipe() {
+  document.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('[data-ad-card]');
+    if (!card || e.target.closest('a,button')) return;
+    card._swipe = { x: e.clientX, dx: 0, content: card.querySelector('.ad-content') };
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest('[data-ad-card]');
+    const sw = card && card._swipe;
+    if (!sw || !sw.content) return;
+    sw.dx = e.clientX - sw.x;
+    sw.content.style.transition = 'none';
+    sw.content.style.transform = `translateX(${Math.max(-90, Math.min(90, sw.dx))}px)`;
+  }, { passive: true });
+  const end = (e) => {
+    const card = e.target.closest && e.target.closest('[data-ad-card]');
+    const sw = card && card._swipe;
+    if (!sw) return;
+    card._swipe = null;
+    if (sw.content) {
+      sw.content.style.transition = '';
+      sw.content.style.transform = '';
+    }
+    if (Math.abs(sw.dx) > 50) {
+      const list = adProducts();
+      const idx = ((Number(card.dataset.adIndex) + (sw.dx < 0 ? 1 : -1)) % list.length + list.length) % list.length;
+      showAdProduct(card, idx);
+    }
+  };
+  document.addEventListener('pointerup', end, { passive: true });
+  document.addEventListener('pointercancel', end, { passive: true });
 }
 
 function postCardHtml(p, myId) {  const id = esc(p.id);
@@ -1806,6 +1892,7 @@ async function loadNews(reset = true) {
     newsState.count = 0;
     newsState.firstId = null;
     newsState.lastDay = '';
+    newsState.adSlot = 0;
     box.innerHTML = skeletonPosts(3);
     $('#news-empty')?.classList.add('hidden');
     $('#news-new-pill')?.classList.add('hidden');
@@ -1832,7 +1919,7 @@ async function loadNews(reset = true) {
     } else {
       const app = myApplication();
       const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
-      const ads = (state.products || []).filter((x) => x && x.id && Number(x.active) !== 0 && !x.sold);
+      const adsCount = adProducts().length;
       const hidden = hiddenPostIds();
       const shown = list.filter((p) => !hidden.includes(p.id));
       let html = '';
@@ -1845,7 +1932,10 @@ async function loadNews(reset = true) {
         }
         html += postCardHtml(p, me && me.id);
         // إعلان كل 3 منشورات
-        if (ads.length && (i + 1) % 3 === 0) html += adCardHtml(ads[(Math.floor((i + 1) / 3) - 1) % ads.length]);
+        if (adsCount && (i + 1) % 3 === 0) {
+          html += adCardHtml(newsState.adSlot || 0);
+          newsState.adSlot = ((newsState.adSlot || 0) + 1) % adsCount;
+        }
       });
       newsState.lastDay = lastDay;
       box.insertAdjacentHTML('beforeend', html);
@@ -2511,7 +2601,7 @@ function startStoreImageLoop() {
       [...card.querySelectorAll('.product-thumb')].forEach((t, k) => t.classList.toggle('active', k === next));
       [...card.querySelectorAll('.ad-dots i')].forEach((t, k) => t.classList.toggle('on', k === next));
     });
-  }, 2800);
+  }, 2200);
 }
 
 function renderAll() {
@@ -4474,6 +4564,8 @@ function bindEvents() {
   });
 
   // الأخبار
+  bindAdSwipe();
+  startAdRotation();
   $('#news-refresh')?.addEventListener('click', () => loadNews(true));
   $('#post-submit')?.addEventListener('click', submitPost);
   $('#post-photo')?.addEventListener('change', (e) => {
