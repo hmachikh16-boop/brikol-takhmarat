@@ -1,0 +1,48 @@
+{
+  "name": "حرفي",
+  "short_name": "حرفي",
+  "description": "منصة الحرفيين والخدمات: بناء، كهرباء، سباكة، صباغة، نجارة، بلاط، تكييف وكل ما تحتاجه الدار.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F2F4F7",
+  "theme_color": "#1E3A5F",
+  "categories": ["services", "business", "lifestyle"],
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الحرفيين",
+      "short_name": "الحرفيين",
+      "url": "/#artisans",
+      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "طلب خدمة",
+      "short_name": "طلب",
+      "url": "/#request",
+      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

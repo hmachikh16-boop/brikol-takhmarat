@@ -1,0 +1,799 @@
+/* ============================================================
+   بريكول تخمارت — لوحة التحكم: الهوية الجديدة
+   أبيض · كحلي (#1E3A5F) · برتقالي (#FF7A00) · رمادي (#7A7A7A)
+   خلفية #F2F4F7 · كروت #FFFFFF
+   ============================================================ */
+
+:root {
+  --bg: #F2F4F7;
+  --glass: #FFFFFF;
+  --glass-2: #FFFFFF;
+  --stroke: #E8ECF2;
+  --stroke-strong: #DCE3EC;
+  --line: #E8ECF2;
+  --text: #1E3A5F;
+  --muted: #7A7A7A;
+  --muted-2: #9AA1A9;
+  --brand: #FF7A00;
+  --brand-2: #1E3A5F;
+  --amber: #FF7A00;
+  --shadow: 0 8px 24px rgba(30, 58, 95, 0.08);
+  --shadow-sm: 0 2px 8px rgba(30, 58, 95, 0.05);
+}
+
+body.admin-body {
+  background: #F2F4F7;
+  color: #1E3A5F;
+}
+
+.aurora {
+  display: none;
+}
+
+::selection {
+  background: rgba(255, 122, 0, 0.22);
+  color: #1E3A5F;
+}
+
+/* ---------------- الأسطح ---------------- */
+
+.glass,
+.glass-dark {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  box-shadow: 0 2px 10px rgba(30, 58, 95, 0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.grad-text {
+  color: #1E3A5F;
+}
+
+/* ---------------- الأزرار ---------------- */
+
+.btn-glow {
+  background: #FF7A00;
+  border-color: #FF7A00;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(255, 122, 0, 0.22);
+}
+
+.btn-glow:hover {
+  background: #F06F00;
+  box-shadow: 0 10px 22px rgba(255, 122, 0, 0.28);
+}
+
+.btn-glass {
+  background: #FFFFFF;
+  border-color: #E8ECF2;
+  color: #1E3A5F;
+}
+
+.btn-glass:hover {
+  background: #F2F4F7;
+  border-color: #DCE3EC;
+}
+
+.btn-danger-solid {
+  background: #D9534F;
+  border-color: #D9534F;
+  box-shadow: 0 4px 12px rgba(217, 83, 79, 0.22);
+}
+
+.btn-danger-solid:hover {
+  background: #C43C38;
+  box-shadow: 0 8px 18px rgba(217, 83, 79, 0.28);
+}
+
+.icon-btn {
+  color: #7A7A7A;
+}
+
+.icon-btn:hover {
+  background: #F2F4F7;
+  color: #1E3A5F;
+  border-color: #E8ECF2;
+}
+
+.icon-btn.star.on,
+.icon-btn.star:hover {
+  color: #FF7A00;
+}
+
+.text-btn {
+  color: #FF7A00;
+  font-weight: 800;
+}
+
+.text-btn:hover {
+  color: #E36A00;
+}
+
+/* ---------------- شاشة الدخول ---------------- */
+
+.login-card h1 {
+  color: #1E3A5F;
+}
+
+.login-sub {
+  color: #7A7A7A;
+}
+
+.login-hint {
+  color: #8A4B00;
+  background: #FFF1E5;
+  border: 1px dashed #FFE2C7;
+}
+
+.login-hint b {
+  color: #FF7A00;
+}
+
+.back-link {
+  color: #7A7A7A;
+}
+
+.back-link:hover {
+  color: #FF7A00;
+}
+
+.input-with-icon .eye {
+  color: #7A7A7A;
+}
+
+.input-with-icon .eye:hover {
+  background: #F2F4F7;
+  color: #1E3A5F;
+}
+
+/* ---------------- الحقول ---------------- */
+
+.glass-field {
+  color: #1E3A5F;
+}
+
+.glass-field > span em {
+  color: #FF7A00;
+}
+
+.glass-field input,
+.glass-field select,
+.glass-field textarea,
+.toolbar input,
+.toolbar select,
+.status-select {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #1E3A5F;
+}
+
+.glass-field input:focus,
+.glass-field select:focus,
+.glass-field textarea:focus,
+.toolbar input:focus,
+.toolbar select:focus,
+.status-select:focus {
+  border-color: #FF7A00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.12);
+  background: #FFFFFF;
+}
+
+.glass-field input::placeholder,
+.glass-field textarea::placeholder,
+.toolbar input::placeholder {
+  color: #9AA1A9;
+}
+
+.glass-field input.invalid,
+.glass-field textarea.invalid,
+.glass-field select.invalid {
+  border-color: rgba(217, 83, 79, 0.7);
+  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.12);
+}
+
+input[type="range"] {
+  accent-color: #FF7A00;
+}
+
+select option {
+  background: #FFFFFF;
+  color: #1E3A5F;
+}
+
+/* ---------------- القائمة الجانبية ---------------- */
+
+.sidebar {
+  background: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(30, 58, 95, 0.05);
+}
+
+.side-brand {
+  border-bottom-color: #E8ECF2;
+}
+
+.brand-mark {
+  filter: none;
+}
+
+.side-brand-text strong {
+  color: #1E3A5F;
+}
+
+.side-brand-text small {
+  color: #7A7A7A;
+}
+
+.side-close {
+  color: #7A7A7A;
+}
+
+.side-close:hover {
+  background: #F2F4F7;
+  color: #1E3A5F;
+}
+
+.nav-section {
+  color: #9AA1A9;
+}
+
+.side-nav button {
+  color: #7A7A7A;
+}
+
+.side-nav button:hover {
+  color: #1E3A5F;
+  background: #F2F4F7;
+}
+
+.side-nav button.active {
+  color: #FF7A00;
+  background: #FFF1E5;
+  border-color: #FFE2C7;
+}
+
+.side-nav button.active svg {
+  color: #FF7A00;
+}
+
+.nav-count {
+  color: #9AA1A9;
+}
+
+.nav-badge {
+  background: #FF7A00;
+  color: #FFFFFF;
+}
+
+.side-link {
+  color: #7A7A7A;
+}
+
+.side-link:hover {
+  background: #F2F4F7;
+  color: #1E3A5F;
+}
+
+.side-link.danger:hover {
+  color: #B42318;
+  background: #FDF0EF;
+}
+
+.side-backdrop {
+  background: rgba(30, 58, 95, 0.35);
+}
+
+/* ---------------- الشريط العلوي ---------------- */
+
+.topbar {
+  background: #FFFFFF;
+}
+
+.topbar-title h1 {
+  color: #1E3A5F;
+}
+
+.topbar-title span,
+.topbar-date {
+  color: #7A7A7A;
+}
+
+.live-dot {
+  background: #FF7A00;
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.15);
+}
+
+.admin-body .avatar.pal-0 {
+  background: linear-gradient(135deg, #1E3A5F, #35597F);
+}
+
+/* ---------------- بطاقات الإحصاء ---------------- */
+
+.stat-card::after {
+  display: none;
+}
+
+.stat-icon {
+  background: #FFF1E5;
+  border: 1px solid #FFE2C7;
+  color: #FF7A00 !important;
+}
+
+.stat-value {
+  color: #1E3A5F;
+}
+
+.stat-label {
+  color: #7A7A7A;
+}
+
+.stat-hint {
+  color: #9AA1A9;
+}
+
+.bar-track {
+  background: #E8ECF2;
+}
+
+.bar-fill {
+  background: linear-gradient(90deg, #1E3A5F, #FF7A00);
+  box-shadow: none;
+}
+
+.bar-label {
+  color: #7A7A7A;
+}
+
+.bar-count {
+  color: #1E3A5F;
+}
+
+/* ---------------- الجداول واللوائح ---------------- */
+
+.panel-head h2,
+.mini-item .mini-title {
+  color: #1E3A5F;
+}
+
+.panel-head p,
+.mini-item .mini-sub {
+  color: #7A7A7A;
+}
+
+.artisan-table th {
+  background: #F2F4F7;
+  color: #7A7A7A;
+}
+
+.artisan-table tbody tr:hover {
+  background: #F8FAFC;
+}
+
+.rep {
+  color: #FF7A00;
+}
+
+.dots i {
+  background: #E0E5EC;
+}
+
+.dots i.on {
+  background: #FF7A00;
+  box-shadow: none;
+}
+
+/* ---------------- شارات الحالة ---------------- */
+
+.st-available {
+  color: #1E3A5F;
+  border-color: #DCE4EE;
+  background: #E9EEF5;
+}
+
+.st-busy {
+  color: #B45600;
+  border-color: #FFE2C7;
+  background: #FFF1E5;
+}
+
+.st-hidden {
+  color: #7A7A7A;
+  border-color: #E8ECF2;
+  background: #F2F4F7;
+}
+
+.rq-new {
+  color: #B45600;
+  border-color: #FFE2C7;
+  background: #FFF1E5;
+}
+
+.rq-in_progress,
+.rq-reviewing {
+  color: #1E3A5F;
+  border-color: #DCE4EE;
+  background: #E9EEF5;
+}
+
+.rq-done,
+.rq-resolved {
+  color: #FFFFFF;
+  border-color: #1E3A5F;
+  background: #1E3A5F;
+}
+
+.rq-cancelled {
+  color: #7A7A7A;
+  border-color: #E8ECF2;
+  background: #F2F4F7;
+}
+
+/* ---------------- الفلاتر ---------------- */
+
+.chip-btn {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #7A7A7A;
+}
+
+.chip-btn:hover {
+  background: #F2F4F7;
+}
+
+.chip-btn.active {
+  background: #1E3A5F;
+  border-color: #1E3A5F;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+/* ---------------- الطلبات والتسجيلات ---------------- */
+
+.request-phone,
+.ac-phone,
+.link-row code {
+  color: #1E3A5F;
+}
+
+.request-msg {
+  background: #F2F4F7;
+  color: #1E3A5F;
+}
+
+.pill {
+  background: #F2F4F7;
+  color: #7A7A7A;
+}
+
+.application-card:hover {
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 14px 28px rgba(30, 58, 95, 0.14);
+}
+
+.ac-avatar {
+  background: #1E3A5F;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.ac-status {
+  background: #FFFFFF;
+}
+
+.ac-status.ok {
+  color: #FFFFFF;
+  background: #1E3A5F;
+  border-color: #1E3A5F;
+}
+
+.ac-status.no {
+  color: #B42318;
+  background: #FDF0EF;
+  border-color: #F2CBC7;
+}
+
+.ac-status.new {
+  color: #B45600;
+  background: #FFF1E5;
+  border-color: #FFE2C7;
+}
+
+.ac-linked {
+  color: #FF7A00;
+}
+
+.ac-btn {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #7A7A7A;
+}
+
+.ac-btn:hover {
+  background: #F2F4F7;
+}
+
+.ac-btn.ok:hover {
+  color: #FF7A00;
+  background: #FFF1E5;
+  border-color: #FFE2C7;
+}
+
+.ac-btn.no:hover,
+.ac-btn.danger:hover {
+  color: #B42318;
+  background: #FDF0EF;
+  border-color: #F2CBC7;
+}
+
+/* ---------------- المتجر ---------------- */
+
+.pac-img,
+.product-img-preview,
+.pe-slot {
+  background: #F2F4F7;
+}
+
+.work-thumb {
+  background: #F2F4F7;
+}
+
+.work-del {
+  background: rgba(30, 58, 95, 0.7);
+}
+
+.work-del:hover {
+  background: rgba(180, 35, 24, 0.92);
+}
+
+.badge-opt {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #1E3A5F;
+}
+
+.pac-body,
+.product-admin-name {
+  color: #1E3A5F;
+}
+
+/* ---------------- الإعدادات ---------------- */
+
+.link-row,
+.info-list li,
+.dev-card {
+  background: #F2F4F7;
+  border: 1px solid #E8ECF2;
+}
+
+.dev-avatar {
+  background: linear-gradient(135deg, #1E3A5F, #FF7A00);
+}
+
+.dev-links a {
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  color: #1E3A5F;
+}
+
+.dev-links a:hover {
+  background: #FFF1E5;
+  color: #FF7A00;
+}
+
+.switch {
+  color: #1E3A5F;
+}
+
+.switch .track {
+  background: #DCE3EC;
+}
+
+.switch input:checked + .track {
+  background: #FF7A00;
+  border-color: #FF7A00;
+}
+
+.switch input:checked + .track::after {
+  box-shadow: none;
+}
+
+/* ---------------- النوافذ والتنبيهات ---------------- */
+
+.modal-backdrop {
+  background: rgba(30, 58, 95, 0.42);
+}
+
+.modal-head-row h2 {
+  color: #1E3A5F;
+}
+
+.modal-head-row p {
+  color: #7A7A7A;
+}
+
+.toast {
+  background: #1E3A5F;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.toast.success {
+  border-color: #FF7A00;
+}
+
+.toast.error {
+  border-color: #FFB4A8;
+}
+
+/* ---------------- التحميل ---------------- */
+
+.skeleton,
+.sk-row,
+.sk-avatar {
+  background: linear-gradient(90deg, #EEF1F5 25%, #F8FAFC 50%, #EEF1F5 75%);
+  background-size: 200% 100%;
+}
+
+/* ---------------- مراقبة الأخبار ---------------- */
+.admin-post {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+
+.ap-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ap-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1E3A5F;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.8rem;
+  flex: none;
+}
+
+.ap-who {
+  display: flex;
+  flex-direction: column;
+}
+
+.ap-who strong {
+  font-size: 0.86rem;
+  color: #1E3A5F;
+}
+
+.ap-who small {
+  font-size: 0.66rem;
+  color: #7A7A7A;
+}
+
+.ap-del {
+  margin-inline-start: auto;
+  flex: none;
+}
+
+.ap-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #F2F4F7;
+  color: #1E3A5F;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ap-btn:hover {
+  background: #E8ECF2;
+}
+
+.ap-body {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: #1E3A5F;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ap-gallery {
+  display: grid;
+  gap: 3px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #F2F4F7;
+}
+
+.ap-gallery.count-1 {
+  grid-template-columns: 1fr;
+}
+
+.ap-gallery.count-2,
+.ap-gallery.count-3,
+.ap-gallery.count-4 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.ap-gallery img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.ap-gallery.count-1 img {
+  height: 220px;
+}
+
+.ap-extra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+}
+
+.ap-extra span {
+  background: #FFF1E5;
+  color: #B45600;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 800;
+}
+
+.ap-extra a {
+  color: #1E3A5F;
+  font-weight: 800;
+}
+
+.ap-stats {
+  display: flex;
+  gap: 14px;
+  font-size: 0.7rem;
+  color: #7A7A7A;
+}
+
+.ap-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  border-top: 1px solid #E8ECF2;
+  padding-top: 8px;
+}
+
+.ap-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #F2F4F7;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.ap-comment strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: #1E3A5F;
+}
+
+.ap-comment strong small {
+  color: #9AA1A9;
+  font-size: 0.58rem;
+  font-weight: 500;
+}
+
+.ap-comment p {
+  margin: 1px 0 0;
+  font-size: 0.74rem;
+  color: #7A7A7A;
+}

@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>حرفي — الحرفي اللي قريب منك</title>
+  <meta name="description" content="حرفي: منصة الحرفيين والخدمات — بناء، كهرباء، سباكة، صباغة، نجارة، بلاط، تكييف وكل ما تحتاجه الدار.">
+  <meta name="theme-color" content="#1E3A5F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="حرفي">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/theme.css">
+</head>
+<body>
+  <div class="splash" id="splash" aria-hidden="true">
+    <span class="splash-logo"><img src="assets/icons/brand-mark.svg" alt="" width="58" height="58"></span>
+    <span class="splash-name">حرفي</span>
+    <span class="splash-sub">الحرفي اللي قريب منك</span>
+    <span class="splash-bar"><span></span></span>
+  </div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="حرفي">
+        <span class="brand-logo" aria-hidden="true">
+          <img src="assets/icons/brand-mark.svg" alt="" width="40" height="40">
+        </span>
+        <span class="brand-text">
+          <strong>حرفي</strong>
+          <small>خدمات الحرفيين</small>
+        </span>
+      </a>
+      <div class="header-actions">
+        <button class="head-circle" type="button" id="notif-btn" aria-label="الإشعارات">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="head-count hidden" id="notif-count">0</span>
+        </button>
+        <button class="head-circle" type="button" id="header-chat-btn" aria-label="الرسائل">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="head-count hidden" id="chat-count">0</span>
+        </button>
+        <button class="head-circle" type="button" id="header-friends-btn" aria-label="طلبات الصداقة">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="head-count hidden" id="friends-count">0</span>
+        </button>
+      </div>
+      <nav class="header-nav" aria-label="التنقل">
+        <a href="#services">الخدمات</a>
+        <a href="#artisans">الحرفيين</a>
+        <a href="#about">على التطبيق</a>
+        <button class="btn btn-primary btn-sm" id="header-request-btn" type="button">طلب خدمة</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="offline-banner hidden" id="offline-banner" role="status">📴 ما كاينش اتصال بالإنترنت — بعض الحوايج ما غاديش يخدمو.</div>
+    <div class="schema-banner hidden" id="schema-banner">
+      <span>⚠️ بعض الميزات الجديدة ما مفعّلاش: الإدارة خاصها تشغّل ملف SQL فـ Supabase.</span>
+      <button type="button" id="schema-banner-x" aria-label="سد">✕</button>
+    </div>
+    <div class="update-banner hidden" id="update-banner" role="status">
+      <span class="ub-ico" aria-hidden="true">⬆️</span>
+      <span class="ub-text">تحديث جديد متوفر <b id="update-banner-ver"></b></span>
+      <button class="ub-dl" type="button" id="update-banner-btn">حمّل</button>
+      <button class="ub-x" type="button" id="update-banner-x" aria-label="سد">✕</button>
+    </div>
+    <section class="home-top container" data-screen="home">
+      <div class="home-top-bar">
+        <div class="hero-loc">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>تخمارت، الجزائر</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <p class="home-top-note">حوس على حرفي محترف قريب منك</p>
+      </div>
+
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="search" type="search" placeholder="حوس على حرفي، مدينة، ولا خدمة..." aria-label="البحث"
+          autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <button class="search-clear hidden" id="search-clear" type="button" aria-label="مسح البحث">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <button class="search-filter" type="button" aria-label="تصفية">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="container section home-block" data-screen="home">
+      <div class="section-head">
+        <div>
+          <h2>واش تحتاج؟</h2>
+          <p>دخل مباشرة للحرفة اللي تحتاجها</p>
+        </div>
+        <button class="text-btn see-all" id="see-all-services" type="button">عرض الكل ‹</button>
+      </div>
+      <div class="quick-scroll" id="quick-services"></div>
+
+      <div class="section-head home-featured-head">
+        <div>
+          <h2 id="featured-title">حرفيون مميزون</h2>
+          <p>حرفيين كيبانو ليك قبل</p>
+        </div>
+        <button class="text-btn see-all" id="see-all-artisans" type="button">عرض الكل ‹</button>
+      </div>
+      <div class="spot-scroll" id="featured-artisans"></div>
+
+      <div class="promo-banner">
+        <span class="promo-art" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="66" height="66" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <div class="promo-text">
+          <strong>خصم <span>20%</span></strong>
+          <small>على أول حجز من خلال التطبيق</small>
+          <button class="promo-code" type="button" data-copy="BRICOL20">
+            استخدم الكود: <b>BRICOL20</b>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section services-screen" id="services" data-screen="services">
+      <div class="section-head">
+        <div>
+          <h2>كل الخدمات</h2>
+          <p>اختار الخدمة وحوس على الحرفي المناسب</p>
+        </div>
+        <span class="result-count" id="services-count"></span>
+      </div>
+
+      <div class="services-search">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="service-search" type="search" placeholder="حوس على خدمة..." aria-label="البحث فالخدمات" autocomplete="off">
+      </div>
+
+      <div class="services-group" id="services-top-group">
+        <h3 class="services-subtitle">الأكثر طلباً</h3>
+        <div class="specialty-grid" id="specialty-top"></div>
+      </div>
+
+      <div class="services-group">
+        <h3 class="services-subtitle">كل الخدمات</h3>
+        <div class="specialty-grid" id="specialty-grid"></div>
+      </div>
+
+      <div class="services-cta">
+        <div>
+          <strong>ما لقيتش خدمتك؟</strong>
+          <small>وصف لينا واش تحتاج وحنا نلقاو ليك حرفي.</small>
+        </div>
+        <button class="btn btn-primary" type="button" id="services-request-btn">اطلب خدمة</button>
+      </div>
+    </section>
+
+    <section class="container section" id="store" data-screen="store">
+      <div class="section-head">
+        <div>
+          <h2>متجر الحرفيين</h2>
+          <p>عتاد ومستلزمات مخصصة للحرفيين</p>
+        </div>
+        <div class="section-tools">
+          <span class="result-count" id="store-count"></span>
+        </div>
+      </div>
+
+      <div class="store-cta glass">
+        <span class="store-cta-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <div class="store-cta-text">
+          <strong>عندك عتاد ولا جهاز للبيع؟</strong>
+          <small>عيّط علينا ونضيفوه فالمتجر باسمك.</small>
+        </div>
+        <a class="btn-call store-cta-btn" id="store-contact" href="tel:0665003037">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+          عيّط
+        </a>
+        <button class="btn-call store-cta-btn hidden" id="store-offer" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          عرض منتج
+        </button>
+      </div>
+
+      <div class="store-grid" id="store-grid"></div>
+      <div class="store-empty hidden" id="store-empty">
+        <span aria-hidden="true">🛍️</span>
+        <p>المتجر فارغ الأن</p>
+        <small>قريباً راح نضيفو عتاد ومستلزمات الحرفيين</small>
+      </div>
+    </section>
+
+    <section class="container section" id="artisans" data-screen="artisans">
+      <div class="section-head">
+        <div>
+          <h2>الحرفيين</h2>
+          <p>مختارين بعناية، بالسمعة والكفاءة</p>
+        </div>
+        <div class="section-tools">
+          <span class="last-sync" id="last-sync"></span>
+          <span class="result-count" id="result-count"></span>
+          <button class="btn-refresh" id="refresh-btn" type="button" aria-label="تحديث لائحة الحرفيين">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            تحديث
+          </button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="chips-scroll" id="filter-chips" role="tablist" aria-label="تصفية حسب التخصص"></div>
+        <div class="filter-selects">
+          <label class="select-wrap">
+            <span class="sr-only">الولاية</span>
+            <select id="city-filter">
+              <option value="">كل الولايات</option>
+            </select>
+          </label>
+          <label class="select-wrap">
+            <span class="sr-only">الترتيب</span>
+            <select id="sort-filter">
+              <option value="reputation">الأعلى سمعة</option>
+              <option value="experience">الأكثر خبرة</option>
+              <option value="competence">الأعلى كفاءة</option>
+              <option value="newest">الجديد</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="artisan-grid" id="artisan-list" aria-live="polite"></div>
+      <div class="empty hidden" id="empty-state">
+        <div class="empty-icon">🔎</div>
+        <h3>ما لقيناش حرفي</h3>
+        <p>بدّل البحث ولا المدينة، ولا ابعث لينا طلبك وحنا نلقاو ليك واحد.</p>
+        <button class="btn btn-primary" type="button" id="empty-request-btn">ابعث طلب خدمة</button>
+      </div>
+    </section>
+
+    <section class="container section" id="request" data-screen="request">
+      <div class="me-card" id="me-card"></div>
+      <div id="join-area"></div>
+      <div id="my-requests"></div>
+    </section>
+
+    <section class="container section friends-screen" id="friends" data-screen="friends">
+      <div class="section-head">
+        <div>
+          <h2>الأصدقاء</h2>
+          <p>صداقة بين الحرفيين، ولا بين المستخدمين</p>
+        </div>
+        <button class="btn-refresh" id="friends-refresh" type="button" aria-label="تحديث الأصدقاء">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          تحديث
+        </button>
+      </div>
+
+      <div class="friend-id-card">
+        <div class="fic-row">
+          <span class="fic-ico" aria-hidden="true">🔑</span>
+          <span class="fic-body">
+            <small>كود الصداقة ديالك</small>
+            <strong id="friend-code">—</strong>
+          </span>
+          <span class="fic-actions">
+            <button class="fc-btn" type="button" data-copy-code>نسخ</button>
+            <button class="fc-btn" type="button" data-share-code>شارك</button>
+          </span>
+        </div>
+        <div class="fic-row">
+          <span class="fic-ico" aria-hidden="true">📍</span>
+          <span class="fic-body">
+            <small>بلاصتك</small>
+            <strong id="friend-place-value">ما محددةش</strong>
+          </span>
+          <button class="fp-btn" type="button" id="friend-place-btn">بدّل</button>
+        </div>
+      </div>
+      <div class="friend-place-picker hidden" id="friend-place-picker">
+        <div id="friend-place-city"></div>
+        <button class="btn btn-primary btn-block btn-sm" type="button" id="friend-place-save">حفظ البلاصة</button>
+      </div>
+
+      <form class="friend-add" id="friend-add-form">
+        <input id="friend-code-input" maxlength="12" placeholder="اكتب كود صديقك (BR-XXXXX)" autocomplete="off" aria-label="كود الصديق">
+        <button class="btn btn-primary" type="submit">زيد صديق</button>
+      </form>
+
+      <div id="friend-requests"></div>
+      <div id="friend-suggestions"></div>
+      <div class="friends-list" id="friends-list"></div>
+    </section>
+
+    <section class="container section news-screen" id="news" data-screen="news">
+      <div class="section-head">
+        <div>
+          <h2>الأخبار</h2>
+          <p>آخر أعمال وخدمات الحرفيين</p>
+        </div>
+        <button class="btn-refresh" id="news-refresh" type="button" aria-label="تحديث الأخبار">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          تحديث
+        </button>
+      </div>
+
+      <div class="news-tools">
+        <div class="news-search">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="news-search" type="search" placeholder="حوس فالمنشورات..." autocomplete="off" aria-label="البحث فالأخبار">
+          <button class="news-search-clear hidden" id="news-search-clear" type="button" aria-label="مسح البحث">✕</button>
+        </div>
+        <div class="news-sort" id="news-sort" role="tablist" aria-label="ترتيب الأخبار">
+          <button class="active" type="button" data-sort="new">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            الأحدث
+          </button>
+          <button type="button" data-sort="top">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1 0 1-1 1-2 0-3-2-4 0-7Z"/></svg>
+            الأكثر تفاعلاً
+          </button>
+          <button type="button" data-sort="following">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            متابعينك
+          </button>
+          <button type="button" data-sort="saved">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            المحفوظات
+          </button>
+        </div>
+      </div>
+
+      <div class="news-pull" id="news-pull"><span class="spinner"></span> حدّث...</div>
+      <button class="news-new-pill hidden" id="news-new-pill" type="button">منشورات جديدة ↑</button>
+
+      <div class="news-compose hidden" id="news-compose">
+        <div class="nc-head">
+          <span id="compose-avatar"></span>
+          <button class="nc-fake-input" type="button" id="nc-open">واش من خدمة جديدة عندك؟</button>
+        </div>
+        <div class="nc-editor hidden" id="nc-editor">
+          <textarea id="post-body" rows="3" maxlength="1000" placeholder="كتب واش من خدمة جديدة، وصف الخدمة، ولا زيد صور ديال أعمالك..."></textarea>
+        </div>
+        <div class="nc-previews" id="compose-previews"></div>
+        <input type="file" id="post-photo" accept="image/*" multiple class="sr-only">
+        <div class="nc-actions">
+          <label class="nc-photo-btn" for="post-photo">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            صورة
+          </label>
+          <button class="btn btn-primary btn-sm" type="button" id="post-submit">نشر</button>
+        </div>
+      </div>
+
+      <div class="news-feed" id="news-feed"></div>
+      <div class="news-more" id="news-more"></div>
+      <div class="news-empty hidden" id="news-empty">
+        <span aria-hidden="true">📰</span>
+        <p>ما كاين حتى منشور بعد</p>
+        <small>الحرفيين كينشرو أعمالهم هنا.</small>
+      </div>
+      <button class="news-fab hidden" id="news-fab" type="button" aria-label="نشر منشور">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </section>
+
+    <section class="container section" id="about" data-screen="home">
+      <div class="about-card">
+        <h2>على حرفي</h2>
+        <p id="about-text">
+          حرفي هي منصة تجمع الحرفيين والمهنيين في بلاصة وحدة. حوس على الحرفي،
+          شوف سمعتو وكفاءتو وخبرتو، وعيّط عليه مباشرة.
+        </p>
+        <ul class="about-points">
+          <li><span class="ap-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg></span> حرفيين موثقين في كل التخصصات</li>
+          <li><span class="ap-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span> سمعة وتقييمات واضحة قبل ما تختار</li>
+          <li><span class="ap-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg></span> اتصال مباشر بلا وسيط</li>
+          <li><span class="ap-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 8v12"/><path d="M12 8a3 3 0 1 0-3-3c0 2 1.5 3 3 3Z"/><path d="M12 8a3 3 0 1 1 3-3c0 2-1.5 3-3 3Z"/></svg></span> مجاني للناس وللحرفيين</li>
+        </ul>
+        <div class="dev-strip">
+          <span class="dev-avatar dev-avatar-logo" aria-hidden="true"><img src="assets/icons/developer.svg" alt=""></span>
+          <span class="dev-strip-info">
+            <strong>حمادوش شيخ</strong>
+            <small>مطوّر التطبيق</small>
+          </span>
+          <span class="dev-strip-links">
+            <a href="tel:0665003037" aria-label="اتصال ب 0665003037">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2Z"/></svg>
+              0665003037
+            </a>
+            <a href="https://www.facebook.com/hma.chikh14" target="_blank" rel="noopener" aria-label="فيسبوك">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12Z"/></svg>
+              فيسبوك
+            </a>
+          </span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand brand-footer">
+        <span class="brand-logo" aria-hidden="true">
+          <img src="assets/icons/icon-192.png" alt="" width="28" height="28">
+        </span>
+        <span class="brand-text"><strong>حرفي</strong><small>الحرفي اللي قريب منك</small></span>
+      </div>
+      <p>© <span id="year"></span> حرفي — كل الحقوق محفوظة</p>
+      <a class="admin-link" href="admin">دخول لوحة التحكم</a>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="التنقل السريع">
+    <button type="button" data-tab="home" class="active"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>الرئيسية</span></button>
+    <button type="button" data-tab="services"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>الخدمات</span></button>
+    <button type="button" data-tab="store"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>المتجر</span></button>
+    <button type="button" data-tab="news" class="nav-news" aria-label="الأخبار">
+      <span class="nav-news-circle"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V6"/><path d="M18 14h-8"/><path d="M15 18h-5"/><rect x="10" y="6" width="8" height="4" rx="1"/></svg></span>
+      <span>الأخبار</span>
+    </button>
+    <button type="button" data-tab="artisans"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>الحرفيين</span></button>
+    <button type="button" data-tab="request"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg><span>حرفي</span></button>
+    <button type="button" data-tab="friends"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>أصدقاء</span></button>
+  </nav>
+
+  <!-- نافذة الحرفي -->
+  <div class="modal" id="artisan-modal" role="dialog" aria-modal="true" aria-labelledby="artisan-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card modal-artisan" id="artisan-modal-body"></div>
+  </div>
+
+  <!-- نافذة طلب الخدمة -->
+  <div class="modal" id="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">📩</span>
+        <div>
+          <h3 id="request-modal-title">طلب خدمة</h3>
+          <p>وصف لينا واش تحتاج وحنا نتواصلو معاك.</p>
+        </div>
+      </div>
+      <form id="request-form" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            <span>سميتك <em>*</em></span>
+            <input name="client_name" required maxlength="80" placeholder="مثال: يوسف">
+          </label>
+          <label class="field">
+            <span>التيليفون <em>*</em></span>
+            <input name="client_phone" required inputmode="tel" maxlength="24" placeholder="06 00 00 00 00">
+          </label>
+          <label class="field">
+            <span>الخدمة</span>
+            <select name="specialty" id="request-specialty"></select>
+          </label>
+          <div class="field">
+            <span>المدينة</span>
+            <div id="request-city"></div>
+          </div>
+          <label class="field field-full">
+            <span>واش تحتاج؟ <em>*</em></span>
+            <textarea name="message" required maxlength="1000" rows="4" placeholder="وصف الخدمة اللي تحوس عليها: مثلا تسرب في الحمام، محابس، صباغة صالون..."></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="request-submit">ابعث الطلب</button>
+          <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة عرض منتج للبيع (الحرفي المفعّل ليه البيع) -->
+  <div class="modal" id="offer-modal" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🛍️</span>
+        <div>
+          <h3 id="offer-modal-title">عرض منتج للبيع</h3>
+          <p>عمر المعلومات وحنا نراجعوها وننشروها فالمتجر.</p>
+        </div>
+      </div>
+      <form id="offer-form" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            <span>اسم المنتج <em>*</em></span>
+            <input name="name" required maxlength="80" placeholder="مثال: ماكينة قص البلاط">
+          </label>
+          <label class="field">
+            <span>السعر</span>
+            <input name="price" maxlength="40" placeholder="مثال: 12000">
+          </label>
+          <label class="field">
+            <span>التيليفون</span>
+            <input name="phone" id="offer-phone" inputmode="tel" maxlength="24" placeholder="06 00 00 00 00">
+          </label>
+          <label class="field field-full">
+            <span>الوصف</span>
+            <textarea name="description" rows="3" maxlength="600" placeholder="واش المنتج، حالتو، الموديل..."></textarea>
+          </label>
+          <div class="field field-full">
+            <span>صورة المنتج</span>
+            <label class="offer-upload" id="offer-upload-box" for="offer-photo">
+              <input type="file" id="offer-photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+              <span class="ou-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              </span>
+              <span class="ou-text">
+                <strong id="offer-upload-title">زيد صورة المنتج</strong>
+                <small>JPG · PNG · WEBP — كتتصغّر أوتوماتيك</small>
+              </span>
+              <span class="ou-preview hidden" id="offer-photo-preview"><img alt="معاينة الصورة"></span>
+            </label>
+            <button class="ou-remove hidden" id="offer-photo-remove" type="button">حيد الصورة</button>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">أرسل العرض</button>
+          <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة التسجيل كحرفي -->
+  <div class="modal" id="join-modal" role="dialog" aria-modal="true" aria-labelledby="join-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🛠️</span>
+        <div>
+          <h3 id="join-modal-title">سجل كحرفي</h3>
+          <p>عمّر معلوماتك وحنا نراجعو الطلب.</p>
+        </div>
+      </div>
+      <div id="join-form-slot"></div>
+    </div>
+  </div>
+
+  <!-- نافذة تبديل صورة البروفيل -->
+  <div class="modal" id="avatar-modal" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🖼️</span>
+        <div>
+          <h3 id="avatar-modal-title">صورة البروفيل</h3>
+          <p>اختار الصورة اللي كتبان بيها.</p>
+        </div>
+      </div>
+      <div class="avatar-picker" id="avatar-modal-picker" role="radiogroup" aria-label="اختار صورة البروفيل"></div>
+      <input type="hidden" id="avatar-modal-value" class="avatar-value">
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="avatar-save-btn">حفظ الصورة</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الإشعارات -->
+  <div class="modal" id="notif-modal" role="dialog" aria-modal="true" aria-labelledby="notif-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🔔</span>
+        <div>
+          <h3 id="notif-title">الإشعارات</h3>
+          <p>آخر ما طرا فالتطبيق.</p>
+        </div>
+      </div>
+      <div class="notif-list" id="notif-list"></div>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل المنتج -->
+  <div class="modal" id="product-view-modal" role="dialog" aria-modal="true" aria-labelledby="product-view-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div id="product-view-body"></div>
+    </div>
+  </div>
+
+  <!-- نافذة الرسائل -->
+  <div class="modal" id="messages-modal" role="dialog" aria-modal="true" aria-labelledby="messages-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card messages-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">💬</span>
+        <div>
+          <h3 id="messages-title">الرسائل</h3>
+          <p>الدردشات ديالك مع الأصدقاء.</p>
+        </div>
+      </div>
+      <div class="messages-search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="messages-search" placeholder="حوس على صديق..." aria-label="البحث فالرسائل" autocomplete="off">
+      </div>
+      <div class="friends-list" id="messages-list"></div>
+    </div>
+  </div>
+
+  <!-- نافذة المعلومات الشخصية -->
+  <div class="modal" id="user-avatar-modal" role="dialog" aria-modal="true" aria-labelledby="user-avatar-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🙋</span>
+        <div>
+          <h3 id="user-avatar-title">معلوماتك الشخصية</h3>
+          <p>الاسم، الصورة، والبلاصة.</p>
+        </div>
+      </div>
+      <label class="field">
+        <span>الاسم</span>
+        <input id="user-name-input" maxlength="60" placeholder="سميتك">
+      </label>
+      <div class="field">
+        <span>الصورة</span>
+        <div class="gender-step" id="gender-step">
+          <button class="gender-btn" type="button" data-pick-gender="men"><span aria-hidden="true">👨</span> رجل</button>
+          <button class="gender-btn" type="button" data-pick-gender="women"><span aria-hidden="true">👩</span> امرأة</button>
+        </div>
+        <div class="gender-picker hidden" id="gender-picker">
+          <div class="gender-picker-head">
+            <button class="text-btn" type="button" id="gender-back">‹ بدّل النوع</button>
+            <span id="gender-label"></span>
+          </div>
+          <div class="avatar-picker" id="user-avatar-picker" role="radiogroup" aria-label="اختار صورة"></div>
+        </div>
+        <input type="hidden" id="user-avatar-value" class="avatar-value">
+      </div>
+      <div class="field">
+        <span>بلاصتك (باش نقترحو ليك أصدقاء من نفس المنطقة)</span>
+        <div id="user-place"></div>
+      </div>
+      <label class="dark-toggle">
+        <span>الوضع الليلي</span>
+        <input type="checkbox" id="dark-toggle">
+        <span class="dark-switch" aria-hidden="true"></span>
+      </label>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="user-avatar-save">حفظ</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+      </div>
+      <small class="app-version" id="app-version"></small>
+    </div>
+  </div>
+
+  <!-- نافذة شهادة الحرفي -->
+  <div class="modal" id="cert-modal" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">🎖️</span>
+        <div>
+          <h3 id="cert-modal-title">شهادة الحرفي</h3>
+          <p>حمّلها ولا شاركها مع الناس.</p>
+        </div>
+      </div>
+      <div id="cert-preview"></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="button" id="cert-download">تحميل الصورة</button>
+        <button class="btn btn-ghost" type="button" id="cert-share">مشاركة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الاسم (أول مرة) -->
+  <div class="modal" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">👋</span>
+        <div>
+          <h3 id="name-modal-title">مرحبا بيك!</h3>
+          <p>كتب اسمك كيما تحب — بلا إيميل وبلا تسجيل.</p>
+        </div>
+      </div>
+      <form id="name-form" novalidate>
+        <label class="field">
+          <span>سميتك</span>
+          <input name="user_name" maxlength="60" required placeholder="مثال: يوسف">
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">دخل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة الشكوى -->
+  <div class="modal" id="complaint-modal" role="dialog" aria-modal="true" aria-labelledby="complaint-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">⚠️</span>
+        <div>
+          <h3 id="complaint-modal-title">شكوى على حرفي</h3>
+          <p id="complaint-about">وصف لينا واش وقع.</p>
+        </div>
+      </div>
+      <form id="complaint-form" novalidate>
+        <input type="hidden" name="artisan_id">
+        <input type="hidden" name="artisan_name">
+        <div class="form-grid">
+          <label class="field">
+            <span>سميتك <em>*</em></span>
+            <input name="client_name" maxlength="80" required placeholder="مثال: يوسف">
+          </label>
+          <label class="field">
+            <span>التيليفون <em>*</em></span>
+            <input name="client_phone" inputmode="tel" maxlength="24" required placeholder="06 00 00 00 00">
+          </label>
+          <label class="field field-full">
+            <span>الشكوى <em>*</em></span>
+            <textarea name="message" rows="4" maxlength="1000" required placeholder="وصف واش وقع بالتفصيل..."></textarea>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="complaint-submit">ابعث الشكوى</button>
+          <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+        </div>
+        <button class="wa-rate" type="button" id="complaint-wa">📲 ولا بعثها فواتساب مباشرة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة أعمال الحرفي -->
+  <div class="modal" id="works-modal" role="dialog" aria-modal="true" aria-labelledby="works-modal-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">📷</span>
+        <div>
+          <h3 id="works-modal-title">أعمال الحرفي</h3>
+          <p id="works-modal-sub"></p>
+        </div>
+      </div>
+      <div class="works-gallery" id="works-gallery"></div>
+    </div>
+  </div>
+
+  <!-- نافذة الدردشة -->
+  <div class="modal" id="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card chat-card">
+      <div class="chat-head">
+        <span class="chat-avatar" id="chat-avatar"></span>
+        <div class="chat-id">
+          <strong id="chat-title">صديق</strong>
+          <small id="chat-sub"></small>
+        </div>
+        <button class="modal-close chat-close" type="button" data-close aria-label="سد">✕</button>
+      </div>
+      <div class="chat-body" id="chat-body"></div>
+      <form class="chat-form" id="chat-form">
+        <input type="file" id="chat-photo" accept="image/*" class="sr-only">
+        <label class="chat-img-btn" for="chat-photo" aria-label="أرسل صورة">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        </label>
+        <input id="chat-input" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off" aria-label="رسالة">
+        <button class="chat-send" type="submit" aria-label="أرسل">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة مشاركة منشور -->
+  <div class="modal" id="share-post-modal" role="dialog" aria-modal="true" aria-labelledby="share-post-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">↗</span>
+        <div>
+          <h3 id="share-post-title">شارك المنشور</h3>
+          <p>بعثو لصديق فالدردشة.</p>
+        </div>
+      </div>
+      <div class="friends-list" id="share-friends-list"></div>
+      <div class="form-actions">
+        <button class="btn btn-ghost btn-block" type="button" id="share-external">مشاركة خارجية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد صغيرة -->
+  <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card confirm-card">
+      <div class="modal-head">
+        <span class="modal-emoji" id="confirm-icon" aria-hidden="true">🗑️</span>
+        <div>
+          <h3 id="confirm-title">واش عندك متأكد؟</h3>
+          <p id="confirm-message">هاد العملية ما ترجعش.</p>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-danger" id="confirm-ok" type="button">حذف</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة التعليقات -->
+  <div class="modal" id="comments-modal" role="dialog" aria-modal="true" aria-labelledby="comments-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card comments-card">
+      <div class="comments-head">
+        <span class="modal-emoji" aria-hidden="true">💬</span>
+        <div class="comments-id">
+          <h3 id="comments-title">التعليقات</h3>
+          <p id="comments-sub"></p>
+        </div>
+        <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      </div>
+      <div class="comments-list" id="comments-list"></div>
+      <form class="comment-form" id="comment-form">
+        <input id="comment-input" maxlength="600" placeholder="اكتب تعليق..." autocomplete="off" aria-label="تعليق">
+        <button class="chat-send" type="submit" aria-label="أرسل">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="false"></div>
+  <input type="file" id="avatar-phone-input" accept="image/*" class="sr-only">
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

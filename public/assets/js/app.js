@@ -4361,7 +4361,17 @@ function bindEvents() {
   });
 
   // الرسائل من الهيدر
-  $('#header-chat-btn')?.addEventListener('click', openMessages);
+  $('#header-chat-btn')?.addEventListener('click', () => openModal('messenger-modal'));
+  $('#ms-promo-open')?.addEventListener('click', () => {
+    closeModal($('#messenger-modal'));
+    openMessages();
+  });
+  $('#ms-promo-download')?.addEventListener('click', () => {
+    const url = 'https://raw.githubusercontent.com/hmachikh16-boop/brikol-takhmarat/main/public/downloads/messenger.apk';
+    const bridge = window.AndroidBridge;
+    if (bridge && bridge.installUpdate) bridge.installUpdate(url);
+    else window.open(url, '_blank');
+  });
   $('#header-friends-btn')?.addEventListener('click', () => {
     setScreen('friends');
     const el = $('#friends-count');
