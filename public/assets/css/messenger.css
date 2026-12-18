@@ -3,8 +3,9 @@
    ============================================================ */
 
 .ms-body {
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: #F2F4F7;
@@ -82,6 +83,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .ms-list-view {
@@ -128,10 +130,29 @@
 .ms-list {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
+  padding: 4px 8px;
   padding-bottom: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  border-radius: 16px;
+}
+
+.ms-list .friend-row {
+  margin: 0;
+  padding: 8px 6px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #EEF2F7;
+  box-shadow: none;
+  background: transparent;
+}
+
+.ms-list .friend-row:last-child {
+  border-bottom: 0;
 }
 
 .ms-chat-view {
@@ -188,6 +209,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -195,6 +218,9 @@
 }
 
 .ms-chat-form {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   flex: none;
   display: flex;
   align-items: center;

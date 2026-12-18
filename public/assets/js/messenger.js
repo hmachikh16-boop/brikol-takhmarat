@@ -86,6 +86,18 @@ function chatTime(iso) {
   return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
 }
 
+function dayLabel(iso) {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const now = new Date();
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d1 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+  const diff = Math.round((d0 - d1) / 86400000);
+  if (diff === 0) return 'اليوم';
+  if (diff === 1) return 'أمس';
+  return dt.toLocaleDateString('ar-DZ', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 let friends = [];
 let chat = null;
 let timer = null;
@@ -147,7 +159,18 @@ async function loadChat(scroll) {
     const rows = await cloudRpc('friend_messages', { p_device: deviceId(), p_with: chat.ref, p_limit: 100 });
     const list = (Array.isArray(rows) ? rows : []).slice().reverse();
     if (!body) return;
-    const html = list.length ? list.map(bubble).join('') : '<div class="chat-empty"><span>💬</span><p>ما كاين حتى رسالة. بدا الدردشة</p></div>';
+    let lastDay = '';
+    const html = list.length
+      ? list.map((m) => {
+          const day = dayLabel(m.created_at);
+          let sep = '';
+          if (day && day !== lastDay) {
+            sep = `<div class="chat-day"><span>${esc(day)}</span></div>`;
+            lastDay = day;
+          }
+          return sep + bubble(m);
+        }).join('')
+      : '<div class="chat-empty"><span>💬</span><p>ما كاين حتى رسالة. بدا الدردشة</p></div>';
     if (body.innerHTML === html) return;
     body.innerHTML = html;
     if (scroll || atBottom) body.scrollTop = body.scrollHeight;

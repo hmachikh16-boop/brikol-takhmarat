@@ -4361,7 +4361,16 @@ function bindEvents() {
   });
 
   // الرسائل من الهيدر
-  $('#header-chat-btn')?.addEventListener('click', () => openModal('messenger-modal'));
+  $('#header-chat-btn')?.addEventListener('click', () => {
+    // إلا كان راسل الحرفي مثبّت: نفتحوه مباشرة
+    const bridge = window.AndroidBridge;
+    if (bridge && bridge.openUrl) {
+      let opened = false;
+      try { opened = bridge.openUrl('rassil://'); } catch { opened = false; }
+      if (opened) return;
+    }
+    openModal('messenger-modal');
+  });
   $('#ms-promo-open')?.addEventListener('click', () => {
     closeModal($('#messenger-modal'));
     openMessages();
