@@ -5155,28 +5155,20 @@ function hideSplash() {
 
 // التأقلم مع مقاس الشاشة: نصغرو الرئيسية باش تدخل كاملة بلا سحب وبلا إخفاء
 let fitTimer = null;
-function fitHomeZoom() {
+
+function resetHomeFit() {
   const main = document.querySelector('main');
   if (!main) return;
-  if (!isMobile() || state.screen !== 'home') {
-    main.style.zoom = '';
-    main.style.transform = '';
-    main.style.height = '';
-    return;
-  }
   main.style.zoom = '';
   main.style.transform = '';
+  main.style.transformOrigin = '';
+  main.style.width = '';
   main.style.height = '';
-  const overflow = document.documentElement.scrollHeight - window.innerHeight;
-  if (overflow <= 0) return;
-  const content = main.scrollHeight;
-  if (!content) return;
-  const z = Math.max(0.62, Math.min(1, 1 - overflow / content));
-  if (z >= 0.999) return;
-  // نصغرو بصرياً ونقصو المساحة المحجوزة باش ما يبقاش سحب
-  main.style.transformOrigin = 'top center';
-  main.style.transform = 'scale(' + Math.round(z * 1000) / 1000 + ')';
-  main.style.height = Math.ceil(content * z) + 'px';
+}
+
+function fitHomeZoom() {
+  // التأقلم كيتم بالتصميم المتجاوب (CSS). ما كنفرضوش تصغير حيت كيضيّق العرض.
+  resetHomeFit();
 }
 
 function scheduleFit() {
