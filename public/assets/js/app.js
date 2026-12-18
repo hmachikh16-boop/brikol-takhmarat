@@ -1376,7 +1376,7 @@ function showMsgReactions(bubble) {
   bar.className = 'msg-react-bar';
   bar.innerHTML = Object.entries(MSG_REACTIONS).map(([k, emoji]) => `<button type="button" data-msg-react="${k}" data-msg-id="${id}">${emoji}</button>`).join('');
   bubble.appendChild(bar);
-  setTimeout(() => bar.remove(), 3500);
+  setTimeout(() => bar.remove(), 6000);
 }
 
 function chatBubbleHtml(m) {
@@ -1402,6 +1402,8 @@ function chatBubbleHtml(m) {
 
 async function loadChat(scroll) {
   if (!friendsChat) return;
+  // ما نعاودوش نرسم والحوار ديال التفاعلات مفتوح (باش ما يختفيش)
+  if (document.querySelector('.msg-react-bar')) return;
   const body = $('#chat-body');
   const prev = body ? body.scrollTop : 0;
   const atBottom = body ? body.scrollHeight - body.scrollTop - body.clientHeight < 40 : true;
@@ -4404,6 +4406,7 @@ function bindEvents() {
 
   // ملي يرجع المستخدم للتطبيق: جيب آخر الداتا والتعليقات
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshHeaderCounts();
     if (document.visibilityState !== 'visible' || state.live) return;
     syncFromCloud(offlineData());
     syncPublishedData(offlineData());
@@ -4513,7 +4516,7 @@ async function init() {
   setInterval(() => { checkApplicationUpdate(); }, 60000);
 
   // أرقام الهيدر (إشعارات / رسائل / طلبات صداقة)
-  setInterval(() => { if (!document.hidden) refreshHeaderCounts(); }, 60000);
+  setInterval(() => { if (!document.hidden) refreshHeaderCounts(); }, 20000);
 
   // الحضور: نعلمو السحابة بلي حنا متصلين (باش يبانو الأصدقاء المتصلين)
   if (CLOUD && CLOUD.url && CLOUD.key) {

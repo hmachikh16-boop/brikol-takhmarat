@@ -632,3 +632,150 @@ select option {
   background: linear-gradient(90deg, #EEF1F5 25%, #F8FAFC 50%, #EEF1F5 75%);
   background-size: 200% 100%;
 }
+
+/* ---------------- مراقبة الأخبار ---------------- */
+.admin-post {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+
+.ap-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ap-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1E3A5F;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.8rem;
+  flex: none;
+}
+
+.ap-who {
+  display: flex;
+  flex-direction: column;
+}
+
+.ap-who strong {
+  font-size: 0.86rem;
+  color: #1E3A5F;
+}
+
+.ap-who small {
+  font-size: 0.66rem;
+  color: #7A7A7A;
+}
+
+.ap-body {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: #1E3A5F;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ap-gallery {
+  display: grid;
+  gap: 3px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #F2F4F7;
+}
+
+.ap-gallery.count-1 {
+  grid-template-columns: 1fr;
+}
+
+.ap-gallery.count-2,
+.ap-gallery.count-3,
+.ap-gallery.count-4 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.ap-gallery img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.ap-gallery.count-1 img {
+  height: 220px;
+}
+
+.ap-extra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+}
+
+.ap-extra span {
+  background: #FFF1E5;
+  color: #B45600;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 800;
+}
+
+.ap-extra a {
+  color: #1E3A5F;
+  font-weight: 800;
+}
+
+.ap-stats {
+  display: flex;
+  gap: 14px;
+  font-size: 0.7rem;
+  color: #7A7A7A;
+}
+
+.ap-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  border-top: 1px solid #E8ECF2;
+  padding-top: 8px;
+}
+
+.ap-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #F2F4F7;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.ap-comment strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: #1E3A5F;
+}
+
+.ap-comment strong small {
+  color: #9AA1A9;
+  font-size: 0.58rem;
+  font-weight: 500;
+}
+
+.ap-comment p {
+  margin: 1px 0 0;
+  font-size: 0.74rem;
+  color: #7A7A7A;
+}

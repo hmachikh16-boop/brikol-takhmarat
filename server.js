@@ -1057,12 +1057,32 @@ route('DELETE', /^\/api\/admin\/posts\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
 
 route('GET', /^\/api\/admin\/posts$/, async (req, res) => {
   try {
-    const rows = await cloudFetch('posts?select=*&order=created_at.desc&limit=100');
+    const rows = await cloudFetch('posts?select=id,artisan_id,body,image_url,images,price,service_link,created_at,likes:post_likes(count),comments:post_comments(count),views:post_views(count)&order=created_at.desc&limit=100');
     const names = new Map(stmt.allArtisans.all().map((a) => [a.id, a.name]));
-    const posts = (rows || []).map((p) => ({ ...p, artisan_name: names.get(p.artisan_id) || '' }));
+    try {
+      const cloudArtisans = await cloudFetch('artisans?select=id,name');
+      for (const a of cloudArtisans || []) if (a.id && a.name) names.set(a.id, a.name);
+    } catch { /* ignore */ }
+    const countOf = (v) => (Array.isArray(v) && v[0] ? Number(v[0].count) || 0 : 0);
+    const posts = (rows || []).map((p) => ({
+      ...p,
+      likes: countOf(p.likes),
+      comments: countOf(p.comments),
+      views: countOf(p.views),
+      artisan_name: names.get(p.artisan_id) || '',
+    }));
     sendJson(res, 200, { posts });
   } catch (err) {
     sendJson(res, 200, { posts: [], error: err.message });
+  }
+}, { auth: true });
+
+route('GET', /^\/api\/admin\/posts\/([0-9a-fA-F-]{8,64})\/comments$/, async (req, res, url, params) => {
+  try {
+    const rows = await cloudFetch(`post_comments?post_id=eq.${params[0]}&select=*&order=created_at.asc&limit=200`);
+    sendJson(res, 200, { comments: rows || [] });
+  } catch (err) {
+    sendJson(res, 200, { comments: [], error: err.message });
   }
 }, { auth: true });
 

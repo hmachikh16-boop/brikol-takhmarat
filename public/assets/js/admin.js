@@ -745,28 +745,49 @@ function renderPosts() {
     let imgs = [];
     try { imgs = JSON.parse(p.images || '[]'); } catch { imgs = []; }
     if (!Array.isArray(imgs)) imgs = [];
-    const img = p.image_url || imgs[0] || '';
-    const n = Math.max(imgs.length, img ? 1 : 0);
+    const all = [...new Set([p.image_url, ...imgs].filter(Boolean))].slice(0, 4);
     return `
-    <article class="application-card glass">
-      <span class="ac-avatar" aria-hidden="true" style="overflow:hidden;padding:0">${img ? `<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '📰'}</span>
-      <div class="ac-body">
-        <div class="ac-line">
-          <strong class="ac-name">${esc(p.artisan_name || 'حرفي')}</strong>
-          <span class="ac-date">${relTime(p.created_at)}</span>
-        </div>
-        <div class="ac-line ac-info">
-          ${p.price ? `<span>${esc(p.price)}</span><span class="ac-sep">•</span>` : ''}
-          ${p.service_link ? '<span>رابط خدمة</span><span class="ac-sep">•</span>' : ''}
-          <span>${n} صورة</span>
-        </div>
-        ${p.body ? `<p class="ac-bio" title="${esc(p.body)}">${esc(p.body)}</p>` : ''}
+    <article class="admin-post glass" data-post-id="${esc(p.id)}">
+      <header class="ap-head">
+        <span class="ap-avatar" aria-hidden="true">${esc(initials(p.artisan_name || '؟'))}</span>
+        <span class="ap-who">
+          <strong>${esc(p.artisan_name || 'حرفي')}</strong>
+          <small>${relTime(p.created_at)}</small>
+        </span>
+      </header>
+      ${p.body ? `<p class="ap-body">${esc(p.body)}</p>` : ''}
+      ${all.length ? `<div class="ap-gallery count-${all.length}">${all.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+      ${(p.price || p.service_link) ? `<div class="ap-extra">${p.price ? `<span>${esc(p.price)}</span>` : ''}${p.service_link ? `<a href="${esc(p.service_link)}" target="_blank" rel="noopener">رابط الخدمة ↗</a>` : ''}</div>` : ''}
+      <div class="ap-stats">
+        <span title="مشاهدات">👁 ${Number(p.views) || 0}</span>
+        <span title="تفاعلات">❤️ ${Number(p.likes) || 0}</span>
+        <span title="تعليقات">💬 ${Number(p.comments) || 0}</span>
       </div>
-      <div class="ac-actions">
+      <div class="ap-actions">
+        <button class="ac-btn" type="button" data-post-comments="${esc(p.id)}">التعليقات</button>
         <button class="ac-btn danger" type="button" data-post-del="${esc(p.id)}" title="حذف المنشور" aria-label="حذف المنشور">${trashSvg}</button>
       </div>
+      <div class="ap-comments hidden" data-comments-box="${esc(p.id)}"></div>
     </article>`;
   }).join('');
+}
+
+async function loadPostComments(id, box) {
+  if (!box) return;
+  box.innerHTML = '<p class="ac-bio">راه يجيب...</p>';
+  try {
+    const { comments } = await api('/api/admin/posts/' + id + '/comments');
+    const rows = comments || [];
+    box.innerHTML = rows.length
+      ? rows.map((c) => `
+        <div class="ap-comment">
+          <strong>${esc(c.user_name || 'مستخدم')} <small>${relTime(c.created_at)}</small></strong>
+          <p>${esc(c.body)}</p>
+        </div>`).join('')
+      : '<p class="ac-bio">ما كاين حتى تعليق.</p>';
+  } catch {
+    box.innerHTML = '<p class="ac-bio">ما قدرناش نحمّلو التعليقات.</p>';
+  }
 }
 
 function openApplicationForm(a) {
@@ -1832,6 +1853,15 @@ function bindEvents() {
 
   $('#posts-refresh')?.addEventListener('click', loadPosts);
   $('#admin-posts-list')?.addEventListener('click', async (e) => {
+    const cbtn = e.target.closest('[data-post-comments]');
+    if (cbtn) {
+      const id = cbtn.dataset.postComments;
+      const box = document.querySelector(`[data-comments-box="${id}"]`);
+      if (!box) return;
+      const hidden = box.classList.toggle('hidden');
+      if (!hidden) loadPostComments(id, box);
+      return;
+    }
     const btn = e.target.closest('[data-post-del]');
     if (!btn) return;
     const ok = await confirmDialog({ title: 'حذف المنشور؟', message: 'غادي يتحيد نهائياً من الأخبار.', confirmLabel: 'حذف' });
