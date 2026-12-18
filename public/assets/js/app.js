@@ -4541,6 +4541,11 @@ function bindEvents() {
   }, true);
 
   $('#chat-body')?.addEventListener('click', async (e) => {
+    const zoom = e.target.closest('.chat-img img');
+    if (zoom) {
+      openImageLightbox(zoom.src);
+      return;
+    }
     const rx = e.target.closest('[data-msg-react]');
     if (rx) {
       e.stopPropagation();

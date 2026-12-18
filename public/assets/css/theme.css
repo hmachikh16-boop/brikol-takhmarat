@@ -3870,6 +3870,7 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 
 /* فواصل الأيام فالدردشة */
 .chat-day {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3983,19 +3984,21 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 
 /* فقاعة الصورة: عرض ثابت باش ما تختلطش */
 .chat-bubble.chat-img {
-  width: min(240px, 78%);
-  max-width: 78%;
+  width: min(290px, 80%);
+  max-width: 80%;
   padding: 4px;
 }
 
 .chat-bubble.chat-img img {
   display: block;
   width: 100%;
-  height: auto;
+  max-width: 100%;
+  height: 200px;
   max-height: 260px;
   object-fit: cover;
   border-radius: 12px;
   background: #E8ECF2;
+  cursor: zoom-in;
 }
 
 /* سطر الوقت / المشاهدة / الحذف */
@@ -5242,6 +5245,7 @@ body.dark .splash-name {
 }
 
 .chat-bubble {
+  flex: none;
   max-width: 78%;
   padding: 9px 13px;
   border-radius: 18px;

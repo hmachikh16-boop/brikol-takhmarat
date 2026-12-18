@@ -246,6 +246,23 @@ async function uploadChatImage(file) {
   return base + '/storage/v1/object/public/works/' + objectPath;
 }
 
+// عرض الصورة كاملة
+function openLightbox(url) {
+  let lb = document.getElementById('ms-lightbox');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'ms-lightbox';
+    lb.className = 'ms-lightbox';
+    lb.innerHTML = '<button class="ms-lb-close" type="button" aria-label="سد">✕</button><img alt="">';
+    document.body.appendChild(lb);
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.classList.contains('ms-lb-close')) lb.classList.remove('open');
+    });
+  }
+  lb.querySelector('img').src = url;
+  lb.classList.add('open');
+}
+
 function bind() {
   // صورة مكسورة؟ نبدلوها ببديل واضح بدل ما تبقى خط
   document.addEventListener('error', (e) => {
@@ -256,6 +273,12 @@ function bind() {
     span.textContent = 'ما قدرناش نبانو الصورة';
     img.replaceWith(span);
   }, true);
+
+  // الصورة كاملة ملي نضغطو عليها
+  $('#ms-chat-body')?.addEventListener('click', (e) => {
+    const img = e.target.closest('.chat-img img');
+    if (img) openLightbox(img.src);
+  });
 
   $('#ms-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
