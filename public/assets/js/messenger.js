@@ -385,6 +385,11 @@ document.addEventListener('DOMContentLoaded', () => {
   bind();
   loadList();
   checkUpdate();
+  // نسجلو الهوية باش الإشعارات فالخلفية تخدم
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.setDeviceId) window.AndroidBridge.setDeviceId(deviceId());
+    if (window.AndroidBridge && window.AndroidBridge.setCloudConfig && CLOUD) window.AndroidBridge.setCloudConfig(CLOUD.url, CLOUD.key);
+  } catch { /* ignore */ }
   // دعوة من تطبيق حرفي: rassil://chat?ref=...&name=...
   const params = new URLSearchParams(location.search);
   const ref = params.get('ref');
