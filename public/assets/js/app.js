@@ -4367,7 +4367,7 @@ function bindEvents() {
     }
   });
 
-  ['#header-request-btn', '#cta-request-btn', '#empty-request-btn', '#services-request-btn'].forEach((sel) => {
+  ['#header-request-btn', '#cta-request-btn', '#empty-request-btn', '#services-request-btn', '#home-request-btn'].forEach((sel) => {
     const el = $(sel);
     if (el) el.addEventListener('click', () => openRequest(''));
   });

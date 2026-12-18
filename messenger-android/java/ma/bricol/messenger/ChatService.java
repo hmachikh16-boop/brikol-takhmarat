@@ -8,6 +8,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -32,7 +35,7 @@ public class ChatService extends Service {
     public static final String SERVICE_CHANNEL = "rassil_service";
     private static final int SERVICE_NOTIFY = 4100;
     private static final int MESSAGE_NOTIFY = 4101;
-    private static final long INTERVAL = 30000;
+    private static final long INTERVAL = 10000;
 
     private Handler handler;
     private Runnable poller;
@@ -82,6 +85,7 @@ public class ChatService extends Service {
         NotificationChannel messages = new NotificationChannel(CHANNEL_ID, "رسائل راسل الحرفي", NotificationManager.IMPORTANCE_HIGH);
         messages.setDescription("إشعارات الرسائل الجديدة بالصوت");
         messages.enableVibration(true);
+        if (Build.VERSION.SDK_INT >= 30) messages.setAllowBubbles(true);
         nm.createNotificationChannel(messages);
 
         NotificationChannel service = new NotificationChannel(SERVICE_CHANNEL, "خدمة الرسائل", NotificationManager.IMPORTANCE_LOW);
@@ -111,15 +115,41 @@ public class ChatService extends Service {
         String text = last == null || last.isEmpty() ? ("عندك " + count + " رسالة ما قريتيهاش") : last;
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE);
-        Notification n = baseBuilder(CHANNEL_ID)
+
+        Notification.Builder b = baseBuilder(CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setContentIntent(pi)
-                .setAutoCancel(true)
-                .build();
+                .setAutoCancel(true);
+
+        // ستايل الرسائل (بحال ماسنجر)
+        Notification.MessagingStyle style = new Notification.MessagingStyle("أنا");
+        style.setConversationTitle(title);
+        style.addMessage(text, System.currentTimeMillis(), title);
+        b.setStyle(style);
+
+        // فقاعة عائمة فوق التطبيقات (Android 11+)
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                int iconId = getResources().getIdentifier("icon", "drawable", getPackageName());
+                Icon icon = Icon.createWithResource(getPackageName(), iconId);
+                ShortcutManager sm = getSystemService(ShortcutManager.class);
+                ShortcutInfo shortcut = new ShortcutInfo.Builder(this, "rassil_chat")
+                        .setShortLabel("راسل الحرفي")
+                        .setLongLabel("راسل الحرفي")
+                        .setIcon(icon)
+                        .build();
+                sm.pushDynamicShortcut(shortcut);
+                PendingIntent bubbleIntent = PendingIntent.getActivity(this, 2, open, PendingIntent.FLAG_IMMUTABLE);
+                b.setBubbleMetadata(new Notification.BubbleMetadata.Builder(bubbleIntent, icon).setDesiredHeight(620).build());
+            } catch (Exception e) {
+                /* الفقاعات ماشي متوفرة */
+            }
+        }
+
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.notify(MESSAGE_NOTIFY, n);
+        nm.notify(MESSAGE_NOTIFY, b.build());
     }
 
     private void checkMessages() {
