@@ -1026,28 +1026,42 @@ async function collectNotifications() {
       list.push({ ico: m.ico, title: m.title, text: m.text(n), actions: [{ act: m.action, label: m.action === 'store' ? 'شوف المتجر' : 'عرض', post: n.post_id || '' }] });
     });
   } catch { /* ignore */ }
-
-  // طلبات الصداقة (قبول مباشرة من الإشعار)
-  try {
-    const reqs = await cloudRpc('my_friend_requests', { p_device: deviceId() });
-    (Array.isArray(reqs) ? reqs : []).filter((r) => r.direction === 'in').slice(0, 3).forEach((r) => {
-      list.push({
-        ico: '👥',
-        title: 'طلب صداقة',
-        text: `${r.name || 'واحد'} بغا يتصادق معاك`,
-        actions: [
-          { act: 'friend-accept', label: 'قبول', id: r.id, cls: 'primary' },
-          { act: 'friend-decline', label: 'رفض', id: r.id, cls: 'ghost' },
-          { act: 'friends', label: 'شوف الكل', cls: 'link' },
-        ],
-      });
-    });
-  } catch { /* ignore */ }
   return list;
 }
 
-function updateNotifDot(show) {
-  $('#head-dot')?.classList.toggle('hidden', !show);
+function updateNotifDot(count) {
+  const el = $('#notif-count');
+  if (!el) return;
+  const n = Number(count) || 0;
+  el.textContent = n > 9 ? '9+' : String(n);
+  el.classList.toggle('hidden', !n);
+}
+
+async function cloudNotifCount() {
+  try {
+    const rows = await cloudRpc('my_notifications', { p_device: deviceId() });
+    return (Array.isArray(rows) ? rows : []).filter((n) => !n.seen).length;
+  } catch { return 0; }
+}
+
+// أرقام الهيدر: إشعارات / رسائل غير مقروءة / طلبات صداقة
+async function refreshHeaderCounts() {
+  const set = (sel, n) => {
+    const el = $(sel);
+    if (!el) return;
+    n = Number(n) || 0;
+    el.textContent = n > 9 ? '9+' : String(n);
+    el.classList.toggle('hidden', !n);
+  };
+  updateNotifDot(await cloudNotifCount());
+  try {
+    const friends = await cloudRpc('my_friends', { p_device: deviceId() });
+    set('#chat-count', (Array.isArray(friends) ? friends : []).reduce((s, fr) => s + (Number(fr.unread) || 0), 0));
+  } catch { /* ignore */ }
+  try {
+    const reqs = await cloudRpc('my_friend_requests', { p_device: deviceId() });
+    set('#friends-count', (Array.isArray(reqs) ? reqs : []).filter((r) => r.direction === 'in').length);
+  } catch { /* ignore */ }
 }
 
 async function openNotifications() {
@@ -1056,7 +1070,7 @@ async function openNotifications() {
   box.innerHTML = '<p class="notif-empty">راه يتحقق...</p>';
   openModal('notif-modal');
   const list = await collectNotifications();
-  updateNotifDot(list.length > 0);
+  updateNotifDot(0);
   if (list.some((n) => n.action === 'news')) {
     cloudRpc('notifications_mark_read', { p_device: deviceId() }).catch(() => {});
   }
@@ -1075,7 +1089,7 @@ async function openNotifications() {
 
 async function refreshNotifDot() {
   try {
-    updateNotifDot((await collectNotifications()).length > 0);
+    updateNotifDot(await cloudNotifCount());
   } catch { /* ignore */ }
 }
 
@@ -1118,7 +1132,7 @@ function renderFriendRequests(rows) {
       <div class="friend-req">
         ${friendPhoto(r)}
         <span class="friend-req-body">
-          <strong>${esc(r.name || 'مستخدم')}</strong>
+          <strong>${esc(r.name || 'مستخدم')} ${verifiedOf(r.from_ref)}</strong>
           <small>${outgoing ? 'طلب مرسل — في الانتظار' : (r.specialty ? esc(r.specialty) + ' · ' : '') + 'بغا يتصادق معاك'}</small>
         </span>
         <span class="friend-req-actions">
@@ -1141,7 +1155,7 @@ function renderFriendsList(rows) {
         <button class="friend-main" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
           <span class="avatar-wrap">${friendPhoto(fr)}${fr.online ? '<span class="online-dot" title="متصل دابا"></span>' : ''}</span>
           <span class="friend-row-body">
-            <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
+            <strong>${esc(fr.name || 'صديق')} ${verifiedOf(fr.friend_ref)}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
             <small>${esc(fr.last_message || fr.specialty || 'صديق جديد')}</small>
           </span>
           <span class="friend-row-time">${fr.last_at ? relTime(fr.last_at) : ''}</span>
@@ -1247,7 +1261,7 @@ function renderFriendSuggestions(rows) {
       <div class="suggest-row">
         ${friendPhoto(r)}
         <span class="suggest-body">
-          <strong>${esc(r.name || 'واحد')}</strong>
+          <strong>${esc(r.name || 'واحد')} ${verifiedOf(r.ref)}</strong>
           <small>${esc(r.specialty || '')}${r.specialty && r.city ? ' · ' : ''}${esc(r.city || '')}${placeScope(r.city) ? ' · ' + esc(placeScope(r.city)) : ''}</small>
         </span>
         <button class="suggest-add" type="button" data-add-ref="${esc(r.ref)}">+ صداقة</button>
@@ -1335,18 +1349,19 @@ function chatTime(iso) {
 
 function chatBubbleHtml(m) {
   const time = `<small>${chatTime(m.created_at)}</small>`;
+  const del = m.mine && m.id ? `<button class="chat-del" type="button" data-del-msg="${esc(m.id)}" aria-label="حذف الرسالة">✕</button>` : '';
   if (m.type === 'image' && m.image_url) {
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img"><img src="${esc(m.image_url)}" alt="" loading="lazy">${time}</div>`;
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img"><img src="${esc(m.image_url)}" alt="" loading="lazy">${time}${del}</div>`;
   }
   if (m.type === 'post' && m.post_id) {
     return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-open-post="${esc(m.post_id)}" role="button" tabindex="0">
       <span class="cp-head">📰 ${esc(m.post_author || 'حرفي')}</span>
       ${m.post_image ? `<img src="${esc(m.post_image)}" alt="" loading="lazy">` : ''}
       ${m.post_body ? `<p>${esc(String(m.post_body).slice(0, 120))}</p>` : ''}
-      ${time}
+      ${time}${del}
     </div>`;
   }
-  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p>${time}</div>`;
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p>${time}${del}</div>`;
 }
 
 async function loadChat(scroll) {
@@ -1382,7 +1397,7 @@ async function openChat(btn) {
   };
   if (!row.ref) return;
   friendsChat = row;
-  $('#chat-title').textContent = row.name || 'صديق';
+  $('#chat-title').innerHTML = esc(row.name || 'صديق') + ' ' + verifiedOf(row.ref);
   $('#chat-sub').textContent = row.specialty || (row.kind === 'artisan' ? 'حرفي' : 'مستخدم');
   $('#chat-avatar').innerHTML = `<span class="avatar-wrap">${friendPhoto(row)}<span class="online-dot hidden" id="chat-online-dot"></span></span>`;
   $('#chat-body').innerHTML = '<p class="chat-note">راه يجيب الرسائل...</p>';
@@ -1543,7 +1558,7 @@ function postCardHtml(p, myId) {
       <header class="post-head">
         <span class="avatar-wrap">${friendPhoto({ name: p.name, avatar: p.avatar, specialty: p.specialty })}</span>
         <div class="post-who">
-          <strong>${esc(p.name || 'حرفي')}</strong>
+          <strong>${esc(p.name || 'حرفي')} ${verifiedOf(p.artisan_id)}</strong>
           <small>${esc(p.specialty || '')} · ${relTime(p.created_at)}</small>
         </div>
         ${mine
@@ -2817,6 +2832,13 @@ function findMyArtisan(app) {
     || null;
 }
 
+// علامة التوثيق ديال حرفي بمعرّفو (من اللائحة المحلية)
+function verifiedOf(ref) {
+  if (!ref) return '';
+  const a = state.artisans.find((x) => x.id === ref);
+  return a && a.verified ? verifiedSvg : '';
+}
+
 async function resolveMyArtisanFromCloud(app) {
   if (!CLOUD || !CLOUD.url || !CLOUD.key || !app || !app.artisan_id) return;
   const urls = ['artisans?id=eq.' + encodeURIComponent(app.artisan_id) + '&select=*'];
@@ -3418,7 +3440,7 @@ async function openMessages() {
           <button class="friend-main" type="button" data-chat="${esc(fr.friend_ref)}" data-name="${esc(fr.name || '')}" data-avatar="${esc(fr.avatar || '')}" data-specialty="${esc(fr.specialty || '')}" data-kind="${esc(fr.kind || '')}">
             <span class="avatar-wrap">${friendPhoto(fr)}${fr.online ? '<span class="online-dot" title="متصل دابا"></span>' : ''}</span>
             <span class="friend-row-body">
-              <strong>${esc(fr.name || 'صديق')}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
+              <strong>${esc(fr.name || 'صديق')} ${verifiedOf(fr.friend_ref)}${fr.unread ? ` <span class="friend-unread">${fr.unread}</span>` : ''}</strong>
               <small>${esc(fr.last_message || fr.specialty || 'بدا الدردشة')}</small>
             </span>
             <span class="friend-row-time">${fr.last_at ? relTime(fr.last_at) : ''}</span>
@@ -3966,6 +3988,7 @@ function bindEvents() {
 
   // الرسائل من الهيدر
   $('#header-chat-btn')?.addEventListener('click', openMessages);
+  $('#header-friends-btn')?.addEventListener('click', () => setScreen('friends'));
   $('#schema-banner-x')?.addEventListener('click', () => {
     $('#schema-banner')?.classList.add('hidden');
     try { sessionStorage.setItem('bricol_schema_warned', 'off'); } catch { /* ignore */ }
@@ -4041,7 +4064,17 @@ function bindEvents() {
       toast('ما قدرناش نرسلو الصورة', 'error');
     }
   });
-  $('#chat-body')?.addEventListener('click', (e) => {
+  $('#chat-body')?.addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-del-msg]');
+    if (del) {
+      e.stopPropagation();
+      try {
+        const ok = await cloudRpc('delete_message', { p_device: deviceId(), p_id: del.dataset.delMsg });
+        if (ok) del.closest('.chat-bubble')?.remove();
+        else toast('ما قدرناش نحذفو', 'error');
+      } catch { toast('وقع مشكل', 'error'); }
+      return;
+    }
     const card = e.target.closest('[data-open-post]');
     if (!card) return;
     const id = card.dataset.openPost;
@@ -4376,11 +4409,14 @@ async function init() {
   // كنسناو الاسترجاع من السحابة قبل ما نطلبو الاسم
   restoreApplication().finally(() => {
     if (!userName()) openNamePrompt();
-    refreshNotifDot();
+    refreshHeaderCounts();
   });
 
   // تتبع حالة الطلب كل دقيقة (تنبيه ملي تقبل ولا ترفض)
   setInterval(() => { checkApplicationUpdate(); }, 60000);
+
+  // أرقام الهيدر (إشعارات / رسائل / طلبات صداقة)
+  setInterval(() => { if (!document.hidden) refreshHeaderCounts(); }, 60000);
 
   // الحضور: نعلمو السحابة بلي حنا متصلين (باش يبانو الأصدقاء المتصلين)
   if (CLOUD && CLOUD.url && CLOUD.key) {

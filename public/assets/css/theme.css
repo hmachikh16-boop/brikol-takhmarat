@@ -4070,6 +4070,184 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   border-inline-start: 3px solid #FF7A00;
 }
 
+/* أرقام الهيدر */
+.head-count {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-size: 0.56rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid #FFFFFF;
+  line-height: 1;
+}
+
+/* حذف الرسالة */
+.chat-del {
+  margin-inline-start: 5px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  color: inherit;
+  opacity: 0.55;
+  vertical-align: middle;
+}
+
+.chat-del:hover {
+  opacity: 1;
+}
+
+.chat-bubble small {
+  display: inline-block;
+  margin-top: 0;
+}
+
+.chat-bubble p + small {
+  margin-inline-start: 6px;
+}
+
+/* حجم علامة التوثيق فالنصوص الصغيرة */
+.post-who .verified-badge,
+.friend-row-body .verified-badge,
+.suggest-body .verified-badge,
+.friend-req-body .verified-badge {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+
+.chat-id .verified-badge {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
+/* ============================================================
+   الأخبار: كروت المنشورات (تحسين بصري)
+   ============================================================ */
+
+.post-card {
+  padding: 14px;
+  gap: 10px;
+  border-radius: 18px;
+  box-shadow: 0 3px 14px rgba(30, 58, 95, 0.06);
+  animation: post-in 0.22s ease;
+}
+
+@keyframes post-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.post-head {
+  gap: 10px;
+}
+
+.post-head .avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.post-who strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.post-who small {
+  font-size: 0.64rem;
+  color: #7A7A7A;
+}
+
+.follow-btn {
+  padding: 5px 12px;
+  font-size: 0.66rem;
+}
+
+.post-body {
+  font-size: 0.86rem;
+  line-height: 1.75;
+  color: #1E3A5F;
+}
+
+.post-image {
+  border-radius: 14px;
+}
+
+.post-image img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  max-height: none;
+}
+
+.post-gallery {
+  gap: 4px;
+  border-radius: 14px;
+}
+
+.post-gallery img {
+  max-height: none;
+}
+
+.post-gallery.count-2 img,
+.post-gallery.count-4 img {
+  aspect-ratio: 1;
+}
+
+.post-gallery.count-3 img:not(:first-child) {
+  aspect-ratio: 1.6;
+}
+
+.post-extra {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid #EEF2F7;
+}
+
+.post-price,
+.post-service {
+  font-size: 0.68rem;
+}
+
+.post-stats {
+  padding-top: 2px;
+  font-size: 0.66rem;
+  color: #7A7A7A;
+}
+
+.post-stats b {
+  font-weight: 900;
+}
+
+.post-reactions {
+  font-size: 0.8rem;
+}
+
+.post-actions {
+  padding-top: 9px;
+  border-top: 1px solid #F2F4F7;
+}
+
+.post-act {
+  padding: 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border-radius: 10px;
+}
+
+.post-act svg {
+  width: 15px;
+  height: 15px;
+}
+
 .chat-form {
   display: flex;
   gap: 8px;

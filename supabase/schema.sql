@@ -1705,6 +1705,28 @@ $$;
 grant execute on function public.send_message(text, text, text, text, text, uuid) to anon;
 grant execute on function public.friend_messages(text, text, integer) to anon;
 
+-- حذف الرسالة من طرف صاحبها
+create or replace function public.delete_message(p_device text, p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+  v_sender text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  select msg.sender into v_sender from public.messages msg where msg.id = p_id;
+  if v_sender is null or v_sender <> v_me then return false; end if;
+  delete from public.messages where id = p_id;
+  return true;
+end;
+$$;
+
+grant execute on function public.delete_message(text, uuid) to anon;
+
 -- ============================================================================
 -- الأخبار v3: ملخص التفاعلات
 -- ============================================================================
