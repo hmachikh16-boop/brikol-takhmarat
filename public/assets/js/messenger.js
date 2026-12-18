@@ -247,6 +247,16 @@ async function uploadChatImage(file) {
 }
 
 function bind() {
+  // صورة مكسورة؟ نبدلوها ببديل واضح بدل ما تبقى خط
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.closest('.chat-img, .chat-post')) return;
+    const span = document.createElement('span');
+    span.className = 'chat-img-broken';
+    span.textContent = 'ما قدرناش نبانو الصورة';
+    img.replaceWith(span);
+  }, true);
+
   $('#ms-list')?.addEventListener('click', (e) => {
     const row = e.target.closest('[data-chat]');
     if (row) openChat(row);

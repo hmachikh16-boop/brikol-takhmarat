@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة راسل الحرفي على الهاتف</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 20px 12px;
+    background: #E9EDF2; font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; color: #1E3A5F;
+  }
+  .caption { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 800; }
+  .caption .dot { width: 8px; height: 8px; border-radius: 50%; background: #FF7A00; box-shadow: 0 0 0 4px rgba(255,122,0,.15); }
+  .phone {
+    width: 390px; max-width: 100%; height: 844px; max-height: calc(100vh - 120px);
+    padding: 12px; border-radius: 52px; position: relative;
+    background: linear-gradient(160deg, #1E3A5F, #0F2440);
+    box-shadow: 0 40px 90px rgba(30,58,95,.35), inset 0 0 0 2px rgba(255,255,255,.08);
+  }
+  .phone::before { content: ""; position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 110px; height: 26px; border-radius: 999px; background: #0F2440; z-index: 2; }
+  .phone iframe { width: 100%; height: 100%; border: 0; border-radius: 40px; background: #fff; }
+  .hint { font-size: .72rem; color: #7A7A7A; }
+</style>
+</head>
+<body>
+  <div class="caption"><span class="dot"></span> معاينة حية على شكل هاتف — راسل الحرفي</div>
+  <div class="phone"><iframe src="/messenger.html" title="راسل الحرفي"></iframe></div>
+  <div class="hint">كتستعمل حساب الهاتف المرتبط بهاد الجهاز (الداتا الحقيقية من السحابة).</div>
+  <script>
+    try {
+      if (new URLSearchParams(location.search).get('anon') !== '1') {
+        localStorage.setItem('bricol_device_id', 'android-638644b20b2ab4ef');
+        localStorage.setItem('bricol_user_name', 'مستخدم');
+      }
+    } catch (e) { /* ignore */ }
+  </script>
+</body>
+</html>

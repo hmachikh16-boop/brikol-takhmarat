@@ -4533,7 +4533,7 @@ function bindEvents() {
 
   $('#chat-body')?.addEventListener('error', (e) => {
     const img = e.target;
-    if (!img || img.tagName !== 'IMG' || !img.closest('.chat-img')) return;
+    if (!img || img.tagName !== 'IMG' || !img.closest('.chat-img, .chat-post')) return;
     const span = document.createElement('span');
     span.className = 'chat-img-broken';
     span.textContent = 'ما قدرناش نبانو الصورة';
