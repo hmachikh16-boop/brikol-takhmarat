@@ -85,6 +85,7 @@ db.exec(`
     specialty    TEXT NOT NULL DEFAULT '',
     city         TEXT NOT NULL DEFAULT '',
     message      TEXT NOT NULL DEFAULT '',
+    artisan_id   TEXT NOT NULL DEFAULT '',
     status       TEXT NOT NULL DEFAULT 'new',
     created_at   TEXT NOT NULL,
     updated_at   TEXT NOT NULL
@@ -232,6 +233,10 @@ try {
 
 try {
   db.exec("ALTER TABLE applications ADD COLUMN avatar TEXT NOT NULL DEFAULT ''");
+} catch { /* العمود موجود من قبل */ }
+
+try {
+  db.exec("ALTER TABLE requests ADD COLUMN artisan_id TEXT NOT NULL DEFAULT ''");
 } catch { /* العمود موجود من قبل */ }
 
 // نسخ احتياطي ديال القاعدة (كيحتفظ بآخر 7 نسخ)
@@ -514,6 +519,7 @@ function sanitizeRequest(input) {
   if (!/^\+?[0-9][0-9\s\-()]{5,19}$/.test(out.client_phone)) errors.push('رقم الهاتف ماشي صحيح');
   out.specialty = str(input.specialty, 60);
   out.city = str(input.city, 60);
+  out.artisan_id = str(input.artisan_id, 64);
   out.message = str(input.message, 1000);
   if (out.message.length < 5) errors.push('وصف الخدمة اللي بغيتي');
   return { value: out, errors };
@@ -543,8 +549,8 @@ const stmt = {
   patchArtisan: db.prepare('UPDATE artisans SET status = ?, updated_at = ? WHERE id = ?'),
   requests: db.prepare('SELECT * FROM requests ORDER BY created_at DESC'),
   insertRequest: db.prepare(`
-    INSERT INTO requests (id, client_name, client_phone, specialty, city, message, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'new', ?, ?)
+    INSERT INTO requests (id, client_name, client_phone, specialty, city, message, artisan_id, status, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)
   `),
   patchRequest: db.prepare('UPDATE requests SET status = ?, updated_at = ? WHERE id = ?'),
   deleteRequest: db.prepare('DELETE FROM requests WHERE id = ?'),
@@ -639,7 +645,7 @@ route('POST', /^\/api\/requests$/, async (req, res) => {
   if (errors.length) return sendError(res, 422, errors[0], { errors });
   const id = crypto.randomUUID();
   const now = nowIso();
-  stmt.insertRequest.run(id, value.client_name, value.client_phone, value.specialty, value.city, value.message, now, now);
+  stmt.insertRequest.run(id, value.client_name, value.client_phone, value.specialty, value.city, value.message, value.artisan_id, now, now);
   sendJson(res, 201, { ok: true, id });
 });
 
@@ -1754,11 +1760,11 @@ async function cloudPullFeedback() {
     }
 
     const insertRequest = db.prepare(`
-      INSERT OR IGNORE INTO requests (id, client_name, client_phone, specialty, city, message, status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR IGNORE INTO requests (id, client_name, client_phone, specialty, city, message, artisan_id, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const r of requests) {
-      insertRequest.run(r.id, r.client_name || '', r.client_phone || '', r.specialty || '', r.city || '', r.message || '', r.status || 'new', r.created_at || nowIso(), r.updated_at || nowIso());
+      insertRequest.run(r.id, r.client_name || '', r.client_phone || '', r.specialty || '', r.city || '', r.message || '', r.artisan_id || '', r.status || 'new', r.created_at || nowIso(), r.updated_at || nowIso());
     }
 
     const applications = await get('applications?select=*&order=created_at.asc');

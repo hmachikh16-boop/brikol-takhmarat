@@ -1943,6 +1943,26 @@ $$;
 
 grant execute on function public.erase_my_data(text) to anon;
 
+-- إشعار الحرفي بطلب خدمة جديد
+create or replace function public.notify_request(p_device text, p_artisan text, p_body text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_kind text;
+  v_me text;
+begin
+  select m.p_kind, m.p_ref into v_kind, v_me from public._friend_me(p_device) m;
+  if not exists (select 1 from public.artisans a where a.id = p_artisan) then return; end if;
+  insert into public.notifications (recipient_ref, kind, actor_ref, actor_name, body)
+  values (p_artisan, 'request', v_me, public._actor_name(v_kind, v_me), left(coalesce(p_body, ''), 80));
+end;
+$$;
+
+grant execute on function public.notify_request(text, text, text) to anon;
+
 -- ============================================================================
 -- تم! من بعد:
 -- 1. Project Settings → API: خد URL و anon public key و service_role key.

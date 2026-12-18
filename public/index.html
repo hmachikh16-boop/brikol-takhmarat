@@ -842,6 +842,23 @@
     </div>
   </div>
 
+  <!-- نافذة اختيار الحرفي -->
+  <div class="modal" id="pick-artisan-modal" role="dialog" aria-modal="true" aria-labelledby="pick-artisan-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close aria-label="سد">✕</button>
+      <div class="modal-head">
+        <span class="modal-emoji" aria-hidden="true">👷</span>
+        <div>
+          <h3 id="pick-artisan-title">اختار حرفي</h3>
+          <p id="pick-artisan-sub">حرفيين من نفس بلديتك، الأعلى تقييماً.</p>
+        </div>
+      </div>
+      <div class="pick-list" id="pick-artisan-list"></div>
+      <button class="btn btn-ghost btn-block" id="pick-none" type="button">أرسل الطلب بلا اختيار حرفي</button>
+    </div>
+  </div>
+
   <!-- نافذة تأكيد صغيرة -->
   <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
     <div class="modal-backdrop" data-close></div>

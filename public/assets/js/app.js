@@ -1074,6 +1074,7 @@ async function collectNotifications() {
       comment: { ico: '💬', title: 'تعليق جديد', text: (n) => `${n.actor_name || 'واحد'} علّق: ${n.body || ''}`, action: 'news' },
       post: { ico: '📰', title: 'منشور جديد', text: (n) => `${n.actor_name || 'حرفي'} نشر منشور جديد`, action: 'news' },
       product: { ico: '🛍️', title: 'جديد فالمتجر', text: (n) => `${n.actor_name || 'حرفي'} زاد منتج فالمتجر`, action: 'store' },
+      request: { ico: '📩', title: 'طلب خدمة جديد', text: (n) => `${n.actor_name || 'واحد'} بعث طلب: ${n.body || ''}`, action: 'request' },
     };
     (Array.isArray(rows) ? rows : []).filter((n) => !n.seen).slice(0, 6).forEach((n) => {
       const m = map[n.kind] || { ico: '🔔', title: 'إشعار', text: () => n.body || '', action: 'news' };
@@ -4183,6 +4184,8 @@ function openRequest(specialty = '') {
   openModal('request-modal');
 }
 
+let pendingRequest = null;
+
 async function submitRequest(e) {
   e.preventDefault();
   const form = e.currentTarget;
@@ -4209,15 +4212,55 @@ async function submitRequest(e) {
     return;
   }
 
-  const btn = $('#request-submit');
-  btn.disabled = true;
-  const old = btn.textContent;
-  btn.innerHTML = '<span class="spinner"></span> راه يبعث...';
+  pendingRequest = data;
+  showArtisanPicker(data);
+}
+
+// نافذة اختيار الحرفي (من نفس البلدية، الأعلى تقييماً)
+function showArtisanPicker(data) {
+  const city = data.city || '';
+  const here = city ? dairaOfCommune(city) : null;
+  let rows = city ? (state.artisans || []).filter((a) => a.city === city) : [];
+  let scope = rows.length ? 'نفس البلدية' : '';
+  if (!rows.length && here) {
+    rows = (state.artisans || []).filter((a) => here.daira.communes.includes(a.city));
+    scope = rows.length ? 'نفس الدائرة' : '';
+  }
+  if (!rows.length && here) {
+    const wilayaCommunes = here.wilaya.dairas.reduce((acc, da) => acc.concat(da.communes), []);
+    rows = (state.artisans || []).filter((a) => wilayaCommunes.includes(a.city));
+    scope = rows.length ? 'نفس الولاية' : '';
+  }
+  rows = rows
+    .filter((a) => a.status !== 'hidden')
+    .sort((a, b) => b.reputation - a.reputation || b.reviews - a.reviews)
+    .slice(0, 4);
+
+  const sub = $('#pick-artisan-sub');
+  if (sub) sub.textContent = scope ? `حرفيين من ${scope}، الأعلى تقييماً.` : 'ما لقيناش حرفيين فهاد المنطقة — الطلب غادي يوصل للإدارة.';
+  const list = $('#pick-artisan-list');
+  if (list) {
+    list.innerHTML = rows.length
+      ? rows.map((a) => `
+        <button class="pick-row" type="button" data-pick="${esc(a.id)}" data-phone="${esc(a.phone || '')}">
+          <span class="avatar-wrap">${artisanAvatar(a)}</span>
+          <span class="pick-body">
+            <strong>${esc(a.name)} ${a.verified ? verifiedSvg : ''}</strong>
+            <small>${esc(a.specialty || '')}${a.city ? ' · ' + esc(a.city) : ''}</small>
+            <span class="stars-row">${starsHtml(a.reputation)}<b class="rating-num">${Number(a.reputation).toFixed(1)}</b><span class="reviews-count">(${a.reviews})</span></span>
+          </span>
+          <span class="pick-cta">اختار</span>
+        </button>`).join('')
+      : '<p class="friends-note">ما كاين حتى حرفي فهاد المنطقة.</p>';
+  }
+  openModal('pick-artisan-modal');
+}
+
+// إرسال الطلب (محلي ولا سحابي)
+async function sendRequestData(data) {
   try {
     await api('/api/requests', { method: 'POST', body: JSON.stringify(data) });
     saveMyRequest({ at: Date.now(), specialty: data.specialty, city: data.city, status: 'sent' });
-    form.reset();
-    closeModal($('#request-modal'));
     toast('وصلنا الطلب تاعك! راح نتواصلو معاك قريب.', 'success', 4200);
   } catch (err) {
     if (err.offline) {
@@ -4229,20 +4272,56 @@ async function submitRequest(e) {
       if (!sent) queueOffline('request', data);
       saveMyRequest({ at: Date.now(), specialty: data.specialty, city: data.city, status: sent ? 'sent' : 'pending' });
       renderPending();
-      form.reset();
-      closeModal($('#request-modal'));
       toast(
-        sent ? 'تبعثت طلبك للسحابة' : 'ما كاين حتى اتصال دروك — تسجل الطلب في التيليفون وراح يتبعث ملي يرجع الإنترنت',
+        sent ? 'تبعثت طلبك للسحابة' : 'تسجل الطلب في التيليفون — راح يتبعث ملي يرجع الإنترنت',
         sent ? 'success' : 'error',
         5200
       );
     } else {
       toast(err.message, 'error');
     }
-  } finally {
-    btn.disabled = false;
-    btn.textContent = old;
   }
+}
+
+async function pickArtisan(btn) {
+  const data = pendingRequest;
+  if (!data) return;
+  pendingRequest = null;
+  const artisanId = btn.dataset.pick || '';
+  const phone = btn.dataset.phone || '';
+  const artisan = (state.artisans || []).find((a) => a.id === artisanId);
+  closeModal($('#pick-artisan-modal'));
+  closeModal($('#request-modal'));
+  $('#request-form')?.reset();
+
+  // واتساب دغيا (بضغطة المستخدم)
+  if (phone) {
+    const text = [
+      `السلام عليكم ${artisan ? artisan.name : ''}، عندي طلب خدمة من تطبيق حرفي:`,
+      `الاسم: ${data.client_name}`,
+      `التيليفون: ${data.client_phone}`,
+      data.specialty ? `الخدمة: ${data.specialty}` : '',
+      data.city ? `المدينة: ${data.city}` : '',
+      `الوصف: ${data.message}`,
+    ].filter(Boolean).join('\n');
+    window.open(waHref(phone) + '?text=' + encodeURIComponent(text), '_blank');
+  }
+
+  await sendRequestData({ ...data, artisan_id: artisanId });
+  // إشعار الحرفي فحسابو
+  if (artisanId) {
+    cloudRpc('notify_request', { p_device: deviceId(), p_artisan: artisanId, p_body: data.message.slice(0, 80) }).catch(() => {});
+  }
+}
+
+async function sendRequestWithoutArtisan() {
+  const data = pendingRequest;
+  if (!data) return;
+  pendingRequest = null;
+  closeModal($('#pick-artisan-modal'));
+  closeModal($('#request-modal'));
+  $('#request-form')?.reset();
+  await sendRequestData(data);
 }
 
 // ---------------------------------------------------------------------------
@@ -4826,6 +4905,11 @@ function bindEvents() {
   bindNewsPull();
 
   $('#request-form').addEventListener('submit', submitRequest);
+  $('#pick-artisan-list')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-pick]');
+    if (row) pickArtisan(row);
+  });
+  $('#pick-none')?.addEventListener('click', sendRequestWithoutArtisan);
   $('#offer-form')?.addEventListener('submit', submitOffer);
   $('#store-offer')?.addEventListener('click', openOfferModal);
   initOfferUpload();
