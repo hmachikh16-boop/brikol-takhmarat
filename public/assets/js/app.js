@@ -1531,9 +1531,32 @@ const ICO_TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" s
 const REACTIONS = { love: '❤️', like: '👍', fire: '🔥' };
 const REACTION_LABELS = { love: 'إعجاب', like: 'مزيان', fire: 'نار' };
 
-const newsState = { before: null, loading: false, done: false, sort: 'new', q: '', firstId: null, count: 0 };
+const newsState = { before: null, loading: false, done: false, sort: 'new', q: '', firstId: null, count: 0, lastDay: '' };
 let composeFiles = [];
 let newsLiveTimer = null;
+
+function hiddenPostIds() {
+  const v = readJson('bricol_hidden_posts', []);
+  return Array.isArray(v) ? v : [];
+}
+
+function hidePost(id) {
+  const list = hiddenPostIds();
+  if (!list.includes(id)) list.push(id);
+  writeJson('bricol_hidden_posts', list);
+}
+
+function dayLabel(iso) {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const now = new Date();
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d1 = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+  const diff = Math.round((d0 - d1) / 86400000);
+  if (diff === 0) return 'اليوم';
+  if (diff === 1) return 'أمس';
+  return dt.toLocaleDateString('ar-DZ', { day: 'numeric', month: 'long', year: 'numeric' });
+}
 
 function postImageList(p) {
   let list = [];
@@ -1636,11 +1659,15 @@ function postCardHtml(p, myId) {  const id = esc(p.id);
           <strong>${esc(p.name || 'حرفي')} ${verifiedOf(p.artisan_id)}</strong>
           <small>${esc(p.specialty || '')} · ${relTime(p.created_at)}</small>
         </div>
-        ${mine
-          ? `<button class="post-del" type="button" data-del-post="${id}" aria-label="حذف المنشور">${ICO_TRASH}</button>`
-          : `<button class="follow-btn ${p.following ? 'on' : ''}" type="button" data-follow="${esc(p.artisan_id)}">
-              ${p.following ? '✓ متابع' : '+ متابعة'}
-            </button>`}
+        ${mine ? '' : `<button class="follow-btn ${p.following ? 'on' : ''}" type="button" data-follow="${esc(p.artisan_id)}">${p.following ? '✓ متابع' : '+ متابعة'}</button>`}
+        <button class="post-menu-btn" type="button" data-post-menu="${id}" aria-label="خيارات المنشور">⋯</button>
+        <div class="post-menu hidden" data-post-menu-box="${id}">
+          ${p.body ? `<button type="button" data-post-copy="${id}">نسخ النص</button>` : ''}
+          <button type="button" data-hide-post="${id}">خفّي المنشور</button>
+          ${mine
+            ? `<button type="button" class="danger" data-del-post="${id}">حذف المنشور</button>`
+            : `<button type="button" class="danger" data-report="${id}">تبليغ</button>`}
+        </div>
       </header>
       ${p.body ? `<p class="post-body ${String(p.body).length > 220 ? 'clamped' : ''}">${esc(p.body)}</p>${String(p.body).length > 220 ? '<button class="post-more" type="button" data-more>شوف المزيد</button>' : ''}` : ''}
       ${postGalleryHtml(p)}
@@ -1663,7 +1690,6 @@ function postCardHtml(p, myId) {  const id = esc(p.id);
         </div>
         <button class="post-act" type="button" data-comment="${id}" data-name="${esc(p.name || '')}">${ICO_CHAT} تعليق</button>
         <button class="post-act" type="button" data-share-post data-share-id="${id}" data-name="${esc(p.name || '')}" data-body="${esc(String(p.body || '').slice(0, 120))}">${ICO_SHARE} مشاركة</button>
-        <button class="post-act post-flag" type="button" data-report="${id}" aria-label="تبليغ">⚑</button>
       </div>
     </article>`;
 }
@@ -1690,6 +1716,7 @@ async function loadNews(reset = true) {
     newsState.done = false;
     newsState.count = 0;
     newsState.firstId = null;
+    newsState.lastDay = '';
     box.innerHTML = skeletonPosts(3);
     $('#news-empty')?.classList.add('hidden');
     $('#news-new-pill')?.classList.add('hidden');
@@ -1717,13 +1744,23 @@ async function loadNews(reset = true) {
       const app = myApplication();
       const me = app && app.status === 'approved' ? findMyArtisan(app) : null;
       const ads = (state.products || []).filter((x) => x && x.id && Number(x.active) !== 0 && !x.sold);
+      const hidden = hiddenPostIds();
+      const shown = list.filter((p) => !hidden.includes(p.id));
       let html = '';
-      list.forEach((p, i) => {
+      let lastDay = newsState.lastDay || '';
+      shown.forEach((p, i) => {
+        const day = dayLabel(p.created_at);
+        if (day && day !== lastDay) {
+          html += `<div class="feed-day"><span>${esc(day)}</span></div>`;
+          lastDay = day;
+        }
         html += postCardHtml(p, me && me.id);
         // إعلان كل 3 منشورات
         if (ads.length && (i + 1) % 3 === 0) html += adCardHtml(ads[(Math.floor((i + 1) / 3) - 1) % ads.length]);
       });
+      newsState.lastDay = lastDay;
       box.insertAdjacentHTML('beforeend', html);
+      markViews(shown);
       newsState.count += list.length;
       newsState.before = list[list.length - 1].created_at;
       if (!newsState.firstId) newsState.firstId = list[0].id;
@@ -1746,6 +1783,7 @@ function renderCompose() {
   const artisan = app && app.status === 'approved' ? findMyArtisan(app) : null;
   box.classList.toggle('hidden', !artisan);
   if (artisan) $('#compose-avatar').innerHTML = artisanAvatar(artisan);
+  $('#news-fab')?.classList.toggle('hidden', !artisan);
 }
 
 async function uploadPostImage(file, folder = 'posts') {
@@ -3448,6 +3486,13 @@ async function saveAvatarChoice() {
 function openUserAvatarPicker() {
   $('#gender-step')?.classList.remove('hidden');
   $('#gender-picker')?.classList.add('hidden');
+  // رقم النسخة المثبتة (باش تعرف واش التطبيق محدّث)
+  const versionEl = $('#app-version');
+  if (versionEl) {
+    let v = '';
+    try { v = window.AndroidBridge && window.AndroidBridge.getAppVersion ? window.AndroidBridge.getAppVersion() : ''; } catch { v = ''; }
+    versionEl.textContent = v ? 'النسخة المثبتة: ' + v : 'نسخة الويب';
+  }
   const nameInput = $('#user-name-input');
   if (nameInput) nameInput.value = userName() || '';
   const current = userAvatar();
@@ -4288,9 +4333,33 @@ function bindEvents() {
     }
     const img = e.target.closest('.post-image img, .post-gallery img');
     if (img) return openImageLightbox(img.src);
+    const menuBtn = e.target.closest('[data-post-menu]');
+    if (menuBtn) {
+      const box = document.querySelector(`[data-post-menu-box="${menuBtn.dataset.postMenu}"]`);
+      const wasHidden = box && box.classList.contains('hidden');
+      document.querySelectorAll('.post-menu').forEach((b) => b.classList.add('hidden'));
+      if (box && wasHidden) box.classList.remove('hidden');
+      return;
+    }
+    const copyBtn = e.target.closest('[data-post-copy]');
+    if (copyBtn) {
+      document.querySelectorAll('.post-menu').forEach((b) => b.classList.add('hidden'));
+      const text = copyBtn.closest('.post-card')?.querySelector('.post-body')?.textContent || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('تنسخ النص', 'success', 1600);
+      } catch { /* ignore */ }
+      return;
+    }
+    const hideBtn = e.target.closest('[data-hide-post]');
+    if (hideBtn) {
+      hidePost(hideBtn.dataset.hidePost);
+      hideBtn.closest('.post-card')?.remove();
+      toast('تخفى المنشور', 'success', 1600);
+      return;
+    }
     const del = e.target.closest('[data-del-post]');
-    if (del) {
-      const pid = del.dataset.delPost;
+    if (del) {      const pid = del.dataset.delPost;
       const sure = await askConfirm('حذف المنشور؟', 'غادي يتحيد نهائياً من الأخبار.', 'حذف');
       if (!sure) return;
       try {
@@ -4355,6 +4424,14 @@ function bindEvents() {
     loadNews(true);
   });
   $('#news-new-pill')?.addEventListener('click', () => loadNews(true));
+  $('#news-fab')?.addEventListener('click', () => {
+    $('#news-compose')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#post-body')?.focus();
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.post-menu') || e.target.closest('[data-post-menu]')) return;
+    document.querySelectorAll('.post-menu').forEach((b) => b.classList.add('hidden'));
+  });
   window.addEventListener('scroll', () => {
     if (isMobile() && state.screen !== 'news') return;
     if (newsState.loading || newsState.done) return;

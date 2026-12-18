@@ -4533,6 +4533,126 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
   background: #FFFFFF;
 }
 
+.app-version {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 0.64rem;
+  color: #9AA1A9;
+  font-weight: 700;
+}
+
+/* قائمة المنشور */
+.post-head {
+  position: relative;
+}
+
+.post-menu-btn {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  color: #7A7A7A;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.post-menu-btn:hover {
+  background: #F2F4F7;
+  color: #1E3A5F;
+}
+
+.post-menu {
+  position: absolute;
+  top: 40px;
+  inset-inline-end: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  box-shadow: 0 12px 28px rgba(30, 58, 95, 0.16);
+}
+
+.post-menu button {
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #1E3A5F;
+}
+
+.post-menu button:hover {
+  background: #F2F4F7;
+}
+
+.post-menu button.danger {
+  color: #B42318;
+}
+
+/* الصور على العرض الكامل */
+.post-card {
+  overflow: hidden;
+}
+
+.post-image,
+.post-gallery {
+  margin-inline: -14px;
+  border-radius: 0;
+}
+
+/* فاصل الأيام */
+.feed-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 2px;
+  color: #7A7A7A;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.feed-day::before,
+.feed-day::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #E8ECF2;
+}
+
+/* زر النشر العائم */
+.news-fab {
+  position: fixed;
+  bottom: calc(88px + var(--safe-bottom));
+  inset-inline-end: 16px;
+  z-index: 60;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF7A00, #FF9A3D);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 26px rgba(255, 122, 0, 0.35);
+  transition: transform 0.12s ease;
+}
+
+.news-fab:active {
+  transform: scale(0.94);
+}
+
+@media (min-width: 761px) {
+  .news-fab {
+    display: none;
+  }
+}
+
 .chat-form {
   display: flex;
   gap: 8px;
