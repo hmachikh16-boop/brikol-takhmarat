@@ -216,3 +216,28 @@
   border-color: #FF7A00;
   background: #FFFFFF;
 }
+
+/* شريط التحديث */
+.ms-update {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: #FFF1E5;
+  color: #8A4B00;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ms-update span {
+  flex: 1;
+}
+
+.ms-update button {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #FF7A00;
+  color: #FFFFFF;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
