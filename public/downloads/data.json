@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T19:19:58.689Z",
+  "generatedAt": "2026-12-18T19:26:01.058Z",
   "meta": {
     "name": "حرفي",
     "tagline": "الحرفي اللي قريب منك",
@@ -4877,27 +4877,6 @@
       "avatar": "assets/avatars/av-06.jpg",
       "created_at": "2026-12-17T23:56:20.756Z",
       "updated_at": "2026-12-17T23:56:38.903Z"
-    },
-    {
-      "id": "3945207f-fd58-49db-837a-7193faf5d005",
-      "name": "حوسين",
-      "phone": "0666003037",
-      "specialty": "الصباغة",
-      "city": "تخمارت",
-      "neighborhood": "الاستقلال",
-      "experience": 5,
-      "competence": 3,
-      "reputation": 0,
-      "reviews": 0,
-      "status": "available",
-      "verified": 0,
-      "featured": 1,
-      "badges": "",
-      "can_sell": 1,
-      "bio": "",
-      "avatar": "assets/avatars/av-20.jpg",
-      "created_at": "2026-12-17T23:58:18.811Z",
-      "updated_at": "2026-12-18T00:37:28.606Z"
     }
   ],
   "products": [
