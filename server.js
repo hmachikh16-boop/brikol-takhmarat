@@ -1055,6 +1055,17 @@ route('DELETE', /^\/api\/admin\/posts\/([0-9a-fA-F-]{8,64})$/, async (req, res, 
   sendJson(res, 200, { ok: true });
 }, { auth: true });
 
+route('GET', /^\/api\/admin\/posts$/, async (req, res) => {
+  try {
+    const rows = await cloudFetch('posts?select=*&order=created_at.desc&limit=100');
+    const names = new Map(stmt.allArtisans.all().map((a) => [a.id, a.name]));
+    const posts = (rows || []).map((p) => ({ ...p, artisan_name: names.get(p.artisan_id) || '' }));
+    sendJson(res, 200, { posts });
+  } catch (err) {
+    sendJson(res, 200, { posts: [], error: err.message });
+  }
+}, { auth: true });
+
 // ---- الشكاوي ----
 route('GET', /^\/api\/admin\/complaints$/, async (req, res) => {
   const complaints = db.prepare('SELECT * FROM complaints ORDER BY created_at DESC').all();

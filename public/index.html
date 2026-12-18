@@ -570,6 +570,10 @@
           <p>الدردشات ديالك مع الأصدقاء.</p>
         </div>
       </div>
+      <div class="messages-search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="messages-search" placeholder="حوس على صديق..." aria-label="البحث فالرسائل" autocomplete="off">
+      </div>
       <div class="friends-list" id="messages-list"></div>
     </div>
   </div>
@@ -753,6 +757,24 @@
       <div class="friends-list" id="share-friends-list"></div>
       <div class="form-actions">
         <button class="btn btn-ghost btn-block" type="button" id="share-external">مشاركة خارجية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد صغيرة -->
+  <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card confirm-card">
+      <div class="modal-head">
+        <span class="modal-emoji" id="confirm-icon" aria-hidden="true">🗑️</span>
+        <div>
+          <h3 id="confirm-title">واش عندك متأكد؟</h3>
+          <p id="confirm-message">هاد العملية ما ترجعش.</p>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-danger" id="confirm-ok" type="button">حذف</button>
+        <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
       </div>
     </div>
   </div>

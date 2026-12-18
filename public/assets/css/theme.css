@@ -4090,8 +4090,7 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 }
 
 /* حذف الرسالة */
-.chat-del {
-  margin-inline-start: 5px;
+.chat-del {  margin-inline-start: 5px;
   font-size: 0.56rem;
   font-weight: 900;
   color: inherit;
@@ -4246,6 +4245,126 @@ body[data-view="home"] .bottom-nav [data-tab="store"].active svg {
 .post-act svg {
   width: 15px;
   height: 15px;
+}
+
+/* تأكيد الحذف */
+.btn-danger {
+  background: #D9534F;
+  color: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(217, 83, 79, 0.2);
+}
+
+.btn-danger:hover {
+  background: #C43C38;
+}
+
+.confirm-card {
+  max-width: 380px;
+}
+
+.confirm-card .modal-emoji {
+  background: #FDF0EF;
+  border-color: #F2CBC7;
+}
+
+/* ============================================================
+   الدردشة: المشاهدة والتفاعلات والبحث
+   ============================================================ */
+
+.chat-bubble {
+  position: relative;
+}
+
+.chat-ticks {
+  font-size: 0.6rem;
+  margin-inline-start: 4px;
+  opacity: 0.65;
+  letter-spacing: -1px;
+  vertical-align: middle;
+}
+
+.chat-ticks.read {
+  opacity: 1;
+  color: #FFFFFF;
+  font-weight: 900;
+}
+
+.chat-bubble.theirs .chat-ticks {
+  color: #1E3A5F;
+}
+
+.msg-reactions {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.msg-reactions i {
+  font-style: normal;
+  font-size: 0.6rem;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  padding: 0 4px;
+  line-height: 1.5;
+}
+
+.msg-react-bar {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  inset-inline-start: 0;
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #E8ECF2;
+  box-shadow: 0 8px 20px rgba(30, 58, 95, 0.18);
+  z-index: 5;
+}
+
+.msg-react-bar button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.msg-react-bar button:hover {
+  transform: scale(1.15);
+  background: #FFF1E5;
+}
+
+.messages-search {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.messages-search svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9AA1A9;
+  pointer-events: none;
+}
+
+.messages-search input {
+  width: 100%;
+  padding: 9px 36px 9px 12px;
+  border-radius: 999px;
+  border: 1px solid #E8ECF2;
+  background: #F2F4F7;
+  color: #1E3A5F;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.messages-search input:focus {
+  border-color: #FF7A00;
+  background: #FFFFFF;
 }
 
 .chat-form {

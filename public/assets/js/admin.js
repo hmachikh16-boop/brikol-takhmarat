@@ -27,6 +27,7 @@ const state = {
   complaintFilter: 'all',
   applications: [],
   reports: [],
+  posts: [],
   editingApplicationId: null,
   products: [],
   productOffers: [],
@@ -719,6 +720,50 @@ function renderReports() {
       <div class="ac-actions">
         ${post ? `<button class="ac-btn no" type="button" data-report-del-post="${esc(post.id)}" title="حذف المنشور" aria-label="حذف المنشور">${trashSvg}</button>` : ''}
         <button class="ac-btn" type="button" data-report-dismiss="${esc(r.id)}" title="تجاهل التبليغ" aria-label="تجاهل التبليغ">${checkSvg}</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+// مراقبة الأخبار: كل المنشورات
+async function loadPosts() {
+  try {
+    const { posts } = await api('/api/admin/posts');
+    state.posts = posts || [];
+  } catch {
+    state.posts = [];
+  }
+  renderPosts();
+}
+
+function renderPosts() {
+  const list = $('#admin-posts-list');
+  if (!list) return;
+  const rows = state.posts || [];
+  $('#posts-empty')?.classList.toggle('hidden', rows.length > 0);
+  list.innerHTML = rows.map((p) => {
+    let imgs = [];
+    try { imgs = JSON.parse(p.images || '[]'); } catch { imgs = []; }
+    if (!Array.isArray(imgs)) imgs = [];
+    const img = p.image_url || imgs[0] || '';
+    const n = Math.max(imgs.length, img ? 1 : 0);
+    return `
+    <article class="application-card glass">
+      <span class="ac-avatar" aria-hidden="true" style="overflow:hidden;padding:0">${img ? `<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '📰'}</span>
+      <div class="ac-body">
+        <div class="ac-line">
+          <strong class="ac-name">${esc(p.artisan_name || 'حرفي')}</strong>
+          <span class="ac-date">${relTime(p.created_at)}</span>
+        </div>
+        <div class="ac-line ac-info">
+          ${p.price ? `<span>${esc(p.price)}</span><span class="ac-sep">•</span>` : ''}
+          ${p.service_link ? '<span>رابط خدمة</span><span class="ac-sep">•</span>' : ''}
+          <span>${n} صورة</span>
+        </div>
+        ${p.body ? `<p class="ac-bio" title="${esc(p.body)}">${esc(p.body)}</p>` : ''}
+      </div>
+      <div class="ac-actions">
+        <button class="ac-btn danger" type="button" data-post-del="${esc(p.id)}" title="حذف المنشور" aria-label="حذف المنشور">${trashSvg}</button>
       </div>
     </article>`;
   }).join('');
@@ -1626,7 +1671,10 @@ function setView(view, updateHash = true) {
   $$('.side-nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#view-title').textContent = VIEW_META[view][0];
   $('#view-sub').textContent = VIEW_META[view][1];
-  if (view === 'reports') loadReports();
+  if (view === 'reports') {
+    loadReports();
+    loadPosts();
+  }
   if (updateHash) history.replaceState(null, '', '#' + view);
   closeSidebar();
 }
@@ -1776,6 +1824,22 @@ function bindEvents() {
       if (delPost) await api('/api/admin/posts/' + delPost.dataset.reportDelPost, { method: 'DELETE' });
       else await api('/api/admin/post-reports/' + dismiss.dataset.reportDismiss, { method: 'DELETE' });
       toast(delPost ? 'تحذف المنشور' : 'تجاهلنا التبليغ', 'success');
+      loadReports();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
+
+  $('#posts-refresh')?.addEventListener('click', loadPosts);
+  $('#admin-posts-list')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-post-del]');
+    if (!btn) return;
+    const ok = await confirmDialog({ title: 'حذف المنشور؟', message: 'غادي يتحيد نهائياً من الأخبار.', confirmLabel: 'حذف' });
+    if (!ok) return;
+    try {
+      await api('/api/admin/posts/' + btn.dataset.postDel, { method: 'DELETE' });
+      toast('تحذف المنشور', 'success');
+      loadPosts();
       loadReports();
     } catch (err) {
       toast(err.message, 'error');

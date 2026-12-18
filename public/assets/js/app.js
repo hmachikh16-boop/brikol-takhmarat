@@ -605,6 +605,19 @@ function toast(message, type = 'success', ms = 3400) {
   }, ms);
 }
 
+// تأكيد صغير قبل الحذف
+let confirmResolve = null;
+function askConfirm(title, message, okLabel = 'حذف') {
+  const t = $('#confirm-title');
+  const m = $('#confirm-message');
+  const ok = $('#confirm-ok');
+  if (t) t.textContent = title;
+  if (m) m.textContent = message;
+  if (ok) ok.textContent = okLabel;
+  openModal('confirm-modal');
+  return new Promise((resolve) => { confirmResolve = resolve; });
+}
+
 function telHref(phone) {
   return 'tel:' + String(phone).replace(/[^\d+]/g, '');
 }
@@ -1059,8 +1072,8 @@ async function refreshHeaderCounts() {
     set('#chat-count', (Array.isArray(friends) ? friends : []).reduce((s, fr) => s + (Number(fr.unread) || 0), 0));
   } catch { /* ignore */ }
   try {
-    const reqs = await cloudRpc('my_friend_requests', { p_device: deviceId() });
-    set('#friends-count', (Array.isArray(reqs) ? reqs : []).filter((r) => r.direction === 'in').length);
+    const n = await cloudRpc('friend_request_badge', { p_device: deviceId() });
+    set('#friends-count', n);
   } catch { /* ignore */ }
 }
 
@@ -1071,9 +1084,7 @@ async function openNotifications() {
   openModal('notif-modal');
   const list = await collectNotifications();
   updateNotifDot(0);
-  if (list.some((n) => n.action === 'news')) {
-    cloudRpc('notifications_mark_read', { p_device: deviceId() }).catch(() => {});
-  }
+  cloudRpc('notifications_mark_read', { p_device: deviceId() }).catch(() => {});
   box.innerHTML = list.length
     ? list.map((n) => `
       <div class="notif-item">
@@ -1347,21 +1358,46 @@ function chatTime(iso) {
   return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
 }
 
+const MSG_REACTIONS = { love: '❤️', like: '👍', haha: '😂', wow: '😮', sad: '😢' };
+
+function reactionChips(text) {
+  return String(text || '').split(',').filter(Boolean).map((part) => {
+    const [r, c] = part.split(':');
+    return `<i>${MSG_REACTIONS[r] || '❤️'}${Number(c) > 1 ? ' ' + c : ''}</i>`;
+  }).join('');
+}
+
+// شريط التفاعلات على رسالة
+function showMsgReactions(bubble) {
+  document.querySelectorAll('.msg-react-bar').forEach((b) => b.remove());
+  const id = bubble.dataset.msg;
+  if (!id) return;
+  const bar = document.createElement('span');
+  bar.className = 'msg-react-bar';
+  bar.innerHTML = Object.entries(MSG_REACTIONS).map(([k, emoji]) => `<button type="button" data-msg-react="${k}" data-msg-id="${id}">${emoji}</button>`).join('');
+  bubble.appendChild(bar);
+  setTimeout(() => bar.remove(), 3500);
+}
+
 function chatBubbleHtml(m) {
   const time = `<small>${chatTime(m.created_at)}</small>`;
+  const ticks = m.mine
+    ? `<span class="chat-ticks ${m.read_at ? 'read' : ''}" title="${m.read_at ? 'تمت المشاهدة' : 'تم الإرسال'}">${m.read_at ? '✓✓' : '✓'}</span>`
+    : '';
   const del = m.mine && m.id ? `<button class="chat-del" type="button" data-del-msg="${esc(m.id)}" aria-label="حذف الرسالة">✕</button>` : '';
+  const rx = m.reactions ? `<span class="msg-reactions">${reactionChips(m.reactions)}</span>` : '';
   if (m.type === 'image' && m.image_url) {
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img"><img src="${esc(m.image_url)}" alt="" loading="lazy">${time}${del}</div>`;
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-img" data-msg="${esc(m.id || '')}"><img src="${esc(m.image_url)}" alt="" loading="lazy">${time}${ticks}${del}${rx}</div>`;
   }
   if (m.type === 'post' && m.post_id) {
-    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-open-post="${esc(m.post_id)}" role="button" tabindex="0">
+    return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'} chat-post" data-msg="${esc(m.id || '')}" data-open-post="${esc(m.post_id)}" role="button" tabindex="0">
       <span class="cp-head">📰 ${esc(m.post_author || 'حرفي')}</span>
       ${m.post_image ? `<img src="${esc(m.post_image)}" alt="" loading="lazy">` : ''}
       ${m.post_body ? `<p>${esc(String(m.post_body).slice(0, 120))}</p>` : ''}
-      ${time}${del}
+      ${time}${ticks}${del}${rx}
     </div>`;
   }
-  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}"><p>${esc(m.body)}</p>${time}${del}</div>`;
+  return `<div class="chat-bubble ${m.mine ? 'mine' : 'theirs'}" data-msg="${esc(m.id || '')}"><p>${esc(m.body)}</p>${time}${ticks}${del}${rx}</div>`;
 }
 
 async function loadChat(scroll) {
@@ -3428,6 +3464,15 @@ function saveUserAvatar() {
 // نافذة الرسائل (الدردشات)
 async function openMessages() {
   openModal('messages-modal');
+  // شفناهم: نمسحو العدد ونعلموهم مقروءين
+  const countEl = $('#chat-count');
+  if (countEl) {
+    countEl.textContent = '0';
+    countEl.classList.add('hidden');
+  }
+  cloudRpc('mark_messages_read', { p_device: deviceId() }).catch(() => {});
+  const searchEl = $('#messages-search');
+  if (searchEl) searchEl.value = '';
   const box = $('#messages-list');
   if (!box) return;
   box.innerHTML = '<p class="friends-note">راه يجيب...</p>';
@@ -3988,7 +4033,25 @@ function bindEvents() {
 
   // الرسائل من الهيدر
   $('#header-chat-btn')?.addEventListener('click', openMessages);
-  $('#header-friends-btn')?.addEventListener('click', () => setScreen('friends'));
+  $('#header-friends-btn')?.addEventListener('click', () => {
+    setScreen('friends');
+    const el = $('#friends-count');
+    if (el) {
+      el.textContent = '0';
+      el.classList.add('hidden');
+    }
+    cloudRpc('mark_friend_requests_seen', { p_device: deviceId() }).catch(() => {});
+  });
+  $('#confirm-ok')?.addEventListener('click', () => {
+    closeModal($('#confirm-modal'));
+    if (confirmResolve) confirmResolve(true);
+    confirmResolve = null;
+  });
+  $('#confirm-modal')?.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-close]')) return;
+    if (confirmResolve) confirmResolve(false);
+    confirmResolve = null;
+  });
   $('#schema-banner-x')?.addEventListener('click', () => {
     $('#schema-banner')?.classList.add('hidden');
     try { sessionStorage.setItem('bricol_schema_warned', 'off'); } catch { /* ignore */ }
@@ -3997,6 +4060,13 @@ function bindEvents() {
     if (!row) return;
     closeModal($('#messages-modal'));
     openChat(row);
+  });
+  $('#messages-search')?.addEventListener('input', (e) => {
+    const q = normalizeText(e.target.value);
+    $$('#messages-list .friend-row').forEach((row) => {
+      const name = normalizeText(row.querySelector('.friend-row-body strong')?.textContent || '');
+      row.classList.toggle('hidden', !!q && !name.includes(q));
+    });
   });
 
   // الأصدقاء والدردشة
@@ -4064,7 +4134,32 @@ function bindEvents() {
       toast('ما قدرناش نرسلو الصورة', 'error');
     }
   });
+  // ضغطة طويلة على الرسالة = تفاعلات
+  let pressTimer = null;
+  const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+  $('#chat-body')?.addEventListener('pointerdown', (e) => {
+    const bubble = e.target.closest('.chat-bubble');
+    if (!bubble || e.target.closest('button')) return;
+    cancelPress();
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      showMsgReactions(bubble);
+    }, 450);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach((ev) =>
+    $('#chat-body')?.addEventListener(ev, cancelPress));
+
   $('#chat-body')?.addEventListener('click', async (e) => {
+    const rx = e.target.closest('[data-msg-react]');
+    if (rx) {
+      e.stopPropagation();
+      document.querySelectorAll('.msg-react-bar').forEach((b) => b.remove());
+      try {
+        await cloudRpc('react_message', { p_device: deviceId(), p_id: rx.dataset.msgId, p_reaction: rx.dataset.msgReact });
+      } catch { /* ignore */ }
+      loadChat(true);
+      return;
+    }
     const del = e.target.closest('[data-del-msg]');
     if (del) {
       e.stopPropagation();
@@ -4116,6 +4211,8 @@ function bindEvents() {
     const del = e.target.closest('[data-del-post]');
     if (del) {
       const pid = del.dataset.delPost;
+      const sure = await askConfirm('حذف المنشور؟', 'غادي يتحيد نهائياً من الأخبار.', 'حذف');
+      if (!sure) return;
       try {
         const ok = await cloudRpc('post_delete', { p_device: deviceId(), p_post: pid });
         if (ok) {
