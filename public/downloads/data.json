@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T03:57:01.084Z",
+  "generatedAt": "2026-12-19T20:29:47.862Z",
   "meta": {
     "name": "حرفي",
     "tagline": "الحرفي اللي قريب منك",
@@ -4824,8 +4824,8 @@
       "neighborhood": "بن ضحوى ساسي",
       "experience": 13,
       "competence": 3,
-      "reputation": 5,
-      "reviews": 1,
+      "reputation": 0,
+      "reviews": 0,
       "status": "available",
       "verified": 1,
       "featured": 1,
@@ -4834,7 +4834,7 @@
       "bio": "تلحيم وصناعة الأبواب و نوافذ المعدنية",
       "avatar": "assets/avatars/av-10.jpg",
       "created_at": "2026-12-16T21:32:56.426Z",
-      "updated_at": "2026-12-19T03:56:57.911Z"
+      "updated_at": "2026-12-19T20:29:47.173Z"
     },
     {
       "id": "57106e96-1eff-4994-9b32-dbc81473dee0",
@@ -6472,27 +6472,5 @@
     "المحرة",
     "بوسمغون"
   ],
-  "reviews": [
-    {
-      "artisan_id": "15005cce-508e-4d86-8804-2ba4371d1b7c",
-      "user_name": "شيخ",
-      "rating": 5,
-      "comment": "مشاء الله",
-      "created_at": "2026-12-17T17:25:34.35453+00:00"
-    },
-    {
-      "artisan_id": "62176f4e-c175-4f24-90c5-36243c3e51fd",
-      "user_name": "شيخ",
-      "rating": 5,
-      "comment": "جيد",
-      "created_at": "2026-12-15T18:48:38.596641+00:00"
-    },
-    {
-      "artisan_id": "7c462413-7e34-469b-8b9a-726ebaef6871",
-      "user_name": "شيخ",
-      "rating": 5,
-      "comment": "جيد",
-      "created_at": "2026-12-15T18:04:28.960059+00:00"
-    }
-  ]
+  "reviews": []
 }
